@@ -3,6 +3,7 @@ from datetime import date
 from io import BytesIO
 from unittest import TestCase, mock
 import json
+import requests
 
 from openpyxl import Workbook
 from streamlit.testing.v1 import AppTest
@@ -11,7 +12,7 @@ from eligibility import PASS, REVIEW, FAIL, compare, solar_quotes
 from housing import _extract_lh_supply_xlsx_rows, fetch_myhome_announcements, group_announcements, load_notice
 from notice_terms import happy_rows, lease_terms, national_rows, national_supply
 from search import area_label, matches, money
-from surroundings import analyze, DEMO
+from surroundings import analyze, DEMO, DEMO_ADDRESS
 
 TITLE = "서울 청년 매입임대 예비입주자 모집"
 # 아래 수치는 비교 로직을 시험하기 위한 가상 공고의 값입니다.
@@ -179,7 +180,8 @@ class SearchTests(TestCase):
     @mock.patch("surroundings.locate", return_value=(37.5, 127.0))
     @mock.patch("surroundings.get_json", side_effect=[{}, {"current":{"pm10":1, "pm2_5":1, "time":"2026-12-12T12:00"}}])
     def test_missing_all_facilities(self, api, locate):
-        result = analyze("서울특별시 마포구 성암로 28")
+        with mock.patch("surroundings.search_facilities", return_value=({}, {}, False)):
+            result = analyze("서울특별시 마포구 성암로 28")
         self.assertEqual(result["places"], {})
         self.assertEqual(result["air"]["pm10"], 1)
 
@@ -409,3 +411,241 @@ class RecommendationTests(TestCase):
         app.button[1].click().run()
         self.assertIn("추천 0",app.segmented_control[1].options)
         self.assertIn("조건 미충족 1",app.segmented_control[1].options)
+
+
+class EnvironmentTabTests(TestCase):
+    @mock.patch("surroundings.get_json", return_value={"current":{"pm10":0,"time":"2026-12-12T09:00"}})
+    def test_demo_map_transport_partial_air_and_invalid_address(self, api):
+        app = AppTest.from_file("app.py").run()
+        app.segmented_control(key="view").set_value("주변 환경").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.selectbox(key="environment_choice").options[0], "주소 직접 입력")
+        self.assertEqual(app.text_input[0].proto.placeholder, "예) 수원KT위즈파크")
+        app.selectbox(key="environment_choice").set_value(DEMO).run()
+        self.assertEqual(len(app.get("iframe")), 1)
+        self.assertEqual([metric.value for metric in app.metric], ["0 ㎍/㎥", "자료 미확인"])
+        app.segmented_control(key="environment_group").set_value("대중교통").run()
+        map_html = app.get("iframe")[0].proto.srcdoc
+        self.assertIn("중랑역", map_html)
+        self.assertIn("휘봉초등학교", map_html)
+        api.assert_called_once()
+        app.selectbox(key="environment_choice").set_value("주소 직접 입력").run()
+        app.text_input[0].set_value("오늘 저녁 메뉴 추천해줘")
+        next(b for b in app.button if b.label == "주변 입지 분석").click().run()
+        self.assertTrue(app.warning)
+        self.assertFalse(app.get("iframe"))
+
+    @mock.patch("surroundings.get_json")
+    @mock.patch("surroundings.locate",return_value=(37.5,127.0))
+    def test_nearest_facility_keeps_its_coordinates(self, locate, api):
+        api.side_effect = [{"elements":[
+            {"tags":{"name":"먼 공원","leisure":"park"},"lat":37.503,"lon":127.0},
+            {"tags":{"name":"가까운 공원","leisure":"park"},"center":{"lat":37.501,"lon":127.0}}
+        ]},{"current":{}}]
+        with mock.patch("surroundings.search_facilities", return_value=({}, {}, False)):
+            result = analyze("검색한 단지")
+        self.assertEqual(result["places"]["공원"], ("가까운 공원",111))
+        self.assertEqual(result["points"]["공원"], (37.501,127.0))
+
+
+class WalkingTimeTests(TestCase):
+    def test_estimated_times_round_up_and_preserve_order(self):
+        from neighborhood_view import walking_time
+        self.assertEqual(walking_time(36), "도보 1분 내외")
+        self.assertEqual(walking_time(168), "도보 약 3~4분")
+        self.assertEqual(walking_time(504), "도보 약 7~11분")
+        self.assertEqual(walking_time(1041), "도보 약 14~21분")
+
+
+class AddressSearchTests(TestCase):
+    records = [
+        dict(display_name="416, 천호대로, 용답동, 성동구, 서울특별시, 대한민국",
+             address=dict(house_number="416",road="천호대로"),lat="37.5610467",lon="127.0651701"),
+        dict(display_name="세븐일레븐, 416, 천호대로, 용답동, 성동구, 서울특별시, 대한민국",
+             address=dict(house_number="416",road="천호대로"),lat="37.5610227",lon="127.0650984")]
+
+    @mock.patch("surroundings.geocode")
+    def test_short_full_and_no_spaces_find_same_building(self, geocode):
+        from surroundings import address_candidates
+        geocode.return_value = self.records
+        for query in ["천호대로 416", "천호대로416", "서울특별시 성동구 천호대로 416"]:
+            candidates = address_candidates(query)
+            self.assertEqual(candidates, [dict(address="서울특별시 성동구 천호대로 416",point=(37.5610467,127.0651701))])
+        self.assertEqual(address_candidates("오늘 저녁 메뉴 추천해줘"), [])
+
+    @mock.patch("surroundings.geocode")
+    def test_ambiguous_addresses_require_choice(self, geocode):
+        from surroundings import address_candidates,locate
+        geocode.return_value = self.records + [dict(self.records[0],display_name="416, 천호대로, 하남시, 경기도, 대한민국")]
+        self.assertEqual(len(address_candidates("천호대로 416")),2)
+        self.assertIsNone(locate("천호대로 416"))
+        self.assertEqual(len(address_candidates("성동구 천호대로 416")),1)
+
+    @mock.patch("surroundings.geocode")
+    def test_bounded_facility_search_selects_closest(self, geocode):
+        from surroundings import search_facilities
+        def response(params):
+            if params["q"] == "pharmacy":
+                return [dict(name="먼 약국",lat="37.57",lon="127.065"),
+                        dict(name="가까운 약국",lat="37.5611",lon="127.065")]
+            return []
+        geocode.side_effect = response
+        found, points, failed = search_facilities((37.5610467,127.0651701))
+        self.assertEqual(found["약국"][0], "가까운 약국")
+        self.assertEqual(points["약국"],(37.5611,127.065))
+        self.assertFalse(failed)
+
+    @mock.patch("surroundings.air_quality", return_value={})
+    @mock.patch("surroundings.search_facilities",return_value=({"약국":[dict(name="온누리약국", meters=180, point=(37.562,127.065))]},{"약국":(37.562,127.065)},False))
+    @mock.patch("surroundings.facilities",side_effect=requests.Timeout)
+    def test_facility_server_failure_falls_back(self, facilities, search, air):
+        result = analyze("서울특별시 성동구 천호대로 416",point=(37.5610467,127.0651701))
+        self.assertEqual(result["places"]["약국"],("온누리약국",180))
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("surroundings.air_quality",return_value={})
+    @mock.patch("surroundings.nearby_facilities",return_value=({"약국":("시험 약국",180)},{"약국":(37.562,127.065)},False))
+    @mock.patch("surroundings.geocode")
+    def test_short_address_through_screen(self, geocode, facilities, air, env):
+        geocode.return_value = self.records
+        app = AppTest.from_file("app.py").run()
+        app.segmented_control(key="view").set_value("주변 환경").run()
+        app.selectbox(key="environment_choice").set_value("주소 직접 입력").run()
+        app.text_input[0].set_value("천호대로 416")
+        next(b for b in app.button if b.label == "주변 입지 분석").click().run()
+        self.assertFalse(app.exception)
+        self.assertIn("서울특별시 성동구 천호대로 416",[s.value for s in app.subheader])
+        self.assertTrue(app.get("iframe"))
+        self.assertEqual(app.session_state.geo["서울특별시 성동구 천호대로 416"]["places"]["약국"],("시험 약국",180))
+
+
+    @mock.patch("surroundings.geocode")
+    def test_station_search_excludes_rail_tracks(self, geocode):
+        from surroundings import search_facilities
+        geocode.side_effect = lambda params: ([dict(name="방향전환선",type="subway",lat="37.561",lon="127.065"),
+                                              dict(name="장한평",type="station",lat="37.5615",lon="127.0652")]
+                                             if params["q"] == "railway station" else [])
+        found, _, _ = search_facilities((37.5610467,127.0651701))
+        self.assertEqual(found["전철역"][0],"장한평")
+
+
+class GeneralLocationSearchTests(TestCase):
+    @mock.patch("surroundings.geocode")
+    def test_building_name_and_space_variation(self, geocode):
+        from surroundings import address_candidates
+        geocode.side_effect = [[], [dict(name="수원kt위즈파크", type="stadium",lat="37.2997",lon="127.0098",
+                                        display_name="수원kt위즈파크, 경수대로, 조원동, 장안구, 수원시, 경기도, 대한민국",
+                                        address=dict(road="경수대로",province="경기도"))]]
+        result = address_candidates("수원 KT 위즈 파크")
+        self.assertEqual(result[0]["address"], "경기도 수원시 장안구 경수대로 (수원kt위즈파크)")
+        self.assertEqual(geocode.call_args.kwargs, {})
+        self.assertEqual(geocode.call_args.args[0]["q"], "수원KT위즈파크")
+
+    @mock.patch("surroundings.geocode")
+    def test_parentheses_and_numbered_road(self, geocode):
+        from surroundings import address_candidates
+        geocode.return_value = [dict(name="",lat="37.4",lon="127.1",
+                                     display_name="12, 동백죽전대로527번길, 기흥구, 용인시, 경기도, 대한민국",
+                                     address=dict(house_number="12",road="동백죽전대로527번길"))]
+        result = address_candidates("경기도 용인시 기흥구 동백죽전대로527번길 12 (중동)")
+        self.assertEqual(result[0]["address"], "경기도 용인시 기흥구 동백죽전대로527번길 12")
+
+    @mock.patch("surroundings.geocode")
+    def test_street_without_building_number_is_not_used_as_building(self, geocode):
+        from surroundings import address_candidates
+        geocode.return_value = [dict(name="테헤란로",type="road",lat="37.5",lon="127.0",
+                                     display_name="테헤란로, 강남구, 서울특별시, 대한민국",address=dict(road="테헤란로"))]
+        self.assertEqual(address_candidates("테헤란로 212"), [])
+
+    @mock.patch.dict("os.environ", {"KAKAO_REST_API_KEY":"모의값"})
+    @mock.patch("surroundings.requests.get")
+    def test_domestic_jibun_address(self, get):
+        from surroundings import address_candidates
+        get.return_value.json.return_value = dict(documents=[dict(x="127.1",y="37.4",road_address=None,
+            address=dict(address_name="경기도 성남시 분당구 정자동 178-1"))])
+        result = address_candidates("경기도 성남시 분당구 정자동 178-1")
+        self.assertEqual(result[0]["address"], "경기도 성남시 분당구 정자동 178-1")
+        self.assertEqual(result[0]["point"],(37.4,127.1))
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("surroundings.address_candidates")
+    def test_place_name_enters_from_top_of_menu(self, search, env):
+        search.return_value = [dict(address="경기도 수원시 장안구 경수대로 (수원KT위즈파크)",point=(37.2997,127.0098))]
+        with mock.patch("surroundings.nearby_facilities",return_value=({}, {}, False)), mock.patch("surroundings.air_quality",return_value={}):
+            app = AppTest.from_file("app.py").run()
+            app.segmented_control(key="view").set_value("주변 환경").run()
+            self.assertEqual(app.selectbox(key="environment_choice").value, "주소 직접 입력")
+            app.text_input[0].set_value("수원 KT 위즈 파크")
+            next(b for b in app.button if b.label == "주변 입지 분석").click().run()
+            self.assertFalse(app.exception)
+            self.assertTrue(app.get("iframe"))
+
+
+class NearbyThreeTests(TestCase):
+    def test_merge_deduplicates_then_orders_three(self):
+        from surroundings import nearby_facilities
+        a = dict(name="가편의점",meters=100,point=(37.5009,127.0),id="node/1")
+        b = dict(name="나편의점",meters=200,point=(37.5018,127.0),id="node/2")
+        c = dict(name="다편의점",meters=300,point=(37.5027,127.0),id="node/3")
+        d = dict(name="라편의점",meters=400,point=(37.5036,127.0),id="node/4")
+        outside = dict(name="검색범위밖",meters=1600,point=(37.52,127.0))
+        with mock.patch("surroundings.facilities",return_value=({"편의점":[d,a]},{})), mock.patch(
+                "surroundings.search_facilities",return_value=({"편의점":[b,dict(a),outside,c]}, {}, False)):
+            found, points, failed = nearby_facilities((37.5,127),limit=3)
+        self.assertEqual([item["name"] for item in found["편의점"]], ["가편의점","나편의점","다편의점"])
+        self.assertEqual(points["편의점"], (37.5009,127.0))
+        self.assertFalse(failed)
+
+    @mock.patch("surroundings.get_json")
+    def test_source_preserves_three_distinct_stores(self, get):
+        from surroundings import facilities
+        get.return_value = {"elements":[
+            dict(id=n,type="node",lat=37.5+n/10000,lon=127.0,tags=dict(shop="convenience",name=f"편의점{n}"))
+            for n in (4,1,2,3)]}
+        found, _ = facilities((37.5,127.0),limit=3)
+        self.assertEqual([item["name"] for item in found["편의점"]],["편의점1","편의점2","편의점3"])
+
+    @mock.patch("dotenv.load_dotenv")
+    def test_three_stores_in_list_and_map(self, env):
+        result = dict(demo=False,point=(37.5,127.0),places={},points={},air={},nearby={
+            "편의점":[dict(name=f"편의점{n}",meters=n*100,point=(37.5+n/10000,127.0)) for n in (1,2,3)]})
+        app = AppTest.from_file("app.py").run()
+        app.session_state.geo[DEMO_ADDRESS] = result
+        app.segmented_control(key="view").set_value("주변 환경").run()
+        app.selectbox(key="environment_choice").set_value(DEMO).run()
+        self.assertFalse(app.exception)
+        map_html = app.get("iframe")[0].proto.srcdoc
+        for name in ("편의점1","편의점2","편의점3"):
+            self.assertIn(name,map_html)
+        from neighborhood_view import category_places
+        self.assertEqual(len(category_places(result,"편의점")),3)
+        self.assertEqual(category_places(result,"약국"),[])
+
+
+class RoadSpacingTests(TestCase):
+    def test_numbered_road_spacing_is_normalized(self):
+        from surroundings import normalize_location
+        for query in ("경기대로 761번길 10", "경기대로761 번 길 10", "경기대로761번길 10"):
+            self.assertEqual(normalize_location(query), "경기대로761번길 10")
+        self.assertEqual(normalize_location("경기도 오산시 경기대로 761번길 10"),
+                         "경기도 오산시 경기대로761번길 10")
+        self.assertEqual(normalize_location("세종대로 110"), "세종대로 110")
+
+    @mock.patch("surroundings.geocode")
+    def test_normalized_road_is_sent_to_search_provider(self, geocode):
+        from surroundings import address_candidates
+        geocode.return_value = [dict(lat="37.3",lon="127.0",
+            display_name="10, 공공로761번길, 수원시, 경기도, 대한민국",
+            address=dict(house_number="10",road="공공로761번길"))]
+        candidates = address_candidates("공공로 761번길 10")
+        self.assertEqual(geocode.call_args.args[0]["q"], "공공로761번길 10")
+        self.assertEqual(candidates[0]["address"],"경기도 수원시 공공로761번길 10")
+
+    @mock.patch.dict("os.environ",{"KAKAO_REST_API_KEY":"모의값"})
+    @mock.patch("surroundings.requests.get")
+    def test_domestic_search_receives_normalized_address(self, get):
+        from surroundings import address_candidates
+        get.return_value.json.return_value = dict(documents=[dict(x="127.0",y="37.3",
+            road_address=dict(address_name="경기도 수원시 공공로761번길 10"))])
+        self.assertEqual(address_candidates("공공로 761번길 10")[0]["address"],"경기도 수원시 공공로761번길 10")
+        self.assertEqual(get.call_args.kwargs["params"]["query"],"공공로761번길 10")

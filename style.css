@@ -32,3 +32,10 @@
  .prices{gap:.8rem 1.2rem}.prices span{min-width:40%}
  .stApp [data-testid="stForm"],.stApp [class*="st-key-listing_"] {padding:1rem}
 }
+.near-place{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 0;border-top:1px solid var(--line)}
+.near-place small{display:block;font-weight:700;margin-bottom:.22rem}
+.near-place a{color:var(--ink);text-underline-offset:.2em}
+.near-place strong{white-space:nowrap;font-size:1.15rem;font-variant-numeric:tabular-nums}
+
+.near-distance{display:block;color:var(--muted)!important;font-weight:400!important;margin-top:.3rem}
+.near-place strong{font-size:1.03rem}

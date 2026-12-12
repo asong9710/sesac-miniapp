@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#007565">
+  <title>살펴집 | 서울경기 공공임대찾기</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23007565' d='M2 15 18 2l16 13v18H2Z'/%3E%3Cpath fill='white' d='M10 16h6v6h-6zm10 0h6v6h-6zm-5 10h6v7h-6z'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="slides.css">
+  <script src="slides.js" defer></script>
+</head>
+<body>
+  <main class="stage" aria-label="살펴집 발표자료">
+    <header class="deck-header">
+      <a class="brand" href="#1" aria-label="살펴집 첫 장"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M2 15 18 2l16 13v18H2Z"/><path fill="white" d="M10 16h6v6h-6zm10 0h6v6h-6zm-5 10h6v7h-6z"/></svg><span>살펴집</span></a>
+      <span class="brand-description">서울경기 공공임대찾기</span>
+      <span class="header-context">1인 가구를 위한 공공임대 탐색</span>
+    </header>
+
+    <section class="slide cover is-active" id="slide-1" aria-labelledby="title-1">
+      <div class="cover-copy">
+        <h1 id="title-1">수십 개의 공고에서,<br>내가 고려할 집 몇 개로</h1>
+        <p class="lead">내 조건과 예산을 입력하면<br>신청을 검토할 만한 집을 찾도록 돕습니다.</p>
+        <p class="cover-region">서울·경기에서 혼자 살 집을 찾는 사람에게</p>
+      </div>
+      <figure class="selection-visual" aria-label="여러 공고를 조건과 예산으로 좁혀 집을 고르는 설명용 모식도">
+        <div class="paper paper-back"><span class="paper-label">모집공고</span><i></i><i></i><i></i></div>
+        <div class="paper paper-mid"><span class="paper-label">모집공고</span><i></i><i></i><i></i></div>
+        <div class="paper paper-front"><span class="paper-label">공공임대 모집공고</span><i></i><i></i><i></i><div class="paper-terms"><span>신청 자격</span><span>임대조건</span></div></div>
+        <svg class="selection-path" viewBox="0 0 500 260" aria-hidden="true"><path d="M100 5C100 105 250 80 250 175M250 0V175M405 5C405 105 250 80 250 175"/><circle cx="250" cy="175" r="8"/></svg>
+        <div class="chosen-home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 29 32 9l24 20v28H8Z"/><path d="M23 57V36h18v21"/></svg><div><span>내 조건과 예산에 맞는</span><strong>신청 검토 후보</strong></div><span class="check-mark" aria-hidden="true">✓</span></div>
+        <figcaption>후보를 좁히는 과정의 모식도</figcaption>
+      </figure>
+    </section>
+
+    <section class="slide problem-slide" id="slide-2" aria-labelledby="title-2" hidden>
+      <h2 id="title-2">공고마다 자격도, 금액도 다릅니다</h2>
+      <p class="subtitle">공고를 찾은 뒤에도, 내 상황에 맞는지 다시 읽어야 합니다</p>
+      <div class="problem-layout">
+        <figure class="document-stack" aria-label="자격과 임대조건을 반복해서 읽어야 하는 공고문 모식도">
+          <div class="stack-sheet sheet-back"></div><div class="stack-sheet sheet-middle"></div>
+          <div class="stack-sheet sheet-top"><div class="sheet-heading"><span>공공임대주택</span><strong>입주자 모집공고</strong><span class="sheet-fold" aria-hidden="true"></span></div><div class="sheet-section"><b>신청 자격</b><div><span>나이</span><span>소득</span><span>자산</span><span>순위</span></div></div><div class="sheet-section"><b>임대조건</b><div><span>보증금</span><span>월 임대료</span></div></div><div class="sheet-lines"><i></i><i></i></div></div>
+          <figcaption>설명용 문서 모식도</figcaption>
+        </figure>
+        <div class="reading-questions">
+          <article><span class="question-symbol" aria-hidden="true">?</span><div><h3>내가 신청할 수 있나?</h3><p>공고별 대상과 자격 기준을 확인하고</p></div></article>
+          <article><span class="question-symbol" aria-hidden="true">₩</span><div><h3>내 예산으로 가능한가?</h3><p>해당 순위의 보증금과 월세를 비교하고</p></div></article>
+          <article><svg class="question-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="3"/></svg><div><h3>어떤 집을 더 알아볼까?</h3><p>남은 후보의 위치와 생활환경까지 살펴봅니다.</p></div></article>
+        </div>
+      </div>
+      <p class="problem-takeaway">이 비교를 먼저 도와주면, 검토할 집이 더 분명해집니다.</p>
+    </section>
+
+    <section class="slide filter-slide" id="slide-3" aria-labelledby="title-3" hidden>
+      <h2 id="title-3">내 조건과 예산으로 후보를 좁힙니다</h2>
+      <p class="subtitle">자격 기준과 희망 조건을 함께 통과한 접수 중·예정 주택을 추천합니다</p>
+      <div class="filter-layout" data-focus="eligibility">
+        <div class="input-profile">
+          <div class="profile-section eligibility-input"><h3>내 조건</h3><p class="profile-example">서울·경기 <span>/</span> 1인 가구 <span>/</span> 만 29세</p><p class="profile-help">소득과 자산, 무주택 여부 등</p></div>
+          <div class="profile-section budget-input"><h3>희망 예산과 집의 조건</h3><p class="profile-example">최대 보증금 <span>/</span> 최대 월세</p><p class="profile-help">면적과 입주 희망 시기까지</p></div>
+          <p class="diagram-note">입력 항목을 보여주는 모식도</p>
+        </div>
+        <div class="comparison-stage"><div class="comparison-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 11h32L28 25v12l-8 4V25Z"/></svg></div><span>원문 기준으로 비교</span></div>
+        <div class="shortlist"><div class="shortlist-heading"><span class="small-house" aria-hidden="true">⌂</span><h3>신청을 검토할 후보</h3></div><ul><li>확인한 자격 기준 충족</li><li>내 순위에 해당하는 임대조건</li><li>희망 예산과 접수 상태 반영</li></ul><div class="shortlist-tail"><span>판단 근거</span><span>공식 원문</span><span>관심 저장</span></div></div>
+      </div>
+      <div class="filter-explainer"><div class="filter-tabs" role="group" aria-label="비교 기준 설명"><button type="button" data-filter="eligibility" aria-pressed="true">자격 기준</button><button type="button" data-filter="budget" aria-pressed="false">예산 비교</button></div><p id="filter-explanation">지원하는 공고의 원문에서 확인한 기준만 비교합니다.</p></div>
+      <p class="slide-footnote">입력이나 원문 근거가 부족하면 추가 확인으로 남깁니다. 최종 자격은 공급기관이 심사합니다.</p>
+    </section>
+
+    <section class="slide logic-slide" id="slide-4" aria-labelledby="title-4" hidden>
+      <h2 id="title-4">추천 이유는 원문으로 확인합니다</h2>
+      <p class="subtitle">공고를 읽고, 같은 조건끼리 비교한 뒤 판단 근거를 제공합니다</p>
+      <ol class="logic-flow">
+        <li><span class="step-number">1</span><h3>공고 수집</h3><p>마이홈 API에서 조회<br>정정 전 공고 제외</p></li>
+        <li><span class="step-number">2</span><h3>조건 정리</h3><p>LH XLSX·PDF 추출<br>주택과 순위별 조건 구분</p></li>
+        <li><span class="step-number">3</span><h3>자격·예산 비교</h3><p>원문 기준과 입력값 비교<br>접수 상태까지 확인</p></li>
+        <li><span class="step-number">4</span><h3>후보와 근거 표시</h3><p>비교 결과와 공식 원문<br>추가 확인할 항목 제공</p></li>
+      </ol>
+      <div class="ai-band"><div class="ai-intro"><span>Solar 활용</span><h3>자격 근거 문장 찾기</h3><p>사용자가 요청하면 실행</p></div><div class="ai-route"><div><strong>공고문 일부</strong><p>신청자 정보 제외</p></div><span class="route-connector" aria-hidden="true"></span><div><strong>Solar 문장 선택</strong><p>solar.py의 chat 함수</p></div><span class="route-connector" aria-hidden="true"></span><div><strong>원문 일치 검사</strong><p>실제 있는 문장만 표시</p></div></div></div>
+      <p class="slide-footnote">원문을 확보하지 못하거나 지원하지 않는 형식이면 확인 필요로 안내합니다.</p>
+    </section>
+
+    <section class="slide closing-slide" id="slide-5" aria-labelledby="title-5" hidden>
+      <div class="closing-copy"><h2 id="title-5">후보를 고른 다음,<br>살 동네까지 살펴봅니다</h2><p class="lead">공고문에서 좁힌 후보를<br>실제 생활의 관점으로 한 번 더 비교합니다.</p><div class="demo-actions"><a id="demo-link" class="demo-button" href="http://localhost:8501/" target="_blank" rel="noopener noreferrer">살펴집 직접 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 4H4v16h16v-6"/></svg></a><div class="demo-address"><span id="app-address">localhost:8501 · 발표 컴퓨터에서 실행</span><button type="button" data-action="settings">주소 변경</button></div></div></div>
+      <aside class="neighborhood-example" aria-label="시연용 단지의 주변 환경 예시"><div class="neighborhood-heading"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M5 16 18 5l13 11v16H5Z"/><path d="M14 32V21h8v11"/></svg><div><span>시연용 단지</span><h3>서울휘경행복주택</h3></div></div><div class="facility-row"><span class="facility-symbol park" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 5 13h4l-3 4h12l-3-4h4ZM12 17v4"/></svg></span><div><strong>공원</strong><span>직선거리 36m</span></div><b>도보 1분 내외</b></div><div class="facility-row"><span class="facility-symbol store" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 10v10h14V10M4 5h16l1 5H3ZM9 20v-6h6v6"/></svg></span><div><strong>편의점</strong><span>직선거리 168m</span></div><b>약 3~4분</b></div><div class="facility-row"><span class="facility-symbol pharmacy" aria-hidden="true">+</span><div><strong>약국</strong><span>직선거리 504m</span></div><b>약 7~11분</b></div><p class="neighborhood-extra">지도와 대중교통, 대기질도 함께 확인</p><p class="neighborhood-note">도보 시간은 직선거리 기반 예상치입니다.<br>대기질은 주변 격자의 모델 추정치입니다.</p></aside>
+      <p class="slide-footnote">시연용 거리 자료: 클러스테드 단지 정보 / 일반 주소는 공개 시설 조회 결과를 종류별 최대 3곳까지 표시합니다.</p>
+    </section>
+
+    <footer class="deck-footer"><span id="section-name">소개</span><nav class="slide-nav" aria-label="슬라이드 선택"><button type="button" data-slide="0" aria-label="1장 핵심 가치" aria-current="step"></button><button type="button" data-slide="1" aria-label="2장 해결할 문제"></button><button type="button" data-slide="2" aria-label="3장 후보 좁히기"></button><button type="button" data-slide="3" aria-label="4장 구현과 근거"></button><button type="button" data-slide="4" aria-label="5장 주변 환경과 시연"></button></nav><div class="footer-actions"><button type="button" data-action="fullscreen" title="전체 화면 (F)">전체 화면</button><button type="button" data-action="prev" aria-label="이전 슬라이드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span id="page-counter">01 <span>/ 05</span></span><button type="button" data-action="next" aria-label="다음 슬라이드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></footer>
+  </main>
+  <dialog id="settings-dialog" aria-labelledby="settings-title"><form id="settings-form"><div class="dialog-top"><h2 id="settings-title">시연할 앱 주소</h2><button type="button" data-close>닫기</button></div><label for="app-url">앱 주소</label><input id="app-url" type="url" required autocomplete="url"><p class="settings-hint">localhost는 앱을 실행한 컴퓨터에서 열립니다. 다른 컴퓨터에서는 공개 앱 주소로 바꾸세요. 변경한 주소는 이 브라우저에만 저장됩니다.</p><p id="url-error" role="alert"></p><button class="save-button" type="submit">주소 저장</button></form></dialog>
+  <div class="sr-only" id="slide-announcement" aria-live="polite"></div>
+</body>
+</html>
