@@ -1,3 +1,10 @@
 [server]
 # Streamlit이 시스템 기본 브라우저를 자동으로 여는 대신 VS Code 터미널에 주소를 표시합니다.
 headless = true
+
+[theme]
+base = "light"
+primaryColor = "#007366"
+backgroundColor = "#f4f8f5"
+secondaryBackgroundColor = "#edf3f0"
+textColor = "#123e42"

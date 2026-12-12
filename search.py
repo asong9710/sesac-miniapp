@@ -1,0 +1,229 @@
+"""지역, 접수 일정, 금액 필터. 비교 단위는 같은 주택의 같은 순위·전환 조건입니다."""
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+import hashlib
+import re
+
+SEOUL = ZoneInfo("Asia/Seoul")
+DISTRICTS = {
+    "서울": "강남구 강동구 강북구 강서구 관악구 광진구 구로구 금천구 노원구 도봉구 동대문구 동작구 마포구 서대문구 서초구 성동구 성북구 송파구 양천구 영등포구 용산구 은평구 종로구 중구 중랑구".split(),
+    "경기": "가평군 고양시 과천시 광명시 광주시 구리시 군포시 김포시 남양주시 동두천시 부천시 성남시 수원시 시흥시 안산시 안성시 안양시 양주시 양평군 여주시 연천군 오산시 용인시 의왕시 의정부시 이천시 파주시 평택시 포천시 하남시 화성시".split(),
+}
+SORTS = ["추천순", "마감 임박순", "월세 낮은 순", "보증금 낮은 순", "전용면적 넓은 순"]
+STATES = ["접수 중", "접수 예정", "일정 확인", "마감"]
+UNKNOWN = "확인 필요"
+PASS, REVIEW, FAIL = "신청 가능성 있음", "추가 입력 필요", "조건 미충족"
+MANUAL = "자동 판단 불가"
+STATUSES = [PASS, REVIEW, MANUAL, FAIL]
+
+
+def today():
+    return datetime.now(SEOUL).date()
+
+
+def day(value):
+    value = re.sub(r"[.\-/ ]", "", str(value or ""))
+    try:
+        return datetime.strptime(value, "%Y%m%d").date() if len(value) == 8 else None
+    except ValueError:
+        return None
+
+
+def show_date(value):
+    return value.strftime("%Y.%m.%d") if value else UNKNOWN
+
+
+def phase(start, end, now):
+    if end and end < now:
+        return "마감"
+    if start and start > now:
+        return "접수 예정"
+    return "접수 중" if start and end else "일정 확인"
+
+
+def deadline(row):
+    end = row["end"]
+    if row["state"] != "접수 중" or not end:
+        return row["state"]
+    delta = (end - today()).days
+    return f"접수 중 · D-{delta}" if delta else "오늘 마감 · 시간 확인"
+
+
+def numeric(value, *, allow_zero=False):
+    match = re.fullmatch(r"(\d+(?:,\d{3})*(?:\.\d+)?)\s*(만원|원|㎡|m²)?", str(value).strip())
+    if not match:
+        return None
+    number = float(match[1].replace(",", "")) * (10000 if match[2] == "만원" else 1)
+    return number if (allow_zero or number > 0) and number < 10**14 else None
+
+
+def money(value):
+    if value is None:
+        return UNKNOWN
+    if value == 0:
+        return "0원"
+    return f"{value / 10000:,.4f}".rstrip("0").rstrip(".") + "만 원"
+
+
+def area_label(row):
+    if row.get("area_range"):
+        low, high = row["area_range"]
+        return f"{low:g}~{high:g}㎡"
+    return f"{row['area']:g}㎡" if row["area"] else UNKNOWN
+
+
+def options(notice, now):
+    for index, raw in enumerate(notice["rows"]):
+        start, end = day(raw.get("start_date")), day(raw.get("end_date"))
+        address = raw["address"] if raw["address"] != UNKNOWN else raw["local_government"]
+        if address == UNKNOWN:
+            address = notice["region"]
+        base = dict(raw, start=start, end=end, state=phase(start, end, now), place=address,
+                    area=numeric(raw["exclusive_area"]), row_id=index)
+        pairs = []
+        for prefix, group, basic, converted in [
+            ("rank1", (1,), "1순위 기본", "1순위 최대전환"),
+            ("rank23", (2, 3), "2·3순위 기본", "2·3순위 최대전환"),
+            ("benefit", (), "수급자·지원대상 한부모·차상위 기본", "수급자·지원대상 한부모·차상위 최대전환"),
+            ("other", (), "그 외 소득 70% 이하 기본", "그 외 소득 70% 이하 최대전환"),
+            ("standard", (), "기본 임대조건", "최대전환"),
+        ]:
+            for suffix, label in [("", basic), ("_max", converted)]:
+                key = prefix + suffix
+                price = (numeric(raw.get(key + "_deposit")),
+                         numeric(raw.get(key + "_monthly_rent"), allow_zero=raw.get("official_prices", False)))
+                if any(value is not None for value in price):
+                    pairs.append((label, group, *price))
+        if not pairs:
+            label = "임대조건 확인 필요" if notice.get("detailed") else "마이홈 공시"
+            pairs = [(label, (), numeric(raw.get("api_deposit")), numeric(raw.get("api_monthly_rent")))]
+        for label, group, deposit, rent in pairs:
+            if notice.get("terms_source") == "전세임대":
+                label = "전세임대 지원"
+                base["lease"] = notice.get("lease", {})
+            yield dict(base, plan=label, ranks=group, deposit=deposit, rent=rent)
+
+
+def row_review(row, review):
+    if "targets" in review:
+        return review["targets"].get(row.get("target"), dict(status=MANUAL, rank=None,
+            summary="이 공급 대상의 자격을 확인할 수 없습니다. 공식 공고를 확인하세요."))
+    return review
+
+
+def price_key(row):
+    return row["housing_name"], row["supply_type"], row["area"], row.get("area_range")
+
+
+def matches(notice, filters, now, order, rank=None, review=None):
+    selected = []
+    review = review or {}
+    rank = review.get("rank", rank)
+    options_list = list(options(notice, now))
+    youth_discount = "targets" in review and any(
+        re.search(r"소득이없는.{0,2}청년계층.{0,12}동일면적.{0,2}대학생계층임대조건.{0,2}적용", re.sub(r"\s+","",p))
+        for p in notice.get("pages", []))
+    prices = {}
+    if youth_discount:
+        for item in options_list:
+            if item.get("target") == "대학생" and item["housing_name"] != UNKNOWN and (item["area"] or item.get("area_range")):
+                prices.setdefault(price_key(item),set()).add((item["deposit"],item["rent"]))
+    move_unknown = False
+    if filters.get("move"):
+        when = re.fullmatch(r"(20\d{2})년(\d{1,2})월(?:예정)? \(PDF \d+쪽\)", notice.get("move", ""))
+        if not when or "예비" in notice["title"]:
+            move_unknown = True
+        else:
+            months = 12 * (int(when[1]) - now.year) + int(when[2]) - now.month
+            if months > filters["move"]:
+                return []
+            move_unknown = months < 0
+    for row in options_list:
+        if row["state"] not in filters["states"]:
+            continue
+        place = row["place"]
+        if (place.startswith("경기") and "경기" not in filters["regions"]) or (
+                place.startswith("서울") and "서울" not in filters["regions"]):
+            continue
+        districts = filters["districts"]
+        district_match = any(re.search(r"(?<![가-힣])" + d + r"(?![가-힣])", place) for d in districts)
+        lease = row.get("lease")
+        # 도 단위 전세임대는 신청 지역을 확인할 때까지 별도로 표시합니다.
+        if districts and not district_match and lease is None:
+            continue
+        if rank and row["ranks"] and rank not in row["ranks"]:
+            continue
+        if row["ranks"] and set(row["ranks"]).issubset(review.get("excluded", ())):
+            continue
+        if "targets" in review and row_review(row, review)["status"] == FAIL:
+            continue
+        if (review.get("priority") == "해당 없음" and row["plan"].startswith("수급자")):
+            continue
+        missing = ["입주 시기"] if move_unknown else []
+        if review and row["gender_use"] in ("남성전용", "여성전용"):
+            if review.get("gender") in ("남성","여성"):
+                if not row["gender_use"].startswith(review["gender"]):
+                    continue
+            else:
+                row["needs_gender"] = True
+        if youth_discount and row.get("target") == "청년" and review.get("earned") != "예":
+            student_prices = prices.get(price_key(row), set())
+            if review.get("earned") == "아니요" and len(student_prices) == 1:
+                row["deposit"], row["rent"] = next(iter(student_prices))
+                row["plan"] = "소득 없는 청년 · 동일 면적 대학생 임대조건"
+            else:
+                row.update(rent=None, deposit=None, plan="근로·사업소득 및 동일 면적 임대조건 확인")
+                missing.append("소득에 따른 임대조건")
+        if districts and not district_match:
+            if any(re.search(r"(?<![가-힣])" + d + r"(?![가-힣])", place)
+                   for entries in DISTRICTS.values() for d in entries):
+                continue
+            missing.append("신청 가능 시·군·구")
+        for key, name in [("deposit", "보증금"), ("rent", "월세"), ("area", "면적")]:
+            limit = filters.get(key)
+            if limit is None:
+                continue
+            if key == "area" and lease and lease.get("area_limit") and lease["area_limit"][0] < limit and "청년" in notice["title"]:
+                break
+            if key == "deposit" and lease is not None and lease.get("deposit"):
+                if lease["deposit"][0] > limit:
+                    break
+                missing.append("실제 보증금")
+            elif key == "area" and row.get("area_range"):
+                low, high = row["area_range"]
+                if high < limit:
+                    break
+                if low < limit:
+                    missing.append(name)
+            elif row[key] is None:
+                missing.append(name)
+            elif (row[key] < limit if key == "area" else row[key] > limit):
+                break
+        else:
+            if not missing or filters["unknown"]:
+                selected.append(dict(row, missing=missing))
+    return sorted(selected, key=lambda r: sort_key(r, order))
+
+
+def sort_key(row, order):
+    latest = row["end"] or date.max
+    rent = row["rent"] if row["rent"] is not None else float("inf")
+    value = {"마감 임박순": latest, "월세 낮은 순": rent,
+             "보증금 낮은 순": row["deposit"] or float("inf"),
+             "전용면적 넓은 순": -(row["area"] or 0)}.get(order)
+    if value is not None:
+        return bool(row["missing"]), value, latest
+    return (bool(row["missing"]), STATES.index(row["state"]), latest,
+            "최대전환" in row["plan"], rent)
+
+
+def calendar_event(notice, row):
+    end = row["end"]
+    uid = hashlib.sha256((notice["notice_id"] + str(end)).encode()).hexdigest()
+    title = re.sub(r"[\r\n,;\\]", " ", notice["title"])
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Salpyeojip//KR", "BEGIN:VEVENT",
+             f"UID:{uid}@salpyeojip", datetime.now(ZoneInfo("UTC")).strftime("DTSTAMP:%Y%m%dT%H%M%SZ"),
+             f"DTSTART;VALUE=DATE:{end:%Y%m%d}", f"DTEND;VALUE=DATE:{end + timedelta(days=1):%Y%m%d}",
+             f"SUMMARY:접수 마감일(시간 별도 확인) {title}", "BEGIN:VALARM", "TRIGGER:-PT15H",
+             "ACTION:DISPLAY", "DESCRIPTION:내일 접수 마감", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""]
+    return "\r\n".join(lines)

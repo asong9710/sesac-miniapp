@@ -1,0 +1,34 @@
+:root {--ink:#123e42;--teal:#007366;--pale:#f4f8f5;--line:#cfddd8;--muted:#526c69;}
+.stApp,[data-testid="stAppViewContainer"] {background:var(--pale);color:var(--ink)}
+[data-testid="stHeader"]{background:transparent}
+[data-testid="stMainBlockContainer"] {max-width:1110px;padding:3rem 2.2rem 5rem}
+.stApp,button,input,select,h1,h2,h3 {font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.stApp h1,.stApp h2,.stApp h3 {color:var(--ink);letter-spacing:-.04em;word-break:keep-all}
+.stApp h2 {font-size:1.35rem;padding:.15rem 0}
+.stApp h3 {font-size:1.1rem;padding:.2rem 0}
+.stApp [data-testid="stForm"],.stApp [class*="st-key-listing_"] {background:white;border:1px solid var(--line);padding:1.35rem;border-radius:12px}
+.stApp [data-testid="stWidgetLabel"] p {font-weight:650;color:var(--ink)}
+.stApp [data-testid="stCaptionContainer"] p {color:var(--muted)}
+.stApp button[kind*="primary" i]{background:var(--teal);border-color:var(--teal);color:white;font-weight:700}
+.stApp button:focus-visible,.stApp a:focus-visible {outline:3px solid #ca8028;outline-offset:3px}
+.brand {display:flex;align-items:center;gap:10px;font-size:1.6rem;font-weight:850;letter-spacing:-.07em}
+.brand small {font-weight:550;letter-spacing:-.03em;font-size:.9rem;color:var(--muted);margin-left:.4rem}
+.mast {position:relative;overflow:hidden;padding:1.9rem 2.2rem;background:#123e42;border-radius:14px}
+.mast h1 {margin:0;color:white;font-size:clamp(1.5rem,3.2vw,2.25rem);letter-spacing:-.05em;padding:0;position:relative}
+.mast p {color:#d0eae3;margin:.55rem 0 0;position:relative;word-break:keep-all}
+.mast img {position:absolute;right:15px;bottom:0;width:32%;max-height:100%}
+.chip {padding:.27rem .6rem;display:inline-block;border-radius:5px;font-weight:700;font-size:.83rem}
+.good {background:#dbf5e9;color:#00634c}.wait {background:#fff2d7;color:#854409}.bad {background:#fce2db;color:#a72e26}
+.deadline {margin-left:auto;color:#ac3733;font-weight:750}
+.byline {display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;color:var(--muted);font-size:.9rem}
+.prices {display:flex;flex-wrap:wrap;gap:1rem 2rem;border-top:1px solid var(--line);padding-top:1rem}
+.prices span{display:grid;font-size:.85rem;color:var(--muted);gap:.2rem}
+.prices b {font-size:1.23rem;color:var(--ink);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.prices span:first-child b,.prices span:nth-child(2) b{color:var(--teal)}
+@media(max-width:800px) {
+ [data-testid="stMainBlockContainer"]{padding:3rem 1rem}
+ .mast {padding:1.35rem}.mast img{display:none}
+ .brand small {font-size:.79rem}
+ .prices{gap:.8rem 1.2rem}.prices span{min-width:40%}
+ .stApp [data-testid="stForm"],.stApp [class*="st-key-listing_"] {padding:1rem}
+}
