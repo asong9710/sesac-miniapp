@@ -19,7 +19,8 @@ from housing import fetch_myhome_announcements, fetch_notice_document, load_noti
 from notice_terms import lease_example
 from search import (DISTRICTS, SORTS, STATES, UNKNOWN, area_label, calendar_event,
                     day, deadline, matches, money, show_date, sort_key, today)
-from surroundings import DEMO, DEMO_ADDRESS, DEMO_PLACES, DEMO_SOURCE, analyze
+from surroundings import DEMO, DEMO_ADDRESS, analyze, address_candidates
+from neighborhood_view import render_environment
 
 # 바꿀 자리: SYSTEM_PROMPT 와 생성 파라미터
 SYSTEM_PROMPT = """모집공고의 페이지별 본문에서 신청 자격, 공급 대상, 순위, 소득·자산에
@@ -312,42 +313,9 @@ def listing_facts(notice, row, rows):
         st.caption("공고문에서 임대조건을 자동으로 읽지 못했습니다. 공식 공고에서 확인하세요.")
 
 
-def display_location(address, key):
-    if st.button("주변 입지 분석", key="geo"+key, icon=":material/near_me:"):
-        with st.spinner("주변 시설과 대기질을 확인하고 있어요."):
-            state.geo[address] = analyze(address)
-    result = state.geo.get(address)
-    if not result:
-        return
-    if result.get("error"):
-        st.info(result["error"])
-        if address.startswith(("서울", "경기")):
-            st.link_button("지도에서 이 주소 확인", "https://map.kakao.com/link/search/" + quote(address), key="lookup"+key)
-        return
-    if result["demo"]:
-        st.caption(f"{DEMO_ADDRESS} · 클러스테드에 공개된 시연용 거리입니다. 현재 영업 여부는 확인하세요.")
-        st.link_button("시연 단지 거리 출처", DEMO_SOURCE, key="source"+key)
-    else:
-        st.caption("반경 1.5km에서 조회된 시설의 대표 좌표까지 직선거리입니다. 실제 도보 거리와 다릅니다.")
-        if not result["places"]:
-            st.info("주변 시설 정보를 가져오지 못했습니다. 시설이 없다는 뜻은 아닙니다.")
-            st.link_button("지도에서 이 주소 확인", "https://map.kakao.com/link/search/" + quote(address), key="address"+key)
-    for category in DEMO_PLACES:
-        item = result["places"].get(category)
-        if item:
-            name, meters = item
-            query = quote(("동대문구 " if result["demo"] else address.split()[1]+" ") + name)
-            st.write(f"{category}　{name} · 약 {meters:,}m　[지도 보기](https://map.kakao.com/link/search/{query})")
-        else:
-            st.write(f"{category}　확인할 수 없음")
-    air = result["air"]
-    if air and air.get("pm10") is not None and air.get("pm2_5") is not None:
-        st.markdown("**이 지역의 대기질 추정치**")
-        st.write(f"미세먼지 {air['pm10']} ㎍/㎥　초미세먼지 {air['pm2_5']} ㎍/㎥")
-        st.caption(f"{air['time'].replace('T',' ')} 한국 시각 · 주변 격자 모델 값이며 단지 실측값과 다를 수 있습니다.")
-    else:
-        st.caption("대기질 정보를 확인할 수 없습니다.")
-    st.caption("자료 제공 [Open-Meteo · CAMS](https://open-meteo.com/en/docs/air-quality-api) 및 [© OpenStreetMap 기여자](https://www.openstreetmap.org/copyright)")
+def open_environment(address):
+    state.environment_choice = address
+    state.view = "주변 환경"
 
 
 def save(notice, row, key):
@@ -428,7 +396,8 @@ def listing(notice, rows, review):
         if address:
             with st.expander("선택한 집의 주변 환경"):
                 st.caption(address)
-                display_location(address, key)
+                st.button("주변 환경 지도 열기", key="geo"+key, on_click=open_environment,
+                          args=(address,), icon=":material/near_me:")
 
 
 def results():
@@ -537,12 +506,49 @@ def favorites():
 
 def neighborhood():
     st.header("주변 생활환경")
-    st.caption("단지를 선택하거나 도로명 주소를 입력하세요. 입력한 주소는 위치 조회에 사용됩니다. 동·호수는 제외하세요.")
-    choices = [DEMO] + sorted({clean_address(r) for n in state.listings for r in n["rows"] if clean_address(r)}
-                               | {clean_address(item[3]) for item in state.saved.values() if clean_address(item[3])})
-    selected = st.selectbox("분석할 단지", choices, format_func=lambda a: a+" (시연용)" if a == DEMO else a)
-    address = st.text_input("다른 위치 직접 입력", placeholder="서울특별시 동대문구 장안벚꽃로 317")
-    display_location(address.strip() or selected, "manual")
+    addresses = {clean_address(r) for n in state.listings for r in n["rows"] if clean_address(r)}
+    addresses.update(clean_address(item[3]) for item in state.saved.values() if clean_address(item[3]))
+    direct = "주소 직접 입력"
+    choices = [direct, DEMO, *sorted(addresses - {"", DEMO})]
+    selected = st.selectbox("단지 선택", choices, key="environment_choice",
+                            format_func=lambda a: f"{DEMO} (시연용)" if a == DEMO else a)
+    if selected == direct:
+        with st.form("environment_search"):
+            entry = st.text_input("주소 또는 건물명", placeholder="예) 수원KT위즈파크",
+                                  help="도로명 주소, 지번 주소 또는 건물명을 입력하세요. 지역명을 함께 입력하면 더 정확하게 찾을 수 있어요.")
+            submitted = st.form_submit_button("주변 입지 분석")
+        if submitted:
+            state.environment_candidates = []
+            state.environment_lookup_error = ""
+            try:
+                with st.spinner("주소와 장소 이름을 검색하고 있어요."):
+                    state.environment_candidates = address_candidates(entry.strip())
+            except Exception:
+                state.environment_lookup_error = "주소 검색에 연결하지 못했습니다. 잠시 후 다시 검색해 주세요."
+        candidates = state.get("environment_candidates", [])
+        if not candidates:
+            if submitted or state.get("environment_lookup_error"):
+                st.warning(state.get("environment_lookup_error") or
+                           "현재 연결된 검색 서비스에서 건물 위치를 확인하지 못했습니다. 주소가 정확해도 검색 자료에 누락된 경우가 있습니다.")
+                if not state.get("environment_lookup_error") and not os.getenv("KAKAO_REST_API_KEY"):
+                    st.info("국내 주소 검색 연결을 설정하면 공개지도에 누락된 주소도 추가로 조회할 수 있습니다.")
+            else:
+                st.info("주소나 건물명을 입력하세요. 예를 들어 수원KT위즈파크로 검색할 수 있어요.")
+            return
+        choice = st.selectbox("확인된 주소", range(len(candidates)),
+                              format_func=lambda i: candidates[i]["address"],
+                              key="resolved_address_" + serial(candidates))
+        address = candidates[choice]["address"]
+        point = candidates[choice]["point"]
+    else:
+        address = selected
+        point = None
+    cache_key = DEMO_ADDRESS if address == DEMO else address
+    reload = st.button("다시 조회", key="refresh_environment", icon=":material/refresh:")
+    if reload or cache_key not in state.geo or "nearby" not in state.geo[cache_key]:
+        with st.spinner("주소 주변 생활시설과 대기질을 조회하고 있어요. 서비스 응답에 따라 시간이 걸릴 수 있습니다."):
+            state.geo[cache_key] = analyze(cache_key, point=point)
+    render_environment(address, state.geo[cache_key])
 
 
 # 바꿀 자리: 화면 글(탭 제목, 제목, 설명, 입력 칸 이름, 버튼 글자, 안내 문장)
