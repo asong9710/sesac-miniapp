@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "살펴집을 VS Code 브라우저로 실행",
+      "type": "editor-browser",
+      "request": "launch",
+      "url": "http://localhost:8501",
+      "preLaunchTask": "살펴집: Streamlit 실행"
+    }
+  ]
+}

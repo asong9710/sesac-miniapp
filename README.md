@@ -19,6 +19,11 @@
 | 읽기만 | `solar.py` | Solar 를 호출하는 chat 함수입니다(2일차 노트북과 같음) |
 | 읽기만 | `.github/workflows/ai-review.yml`, `.github/scripts/ai_review.py` | push 할 때마다 바뀐 .py 파일과 `requirements.md` 를 Solar 에 보내 AI 코드 리뷰 댓글을 답니다. 고치지 않습니다 |
 
+## VS Code에서 실행
+
+- 터미널에서 `uv run streamlit run app.py`를 실행하면 터미널에 나온 `Local URL`을 클릭해 VS Code 통합 브라우저에서 엽니다.
+- 앱과 통합 브라우저를 한 번에 열려면 `F5`를 누르고 `살펴집을 VS Code 브라우저로 실행` 구성을 선택합니다.
+
 ## 제출할 내용
 
 아래 칸을 내 말로 채웁니다. 12-07(월) 마감 점검 전에 채워 push 하고, 12-08(화)까지 보완합니다.
@@ -77,5 +82,8 @@
 Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENTS.md 의 README 자동 기록 규칙).
 
 | 날짜 | 받은 요청 | 바꾼 파일 | 바꾼 내용 |
-| 2026-12-12 | 핵심 기능 1 공공임대 공고 추천 구현 | `app.py`, `requirements.md`, `README.md` | 프로필과 공식 공고문을 Solar로 비교해 출처·근거가 포함된 추천 결과를 표시하고, 입력 흐름과 수정 이력을 기록했습니다. |
 |---|---|---|---|
+| 2026-12-12 | 핵심 기능 1 공공임대 공고 추천 구현 | `app.py`, `requirements.md`, `README.md` | 프로필과 공식 공고문을 Solar로 비교해 출처·근거가 포함된 추천 결과를 표시하고, 입력 흐름과 수정 이력을 기록했습니다. |
+| 2026-12-12 | 공고를 마이홈 API에서 가져오도록 변경 | `.env`, `app.py`, `requirements.md`, `README.md` | 선택 지역의 마이홈 공고를 조회해 조건을 비교하고 공식 원문 링크를 표시하도록 변경했습니다. |
+| 2026-12-12 | 공공임대 공고 추천 화면 개선 | `app.py`, `requirements.md`, `README.md` | 입력 패널과 마감 중심 결과 목록을 구성하고, 요청한 서울·1인·만 29세·연소득 0만 원을 기본 입력 및 테스트 사례에 반영했습니다. AppTest에서 입력값과 화면 오류 없음을 확인했습니다. |
+| 2026-12-12 | VS Code 통합 브라우저 실행 설정 | `.streamlit/config.toml`, `.vscode/settings.json`, `.vscode/tasks.json`, `.vscode/launch.json`, `README.md` | Streamlit의 외부 브라우저 자동 실행을 끄고, 터미널 localhost 링크와 F5 통합 브라우저 실행 방법을 설정했습니다. |
