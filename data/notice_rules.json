@@ -1,0 +1,3589 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "seoul-2-1",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 1,
+      "ceiling_won": 4317797,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원",
+        "cell_bbox": [
+          80.36736363636363,
+          651.008,
+          383.5539999999999,
+          700.274
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          651.008,
+          561.4694285714286,
+          700.274
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul-2-2",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 2,
+      "ceiling_won": 6024703,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원",
+        "cell_bbox": [
+          80.36736363636363,
+          651.008,
+          383.5539999999999,
+          700.274
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          651.008,
+          561.4694285714286,
+          700.274
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul-2-3",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 3,
+      "ceiling_won": 7626973,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원",
+        "cell_bbox": [
+          80.36736363636363,
+          651.008,
+          383.5539999999999,
+          700.274
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          651.008,
+          561.4694285714286,
+          700.274
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul-2-총자산",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "총자산",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 337000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 33,700만원 이하,\n자동차 3,803만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          651.008,
+          561.4694285714286,
+          700.274
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          651.008,
+          561.4694285714286,
+          700.274
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul-2-자동차가액",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "자동차가액",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 38030000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 33,700만원 이하,\n자동차 3,803만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          651.008,
+          561.4694285714286,
+          700.274
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          651.008,
+          561.4694285714286,
+          700.274
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul-3-1",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "월평균소득",
+      "rank": 3,
+      "subjects": "본인",
+      "verified_people": 1,
+      "ceiling_won": 4317797,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "3순위",
+        "cell_text": "본인의 월평균소득이 전년도 도시근로자 1인 가구\n월평균소득의 100% 이하\n- (1인) 4,317,797원",
+        "cell_bbox": [
+          80.36736363636363,
+          700.274,
+          383.5539999999999,
+          749.54
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          700.274,
+          561.4694285714286,
+          749.54
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul-3-총자산",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "총자산",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 254000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,400만원 이하,\n자동차 3,803만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          700.274,
+          561.4694285714286,
+          749.54
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          700.274,
+          561.4694285714286,
+          749.54
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul-3-자동차가액",
+      "notice_id": "2015122300018827",
+      "pdf_sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "kind": "자동차가액",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 38030000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300018827:cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420:3:0:element:53",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,400만원 이하,\n자동차 3,803만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          700.274,
+          561.4694285714286,
+          749.54
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          700.274,
+          561.4694285714286,
+          749.54
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          605.578,
+          561.4694285714286,
+          749.54
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            755.808,
+            327.96672,
+            766.848
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            770.208,
+            554.1667199999999,
+            781.2479999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            784.4879999999999,
+            560.50128,
+            795.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=63583871#page=3"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-2-1",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 1,
+      "ceiling_won": 4317797,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원",
+        "cell_bbox": [
+          477.492,
+          389.551,
+          692.602,
+          429.36899999999997
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          389.551,
+          818.944,
+          429.36899999999997
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-2-2",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 2,
+      "ceiling_won": 6024703,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원",
+        "cell_bbox": [
+          477.492,
+          389.551,
+          692.602,
+          429.36899999999997
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          389.551,
+          818.944,
+          429.36899999999997
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-2-3",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 3,
+      "ceiling_won": 7626973,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원",
+        "cell_bbox": [
+          477.492,
+          389.551,
+          692.602,
+          429.36899999999997
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          389.551,
+          818.944,
+          429.36899999999997
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-2-총자산",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "총자산",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 337000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 33,700만원 이하,\n자동차 4,563만원 이하",
+        "cell_bbox": [
+          692.602,
+          389.551,
+          818.944,
+          429.36899999999997
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          389.551,
+          818.944,
+          429.36899999999997
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-2-자동차가액",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "자동차가액",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45630000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 33,700만원 이하,\n자동차 4,563만원 이하",
+        "cell_bbox": [
+          692.602,
+          389.551,
+          818.944,
+          429.36899999999997
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          389.551,
+          818.944,
+          429.36899999999997
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-3-1",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "월평균소득",
+      "rank": 3,
+      "subjects": "본인",
+      "verified_people": 1,
+      "ceiling_won": 4317797,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "3순위",
+        "cell_text": "본인의 월평균소득이 전년도 도시근로자 1인 가구\n월평균소득의 100% 이하\n- (1인) 4,317,797원",
+        "cell_bbox": [
+          477.492,
+          429.36899999999997,
+          692.602,
+          469.18799999999993
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          429.36899999999997,
+          818.944,
+          469.18799999999993
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-3-총자산",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "총자산",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 254000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,400만원 이하,\n자동차 4,563만원 이하",
+        "cell_bbox": [
+          692.602,
+          429.36899999999997,
+          818.944,
+          469.18799999999993
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          429.36899999999997,
+          818.944,
+          469.18799999999993
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi-3-자동차가액",
+      "notice_id": "2015122300019211",
+      "pdf_sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "kind": "자동차가액",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45630000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300019211:96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd:2:1:element:56",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,400만원 이하,\n자동차 4,563만원 이하",
+        "cell_bbox": [
+          692.602,
+          429.36899999999997,
+          818.944,
+          469.18799999999993
+        ],
+        "row_bbox": [
+          445.55300000000005,
+          429.36899999999997,
+          818.944,
+          469.18799999999993
+        ],
+        "table_bbox": [
+          445.55300000000005,
+          352.85,
+          818.944,
+          469.18799999999993
+        ],
+        "pdf_page": 2,
+        "printed_page": 4,
+        "side": "오른쪽",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.68,
+            474.23999999999995,
+            653.7803999999999,
+            482.03999999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            485.15999999999997,
+            814.3403999999999,
+            492.96
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            496.08,
+            818.3712,
+            503.88
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 2,
+          "printed_page": 4,
+          "bbox": [
+            448.91999999999996,
+            507.8399999999999,
+            774.83988,
+            527.28
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=64851002#page=2"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-2-1",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 1,
+      "ceiling_won": 4576036,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          83.955,
+          642.617,
+          383.5539999999999,
+          689.1259999999999
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          642.617,
+          561.4694285714286,
+          689.1259999999999
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-2-2",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 2,
+      "ceiling_won": 6452897,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          83.955,
+          642.617,
+          383.5539999999999,
+          689.1259999999999
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          642.617,
+          561.4694285714286,
+          689.1259999999999
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-2-3",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 3,
+      "ceiling_won": 8168429,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          83.955,
+          642.617,
+          383.5539999999999,
+          689.1259999999999
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          642.617,
+          561.4694285714286,
+          689.1259999999999
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-2-총자산",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "총자산",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 345000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 34,500만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          642.617,
+          561.4694285714286,
+          689.1259999999999
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          642.617,
+          561.4694285714286,
+          689.1259999999999
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-2-자동차가액",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "자동차가액",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45420000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 34,500만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          642.617,
+          561.4694285714286,
+          689.1259999999999
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          642.617,
+          561.4694285714286,
+          689.1259999999999
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-3-1",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "월평균소득",
+      "rank": 3,
+      "subjects": "본인",
+      "verified_people": 1,
+      "ceiling_won": 4576036,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "3순위",
+        "cell_text": "본인의 월평균소득이 전년도 도시근로자 1인 가구\n월평균소득의 100% 이하\n- (1인) 4,576,036원",
+        "cell_bbox": [
+          83.955,
+          689.1259999999999,
+          383.5539999999999,
+          735.515
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          689.1259999999999,
+          561.4694285714286,
+          735.515
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-3-총자산",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "총자산",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 251000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,100만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          689.1259999999999,
+          561.4694285714286,
+          735.515
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          689.1259999999999,
+          561.4694285714286,
+          735.515
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "seoul_2026_4-3-자동차가액",
+      "notice_id": "2015122300021160",
+      "pdf_sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "kind": "자동차가액",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45420000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300021160:454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd:3:0:element:53",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,100만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          689.1259999999999,
+          561.4694285714286,
+          735.515
+        ],
+        "row_bbox": [
+          35.39030769230769,
+          689.1259999999999,
+          561.4694285714286,
+          735.515
+        ],
+        "table_bbox": [
+          35.39030769230769,
+          602.821,
+          561.4694285714286,
+          735.515
+        ],
+        "pdf_page": 3,
+        "printed_page": 3,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.12,
+            742.968,
+            327.96672,
+            754.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            757.848,
+            554.1667199999999,
+            768.8879999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            772.728,
+            354.72672,
+            783.7679999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        },
+        {
+          "text": "* 2순위 청약 신청 시 [소득·자산 검증대상 정보] 세대원에 부모 인적사항을 필수 기입하셔야 합니다.",
+          "pdf_page": 3,
+          "printed_page": 3,
+          "bbox": [
+            39.6,
+            787.4879999999999,
+            551.52144,
+            798.5279999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69762607#page=3"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-1",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 1,
+      "ceiling_won": 4576036,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          81.076,
+          119.50900000000001,
+          383.5539999999999,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-2",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 2,
+      "ceiling_won": 6452897,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          81.076,
+          119.50900000000001,
+          383.5539999999999,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-3",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 3,
+      "ceiling_won": 8168429,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          81.076,
+          119.50900000000001,
+          383.5539999999999,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-총자산",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "총자산",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 345000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 34,500만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-자동차가액",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "자동차가액",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45420000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 34,500만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-3-1",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "월평균소득",
+      "rank": 3,
+      "subjects": "본인",
+      "verified_people": 1,
+      "ceiling_won": 4576036,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "3순위",
+        "cell_text": "본인의 월평균소득이 전년도 도시근로자 1인 가구\n월평균소득의 100% 이하\n- (1인) 4,576,036원",
+        "cell_bbox": [
+          81.076,
+          170.57299999999998,
+          383.5539999999999,
+          224.63400000000001
+        ],
+        "row_bbox": [
+          35.501,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-3-총자산",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "총자산",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 251000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,100만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "row_bbox": [
+          35.501,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_original-3-자동차가액",
+      "notice_id": "2015122300020621",
+      "pdf_sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "kind": "자동차가액",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45420000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020621:5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f:4:0:element:48",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,100만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "row_bbox": [
+          35.501,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68324887#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-1",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 1,
+      "ceiling_won": 4576036,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          81.076,
+          119.50900000000001,
+          383.5539999999999,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-2",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 2,
+      "ceiling_won": 6452897,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          81.076,
+          119.50900000000001,
+          383.5539999999999,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-3",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "월평균소득",
+      "rank": 2,
+      "subjects": "본인과 검증 대상 부모",
+      "verified_people": 3,
+      "ceiling_won": 8168429,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "2순위",
+        "cell_text": "본인과 부모의 월평균소득이 전년도 도시근로자 가구원수별\n가구당 월평균소득의 100% 이하\n- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "cell_bbox": [
+          81.076,
+          119.50900000000001,
+          383.5539999999999,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-총자산",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "총자산",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 345000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 34,500만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-자동차가액",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "자동차가액",
+      "rank": 2,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45420000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 2,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "2순위",
+        "cell_text": "국민임대주택 자산기준 충족\n- 총자산 34,500만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "row_bbox": [
+          35.501,
+          119.50900000000001,
+          561.538,
+          170.57299999999998
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-3-1",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "월평균소득",
+      "rank": 3,
+      "subjects": "본인",
+      "verified_people": 1,
+      "ceiling_won": 4576036,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 1,
+        "column_label": "소득기준",
+        "row_label": "3순위",
+        "cell_text": "본인의 월평균소득이 전년도 도시근로자 1인 가구\n월평균소득의 100% 이하\n- (1인) 4,576,036원",
+        "cell_bbox": [
+          81.076,
+          170.57299999999998,
+          383.5539999999999,
+          224.63400000000001
+        ],
+        "row_bbox": [
+          35.501,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-3-총자산",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "총자산",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 251000000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,100만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "row_bbox": [
+          35.501,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-3-자동차가액",
+      "notice_id": "2015122300020688",
+      "pdf_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "kind": "자동차가액",
+      "rank": 3,
+      "subjects": null,
+      "verified_people": null,
+      "ceiling_won": 45420000,
+      "operator": "<=",
+      "source": {
+        "chunk_id": "2015122300020688:e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc:4:0:element:48",
+        "table_number": 0,
+        "row_number": 3,
+        "column_number": 2,
+        "column_label": "자산기준",
+        "row_label": "3순위",
+        "cell_text": "행복주택(청년) 자산기준 충족\n- 총자산 25,100만원 이하,\n자동차 4,542만원 이하",
+        "cell_bbox": [
+          383.5539999999999,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "row_bbox": [
+          35.501,
+          170.57299999999998,
+          561.538,
+          224.63400000000001
+        ],
+        "table_bbox": [
+          35.501,
+          74.918,
+          561.538,
+          224.63400000000001
+        ],
+        "pdf_page": 4,
+        "printed_page": 4,
+        "side": "전체",
+        "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+      },
+      "footnotes": [
+        {
+          "text": "* 1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액입니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.12,
+            231.52800000000002,
+            327.96672,
+            242.56799999999998
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 입주자격 검증 시 부모의 범위는 입주자모집공고문에 함께 첨부된 Q&A Ⅰ-1 참조하시기 바랍니다.",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            249.168,
+            554.1667199999999,
+            260.20799999999997
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "* 신청 후 순위 변경은 불가하므로 신청 시 유의하시기 바랍니다. (2순위 신청 시 부모 인적사항 필수 기입)",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            266.808,
+            559.91616,
+            277.84799999999996
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        },
+        {
+          "text": "★★★ 2순위 신청자 → 부모 인적사항 필수 기입\n1·3순위 신청자 → 부모 무주택 가점 체크한 사람에 한하여, 부모 인적사항 필수 가입",
+          "pdf_page": 4,
+          "printed_page": 4,
+          "bbox": [
+            39.6,
+            284.328,
+            500.640432,
+            313.0079999999999
+          ],
+          "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68441895#page=4"
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,6 @@
 """지역, 접수 일정, 금액 필터. 비교 단위는 같은 주택의 같은 순위·전환 조건입니다."""
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
-import hashlib
 import re
 
 SEOUL = ZoneInfo("Asia/Seoul")
@@ -19,6 +18,11 @@ STATUSES = [PASS, REVIEW, MANUAL, FAIL]
 
 def today():
     return datetime.now(SEOUL).date()
+
+
+def age_on(birth, now):
+    """생년월일과 기준일로 만 나이를 계산합니다."""
+    return now.year - birth.year - ((now.month, now.day) < (birth.month, birth.day))
 
 
 def day(value):
@@ -66,6 +70,8 @@ def money(value):
 
 
 def area_label(row):
+    if row.get("area_text"):
+        return row["area_text"]
     if row.get("area_range"):
         low, high = row["area_range"]
         return f"{low:g}~{high:g}㎡"
@@ -95,7 +101,7 @@ def options(notice, now):
                 if any(value is not None for value in price):
                     pairs.append((label, group, *price))
         if not pairs:
-            label = "임대조건 확인 필요" if notice.get("detailed") else "마이홈 공시"
+            label = raw.get("price_note") or ("임대조건 확인 필요" if notice.get("detailed") else "마이홈 공시")
             pairs = [(label, (), numeric(raw.get("api_deposit")), numeric(raw.get("api_monthly_rent")))]
         for label, group, deposit, rent in pairs:
             if notice.get("terms_source") == "전세임대":
@@ -106,6 +112,10 @@ def options(notice, now):
 
 def row_review(row, review):
     if "targets" in review:
+        # 마이홈 공시 행처럼 공급 대상 표시가 없는 행은 가장 유리한 대상의 판정을 이어 씁니다.
+        if not row.get("target") and review.get("best_target"):
+            name = review["best_target"]
+            return dict(review["targets"][name], summary=f"{name} 계층 기준 · " + review["targets"][name]["summary"])
         return review["targets"].get(row.get("target"), dict(status=MANUAL, rank=None,
             summary="이 공급 대상의 자격을 확인할 수 없습니다. 공식 공고를 확인하세요."))
     return review
@@ -151,6 +161,12 @@ def matches(notice, filters, now, order, rank=None, review=None):
         # 도 단위 전세임대는 신청 지역을 확인할 때까지 별도로 표시합니다.
         if districts and not district_match and lease is None:
             continue
+        households, size = row.get("households"), review.get("household")
+        if households and size:
+            # '4인 이상'은 4로 들어오므로 4인 이상을 받는 유형은 모두 남깁니다.
+            low, high = households
+            if not (low <= size and (high is None or size <= high or (size >= 4 and high >= 4))):
+                continue
         if rank and row["ranks"] and rank not in row["ranks"]:
             continue
         if row["ranks"] and set(row["ranks"]).issubset(review.get("excluded", ())):
@@ -200,8 +216,8 @@ def matches(notice, filters, now, order, rank=None, review=None):
             elif (row[key] < limit if key == "area" else row[key] > limit):
                 break
         else:
-            if not missing or filters["unknown"]:
-                selected.append(dict(row, missing=missing))
+            # 가격·면적·입주 시기를 알 수 없는 주택도 빼지 않고 확인할 항목으로 남깁니다.
+            selected.append(dict(row, missing=missing))
     return sorted(selected, key=lambda r: sort_key(r, order))
 
 
@@ -215,15 +231,3 @@ def sort_key(row, order):
         return bool(row["missing"]), value, latest
     return (bool(row["missing"]), STATES.index(row["state"]), latest,
             "최대전환" in row["plan"], rent)
-
-
-def calendar_event(notice, row):
-    end = row["end"]
-    uid = hashlib.sha256((notice["notice_id"] + str(end)).encode()).hexdigest()
-    title = re.sub(r"[\r\n,;\\]", " ", notice["title"])
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Salpyeojip//KR", "BEGIN:VEVENT",
-             f"UID:{uid}@salpyeojip", datetime.now(ZoneInfo("UTC")).strftime("DTSTAMP:%Y%m%dT%H%M%SZ"),
-             f"DTSTART;VALUE=DATE:{end:%Y%m%d}", f"DTEND;VALUE=DATE:{end + timedelta(days=1):%Y%m%d}",
-             f"SUMMARY:접수 마감일(시간 별도 확인) {title}", "BEGIN:VALARM", "TRIGGER:-PT15H",
-             "ACTION:DISPLAY", "DESCRIPTION:내일 접수 마감", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""]
-    return "\r\n".join(lines)

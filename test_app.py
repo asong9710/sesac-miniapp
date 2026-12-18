@@ -1,6 +1,10 @@
 """외부 호출과 로컬 설정을 격리한 검색·자격·화면 회귀 테스트."""
+import os
+os.environ["SALPYEOJIP_WARM_UP"] = "0"  # 화면 테스트마다 리랭커(약 2GB)를 불러오지 않게 합니다.
 from datetime import date
 from io import BytesIO
+from pathlib import Path
+import tempfile
 from unittest import TestCase, mock
 import json
 import requests
@@ -8,10 +12,10 @@ import requests
 from openpyxl import Workbook
 from streamlit.testing.v1 import AppTest
 
-from eligibility import PASS, REVIEW, FAIL, compare, solar_quotes
+from eligibility import PASS, REVIEW, MANUAL, FAIL, compare, solar_quotes, youth_result, youth_rules
 from housing import _extract_lh_supply_xlsx_rows, fetch_myhome_announcements, group_announcements, load_notice
 from notice_terms import happy_rows, lease_terms, national_rows, national_supply
-from search import area_label, matches, money
+from search import age_on, area_label, matches, money, today
 from surroundings import analyze, DEMO, DEMO_ADDRESS
 
 TITLE = "서울 청년 매입임대 예비입주자 모집"
@@ -21,12 +25,25 @@ PAGE = """입주자격 무주택자인 미혼 청년 19세 이상 39세 이하 �
 1순위 수급자 등 자격 확인 2순위 본인과 부모의 월평균소득 이하 (2인) 5,000,000원
 총자산 30,000만원 이하, 자동차 3,000만원 이하
 3순위 본인의 월평균소득 이하 (1인) 3,000,000원 총자산 20,000만원 이하, 자동차 2,000만원 이하"""
+
+
+def fixture_youth_compare(notice, profile):
+    """가상 기준표의 순위 계산만 검사합니다. 앱의 공고 승인은 실제 PDF로 별도 검사합니다."""
+    rules = youth_rules(notice["title"], notice["pages"])
+    return youth_result(dict(rules, program="매입"), profile)
 ROW = dict(pblancNm=TITLE, pblancId="1", suplyInsttNm="LH", brtcNm="서울특별시",
            fullAdres="서울특별시 동대문구 장안벚꽃로 317", signguNm="동대문구", beginDe="20200101",
            endDe="20990110", rentGtn=3000000, mtRntchrg=500000, url="https://www.myhome.go.kr")
-FILTER = dict(regions=["서울"], districts=["동대문구"], states=["접수 중"], unknown=False)
+FILTER = dict(regions=["서울"], districts=["동대문구"], states=["접수 중"])
 NOW = date(2026, 12, 12)
 
+
+
+def type_address(app, text):
+    """선택 칸에 주소를 직접 입력한 것처럼 합니다. AppTest는 목록에 없는 값을 고를 수 없어, 입력 기록에 먼저 넣습니다."""
+    app.session_state["typed_addresses"] = [text]
+    app.run()
+    app.selectbox(key="environment_choice").set_value(text).run()
 
 class NoticeTermsTests(TestCase):
     def test_lease_terms_and_budget(self):
@@ -41,10 +58,11 @@ class NoticeTermsTests(TestCase):
         n = load_notice(group_announcements([ROW])[0])
         n.update(terms_source="전세임대", lease=terms)
         n["rows"][0].update(api_deposit="", api_monthly_rent="", exclusive_area="")
-        selected = matches(n, dict(FILTER, deposit=1000000, rent=300000, unknown=True), NOW, "추천순")
+        selected = matches(n, dict(FILTER, deposit=1000000, rent=300000), NOW, "추천순")
         self.assertEqual(selected[0]["missing"], ["실제 보증금", "월세"])
-        self.assertFalse(matches(n, dict(FILTER, deposit=999999, unknown=True), NOW, "추천순"))
-        self.assertFalse(matches(n, dict(FILTER, rent=300000), NOW, "추천순"))
+        self.assertFalse(matches(n, dict(FILTER, deposit=999999), NOW, "추천순"))
+        # 월세를 알 수 없는 주택도 빼지 않고 확인할 항목으로 남깁니다.
+        self.assertEqual(matches(n, dict(FILTER, rent=300000), NOW, "추천순")[0]["missing"], ["월세"])
 
     def test_happy_rejects_misaligned_price_and_preserves_area_range(self):
         rows = [
@@ -62,8 +80,8 @@ class NoticeTermsTests(TestCase):
         n["rows"][0]["area_range"] = (16.19, 16.55)
         row = matches(n, dict(FILTER, area=16.0), NOW, "추천순")[0]
         self.assertEqual(area_label(row), "16.19~16.55㎡")
-        self.assertFalse(matches(n, dict(FILTER, area=16.3), NOW, "추천순"))
-        self.assertFalse(matches(n, dict(FILTER, area=17.0, unknown=True), NOW, "추천순"))
+        self.assertEqual(matches(n, dict(FILTER, area=16.3), NOW, "추천순")[0]["missing"], ["면적"])
+        self.assertFalse(matches(n, dict(FILTER, area=17.0), NOW, "추천순"))
 
     def test_national_joins_by_complex_and_type(self):
         from collections import defaultdict
@@ -120,6 +138,75 @@ class SupplySheetTests(TestCase):
         self.assertFalse(matches(n, FILTER, NOW, "추천순", rank=2))
 
 
+class HouseCardTests(TestCase):
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("housing.fetch_records", return_value=([ROW], None))
+    @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
+    @mock.patch("eligibility.chat")
+    def test_many_houses_show_cards_and_save_each(self, *mocks):
+        book = Workbook()
+        sheet = book.active
+        sheet.append(["순번"] + [None] * 7 + ["임대조건"])
+        sheet.append([None] * 8 + ["기본 임대조건"])
+        sheet.append([None, "주소", "동", "호", "주택유형", "전용\n면적(㎡)", "공용 면적", "승강기", "임대보증금(원)", "월임대료(원)"])
+        sheet.append([1, ROW["fullAdres"], None, "301", "다가구주택", 19.0, 12.4, "N", 2000000, 150000])
+        sheet.append([2, ROW["fullAdres"], None, "302", "다가구주택", 25.0, 12.4, "N", 2000000, 90000])
+        data = BytesIO()
+        book.save(data)
+        rows = _extract_lh_supply_xlsx_rows(data.getvalue(), group_announcements([ROW])[0])
+        with mock.patch("housing.fetch_lh_unit_rows", return_value=rows):
+            app = AppTest.from_file("app.py", default_timeout=10).run()
+            search(app, home_choice="무주택", marriage_choice="미혼")
+            press(app, "자세히")
+            self.assertNotIn("302호", " ".join(h.proto.body for h in app.get("html")))
+            press(app, "주택 목록 2호")
+            self.assertFalse(app.exception)
+            html = " ".join(h.proto.body for h in app.get("html"))
+            # 대표 집 한 채 대신 여러 집 요약과 집별 카드가 나오고, 월세가 낮은 302호가 먼저 옵니다.
+            self.assertIn("2호", html)
+            self.assertLess(html.index("302호"), html.index("301호"))
+            saves = [b for b in app.button if b.label == "비교에 담기"]
+            self.assertEqual(len(saves), 2)
+            self.assertFalse([b for b in app.button if b.label == "주택 비교에 담기"])
+            saves[0].click().run()
+            next(b for b in app.button if b.label == "비교에 담기").click().run()
+            self.assertEqual(len(app.session_state.saved), 2)
+            self.assertEqual(len([b for b in app.button if b.label == "담음"]), 2)
+
+
+class AttachmentNameTests(TestCase):
+    def test_house_list_names_differ_by_region_office(self):
+        from housing import _LHAttachmentParser
+        # 경기북부 청년 매입임대는 '공급대상주택목록', 다른 본부는 '공급주택목록'으로 올립니다.
+        page = """<ul>
+          <li><a href="javascript:fileDownLoad('101');">(261210)경기북부청년매입임대주택예비입주자모집공고문.pdf</a></li>
+          <li><a href="javascript:fileDownLoad('102');">(261210)경기북부청년매입임대주택공급대상주택목록.xlsx</a></li>
+          <li><a href="javascript:fileDownLoad('103');">공급주택목록.xlsx</a></li>
+          <li><a href="javascript:fileDownLoad('104');">청년매입임대_QnA.hwpx</a></li></ul>"""
+        parser = _LHAttachmentParser()
+        parser.feed(page)
+        self.assertEqual([a["file_id"] for a in parser.attachments], ["101", "102", "103"])
+        with mock.patch("housing._is_lh_official_url", return_value=True), \
+                mock.patch("housing._fetch_lh_resource", side_effect=[(page.encode(), None, "utf-8"), (b"xlsx", None, None)]), \
+                mock.patch("housing._extract_lh_supply_xlsx_rows", return_value=[{"row": 1}]) as parse:
+            from housing import fetch_lh_unit_rows
+            rows = fetch_lh_unit_rows({"housing_type": "매입임대", "notice_url": "https://apply.lh.or.kr/x"})
+        self.assertEqual(rows, [{"row": 1}])
+        self.assertEqual(parse.call_count, 1)
+
+    def test_notice_pdf_skips_qa_and_pamphlet(self):
+        from housing import _notice_pdf_candidates
+        pdf = lambda i, name: dict(file_id=i, name=name, extension="pdf")
+        # 본문과 Q&A가 함께 올라온 공고도 본문 PDF 하나를 고릅니다.
+        picked = _notice_pdf_candidates([pdf("1", "여기가_입주자모집공고문_6차.pdf"), pdf("2", "여기가_입주자모집공고문_QA.pdf")])
+        self.assertEqual([a["file_id"] for a in picked], ["1"])
+        picked = _notice_pdf_candidates([pdf("3", "과천_입주자모집공고문.pdf"), pdf("4", "과천_공고_팸플릿.pdf"),
+                                         pdf("5", "별첨1.공고_제출서류.pdf")])
+        self.assertEqual([a["file_id"] for a in picked], ["3"])
+        # 본문이 둘로 보이면 고르지 않습니다.
+        self.assertEqual(len(_notice_pdf_candidates([pdf("6", "A 모집공고문.pdf"), pdf("7", "B 모집공고문.pdf")])), 2)
+
+
 class SearchTests(TestCase):
     def test_no_mixed_prices(self):
         n = load_notice(group_announcements([ROW, dict(ROW, rentGtn=10000000, mtRntchrg=200000)])[0])
@@ -133,12 +220,11 @@ class SearchTests(TestCase):
 
     def test_unknown_and_closed(self):
         n = load_notice(group_announcements([dict(ROW, endDe="20261211"), dict(ROW, rentGtn=0)])[0])
-        self.assertFalse(matches(n, dict(FILTER, deposit=5000000), NOW, "추천순"))
-        selected = matches(n, dict(FILTER, deposit=5000000, unknown=True), NOW, "추천순")
+        selected = matches(n, dict(FILTER, deposit=5000000), NOW, "추천순")
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0]["missing"], ["보증금"])
         self.assertFalse(matches(n, dict(FILTER, districts=["서대문구"]), NOW, "추천순"))
-        self.assertFalse(matches(n, dict(FILTER, move=6), NOW, "추천순"))
+        self.assertEqual(matches(n, dict(FILTER, move=6), NOW, "추천순")[0]["missing"], ["입주 시기"])
 
     @mock.patch("housing.os.getenv", return_value="모의값")
     @mock.patch("housing.requests.get")
@@ -154,12 +240,13 @@ class SearchTests(TestCase):
         n = dict(title=TITLE, pages=[PAGE])
         profile = dict(home="무주택", marriage="미혼", age=29, national="대한민국 국적",
                        priority="해당 없음", monthly=300, assets=20000, car=0)
-        self.assertEqual(compare(n, profile)["rank"], 3)
-        self.assertEqual(compare(n, profile)["status"], PASS)
-        self.assertEqual(compare(n, dict(profile, monthly=301))["status"], REVIEW)
-        self.assertEqual(compare(n, dict(profile, home="주택 보유"))["status"], FAIL)
-        self.assertEqual(compare(n, dict(profile, priority="해당"))["rank"], 1)
-        self.assertEqual(compare(n, dict(profile, members=2, family_monthly=200, family_assets=1, family_car=0))["rank"], 2)
+        self.assertEqual(fixture_youth_compare(n, profile)["rank"], 3)
+        self.assertEqual(fixture_youth_compare(n, profile)["status"], PASS)
+        self.assertEqual(fixture_youth_compare(n, dict(profile, monthly=301))["status"], REVIEW)
+        self.assertEqual(fixture_youth_compare(n, dict(profile, home="주택 보유"))["status"], FAIL)
+        self.assertEqual(fixture_youth_compare(n, dict(profile, priority="해당"))["rank"], 1)
+        self.assertEqual(fixture_youth_compare(n, dict(profile, members=2, family_monthly=200, family_assets=1, family_car=0))["rank"], 2)
+        self.assertEqual(compare(n, profile)["status"], "자동 판단 불가")
         self.assertEqual(compare(dict(n, pages=[]), profile)["status"], "자동 판단 불가")
 
     @mock.patch("eligibility.chat")
@@ -186,38 +273,187 @@ class SearchTests(TestCase):
         self.assertEqual(result["air"]["pm10"], 1)
 
 
+def search(app, income="소득 없음", birth=date(1997, 3, 15), **choices):
+    """한 페이지 입력 화면을 채우고 공고 찾기를 누릅니다."""
+    if birth is not None:
+        app.date_input(key="birth").set_value(birth)
+    if income is not None:
+        app.selectbox(key="income_range").set_value(income)
+    for key, value in choices.items():
+        app.segmented_control(key=key).set_value(value)
+    next(b for b in app.button if b.label == "지원 가능한 공고 찾기").click().run()
+    return app
+
+
+def press(app, label):
+    next(b for b in app.button if b.label == label).click().run()
+    return app
+
+
+# 아래 세 공고 글은 LH 공식 PDF(2026-12) 의 신청자격·소득·자산 문장을 줄여 옮긴 것입니다. 쪽 순서는 원문과 같습니다.
+JEONSE = ["모집공고일 현재 무주택세대구성원으로서 「민법」상 미성년자(만 19세 미만)는 공급 신청할 수 없습니다.",
+          "외국인은 신청 불가합니다.",
+          "(하남미사 26BL : 50㎡~60㎡) 해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의 100%(1인가구 120%, 2인가구 110%) 이하."
+          " (하남감일 B1BL : 60㎡초과) 해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의 120%(1인가구 140%, 2인가구 130%) 이하."
+          " 가구원수 70% 80% 90% 100% 110% 1인 2,669,354 3,050,690 3,432,027 3,813,363 4,194,699 2인 4,106,389"
+          " 가구원수 120% 130% 140% 150% 160% 1인 4,576,036 4,957,372 5,338,708 5,720,045 6,101,381 2인 7,039,524"
+          " 총자산 세대구성원 전원이 보유하고 있는 총 자산가액 41,700만원 이하 자동차 세대구성원 전원이 보유하고 있는 개별 자동차가액 4,542만원 이하"]
+LANDLORD = ["공급대상자 : 입주자모집공고일 현재 무주택세대구성원 ※ 「민법」상 미성년자(19세 미만)는 공급 신청할 수 없습니다.",
+            "(우선공급) 주거급여 수급자 무주택세대구성원으로서 주거급여수급자 (일반공급) 무주택세대구성원 입주자모집공고일 무주택세대구성원인 사람"]
+INDEPENDENT = ["모집단위 장애인가구 1호 아동양육가구 1호 1인 가구 0호 외국인은 신청이 불가합니다.",
+               "공고일 기준 무주택세대구성원(단, 장애인 1인 가구는 본인의 무주택 여부만 확인) ① 장애인 「장애인복지법」 제2조제2항에 의한 장애인등록을 한 자"
+               " ② 아동양육가구 공고일 기준 만19세 미만의 미성년 자녀를 양육하는 가구 1인 4,576,036원 이하 120% 2인 6,452,897원 이하 110%"
+               " 해당 세대가 보유하고 있는 총 자산가액 33,700만원 이하이고, 자동차가액 4,563만원 이하"
+               " 행복주택 (신혼부부·한부모) 1인 0인 120% 345,000,000원 45,420,000원"]
+
+
+JEONSE_TITLE = "2026 하남시 장기전세 예비입주자 모집공고"
+INDEPENDENT_TITLE = "장애인 자립특화형 주택 여기가 입주자 모집공고(경기도 김포시)"
+
+
+class OtherRentalTests(TestCase):
+    profile = dict(age=29, home="무주택", marriage="미혼", children="없음", national="대한민국 국적", household=1)
+
+    def test_longterm_jeonse_by_complex(self):
+        n = dict(title="2026 하남시 장기전세 예비입주자 모집공고", pages=JEONSE)
+        self.assertEqual(compare(n, self.profile)["status"], REVIEW)
+        both = compare(n, dict(self.profile, monthly=400, assets=20000, car=0))
+        self.assertEqual((both["status"], both["rank"]), (PASS, None))
+        self.assertIn("하남미사26BL", both["summary"])
+        one = compare(n, dict(self.profile, monthly=500, assets=20000, car=0))
+        self.assertEqual(one["status"], PASS)
+        self.assertNotIn("하남미사26BL", one["summary"])
+        self.assertIn("PDF 3쪽", [c["근거"] for c in one["checks"]])
+        over = compare(n, dict(self.profile, monthly=540, assets=20000, car=0))
+        self.assertEqual(over["status"], FAIL)
+        self.assertIn("533.8708만 원", over["summary"])
+        self.assertEqual(compare(n, dict(self.profile, monthly=400, assets=41800, car=0))["status"], FAIL)
+        self.assertEqual(compare(n, dict(self.profile, household=2))["status"], MANUAL)
+
+    def test_landlord_has_no_income_limit(self):
+        n = dict(title="[경기남부] 집주인 임대주택 예비입주자 모집공고", pages=LANDLORD)
+        r = compare(n, self.profile)
+        self.assertEqual(r["status"], PASS)
+        self.assertIn("주거급여수급자", r["summary"])
+        self.assertEqual(compare(n, dict(self.profile, home="주택 보유"))["status"], FAIL)
+        self.assertEqual(compare(n, dict(self.profile, age=18))["status"], FAIL)
+        # 소득 기준이 생긴 공고는 이 규칙으로 판단하지 않습니다.
+        self.assertEqual(compare(dict(n, pages=LANDLORD + ["월평균소득 100% 이하"]), self.profile)["status"], MANUAL)
+
+    def test_independent_living_routes(self):
+        n = dict(title="장애인 자립특화형 주택 여기가 입주자 모집공고(경기도 김포시)", pages=INDEPENDENT)
+        filled = dict(self.profile, monthly=300, assets=20000, car=0)
+        self.assertEqual(compare(n, filled)["status"], REVIEW)
+        self.assertEqual(compare(n, dict(filled, general_disability="아니요"))["status"], FAIL)
+        r = compare(n, dict(filled, general_disability="예"))
+        self.assertEqual(r["status"], PASS)
+        self.assertIn("면접", r["summary"])
+        self.assertEqual(compare(n, dict(filled, general_disability="예", monthly=460))["status"], FAIL)
+        self.assertEqual(compare(n, dict(filled, general_disability="예", assets=34000))["status"], MANUAL)
+        self.assertEqual(compare(n, dict(filled, general_disability="예", assets=34600))["status"], FAIL)
+        self.assertEqual(compare(n, dict(filled, household=2))["status"], MANUAL)
+
+
 class ScreenTests(TestCase):
+    def test_auto_approved_candidate_refreshes_search_result(self):
+        from notice_index import SOURCES
+        from test_verified_eligibility import sample_notice
+
+        source = SOURCES[2]
+        sample = sample_notice(source)
+        row = dict(ROW, pblancNm=source["title"], pblancId=source["notice_id"],
+                   url=sample["notice_url"])
+        rule_path = Path(__file__).resolve().parent / "data" / "notice_rules.json"
+        rules = [rule for rule in json.loads(rule_path.read_text())["rules"]
+                 if rule["notice_id"] == source["notice_id"]]
+        approved = dict(status="approved", source=dict(
+            notice_id=source["notice_id"], file_id=source["file_id"],
+            sha256=source["sha256"], rules=rules))
+        with mock.patch("housing.fetch_records", return_value=([row], None)), \
+                mock.patch("housing.fetch_notice_document", return_value=(
+                    sample["pages"], sample["pdf"], sample["pdf_sha256"])), \
+                mock.patch("housing._fetch_lh_resource", return_value=None), \
+                mock.patch("notice_registry.observe", return_value=dict(status="pending")) as observe, \
+                mock.patch("notice_registry.verify_candidate_now", return_value=approved) as verify:
+            app = AppTest.from_file("app.py", default_timeout=15).run()
+            search(app)
+        observe.assert_called_once()
+        verify.assert_called_once()
+        self.assertFalse(app.exception)
+        review = app.session_state.reviews[f"LH:{source['notice_id']}"]
+        self.assertTrue(review["verified_limits"])
+        self.assertEqual(app.session_state.listings[0]["verification"]["status"], "approved")
+
+    def test_search_uses_approved_pdf_and_queues_changed_version(self):
+        from notice_index import SOURCES
+        from notice_registry import observe
+        from test_verified_eligibility import sample_notice
+
+        source = SOURCES[2]
+        sample = sample_notice(source)
+        row = dict(ROW, pblancNm=source["title"], pblancId=source["notice_id"],
+                   url=sample["notice_url"])
+        current = dict(status="current", current_pan_id=source["notice_id"])
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch("housing.fetch_records", return_value=([row], None)), \
+                mock.patch("housing.fetch_notice_document", return_value=(
+                    sample["pages"], sample["pdf"], sample["pdf_sha256"])) as pdf, \
+                mock.patch("housing._fetch_lh_resource", return_value=None), \
+                mock.patch("notice_registry.observe", side_effect=lambda item: observe(
+                    item, Path(folder) / "registry.sqlite", revision=current)), \
+                mock.patch("notice_registry.verify_candidate_now", return_value=dict(
+                    status="pending", candidate_status="error")) as verify:
+            app = AppTest.from_file("app.py", default_timeout=15).run()
+            search(app)
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state.listings[0]["verification"]["status"], "approved")
+            self.assertTrue(app.session_state.reviews[f"LH:{source['notice_id']}"]["verified_limits"])
+
+            pdf.return_value = (sample["pages"], sample["pdf"], "1" * 64)
+            app = AppTest.from_file("app.py", default_timeout=15).run()
+            search(app)
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state.listings[0]["verification"]["status"], "pending")
+            verify.assert_called_once()
+            review = app.session_state.reviews[f"LH:{source['notice_id']}"]
+            self.assertEqual(review["status"], "자동 판단 불가")
+            self.assertFalse(review.get("verified_limits"))
+
     @mock.patch("dotenv.load_dotenv")
     @mock.patch("housing.fetch_records", return_value=([ROW], None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     @mock.patch("eligibility.chat")
     def test_screen(self, chat, pdf, fetch, env):
         app = AppTest.from_file("app.py", default_timeout=10).run()
-        app.multiselect(key="regions").set_value([])
-        app.button[0].click().run()
+        # 필수 입력(생년월일·소득)이 비면 조회와 Solar 호출 없이 안내합니다.
+        search(app, income=None, birth=None)
         self.assertTrue(app.info)
         fetch.assert_not_called()
-        app.multiselect(key="regions").set_value(["서울"])
-        app.button[0].click().run()
-        app.button[1].click().run()
-        self.assertTrue(app.info)
         pdf.assert_not_called()
         chat.assert_not_called()
-        app.number_input(key="age").set_value(29)
-        app.number_input[4].set_value(0.0)
-        app.button[1].click().run()
+        app.pills(key="regions").set_value([])
+        search(app)
+        self.assertTrue(app.info)
+        fetch.assert_not_called()
+        app.pills(key="regions").set_value(["서울"])
+        search(app, household_choice="1인")
         self.assertFalse(app.exception)
-        self.assertEqual(app.session_state.reviews["LH:1"]["status"], REVIEW)
-        app.session_state[app.expander[1].key] = True
-        app.run()
+        chat.assert_not_called()
+        self.assertEqual(app.session_state.base_profile["age"], age_on(date(1997, 3, 15), today()))
+        self.assertEqual(app.session_state.reviews["LH:1"]["status"], "자동 판단 불가")
+        self.assertEqual(app.session_state.listings[0]["verification"]["status"], "unavailable")
+        press(app, "자세히")
+        press(app, "판단 근거")
+        self.assertFalse(app.exception)
+        self.assertEqual(len(app.dataframe), 0)
+        press(app, "주택 비교에 담기")
+        app.segmented_control(key="view").set_value("주택 비교").run()
         self.assertFalse(app.exception)
         self.assertEqual(len(app.dataframe), 1)
-        app.button[2].click().run()
-        app.segmented_control[0].set_value("관심 주택").run()
-        self.assertEqual(len(app.dataframe), 1)
-        app.segmented_control[0].set_value("집 찾기").run()
+        app.segmented_control(key="view").set_value("공고 탐색").run()
+        press(app, "조건 수정")
         self.assertFalse(app.exception)
-        self.assertEqual(app.number_input(key="age").value, 29)
+        self.assertEqual(app.date_input(key="birth").value, date(1997, 3, 15))
 
     @mock.patch("dotenv.load_dotenv")
     @mock.patch("housing.fetch_records", return_value=([ROW], None))
@@ -225,18 +461,34 @@ class ScreenTests(TestCase):
     @mock.patch("eligibility.chat", side_effect=TimeoutError)
     def test_optional_solar_failure(self, chat, pdf, fetch, env):
         app = AppTest.from_file("app.py", default_timeout=10).run()
-        app.button[0].click().run()
-        for panel in app.expander[1:3]:
-            app.session_state[panel.key] = True
-        app.run()
-        self.assertEqual(len(app.download_button), 1)
+        search(app)
+        press(app, "자세히")
+        press(app, "판단 근거")
         with mock.patch.dict("os.environ", {"UPSTAGE_API_KEY":"모의값"}):
             next(b for b in app.button if "Solar" in b.label).click().run()
         chat.assert_called_once()
         self.assertFalse(app.exception)
-        self.assertEqual(len(app.dataframe), 1)
+        self.assertEqual(len(app.dataframe), 0)
         self.assertTrue(app.link_button)
         self.assertTrue(any("계속" in m.value for m in app.info))
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("housing.fetch_records", return_value=([dict(ROW, endDe="20200110")], None))
+    @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
+    def test_closed_notices_only_recent_two_weeks(self, pdf, fetch, env):
+        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app.segmented_control(key="state_choice").set_value("최근 2주 마감 포함")
+        search(app)
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state.listings, [])
+
+    def test_income_range_is_unknown_when_it_straddles_limit(self):
+        n = dict(title=TITLE, pages=[PAGE])
+        profile = dict(RecommendationTests.profile, members=2, family_monthly=0, assets=0, car=0)
+        checks = lambda monthly: {c["확인 항목"]: c["결과"] for c in fixture_youth_compare(n, dict(profile, monthly=monthly))["checks"]}
+        self.assertEqual(checks((250, 320))["3순위 본인 월평균소득 (1인)"], "확인 필요")
+        self.assertEqual(checks((0, 250))["3순위 본인 월평균소득 (1인)"], "충족")
+        self.assertEqual(checks((320, 360))["3순위 본인 월평균소득 (1인)"], "미충족")
 
 
 class RecommendationTests(TestCase):
@@ -247,7 +499,7 @@ class RecommendationTests(TestCase):
         notice = load_notice(group_announcements([ROW])[0])
         notice["pages"] = [PAGE]
         notice["rows"][0].update(rank1_monthly_rent=200000, rank23_monthly_rent=350000)
-        review = compare(notice, self.profile)
+        review = fixture_youth_compare(notice, self.profile)
         self.assertEqual(review["status"], REVIEW)
         self.assertIn(1, review.get("excluded", []))
         self.assertFalse(matches(notice, dict(FILTER, rent=250000), NOW, "추천순", review=review))
@@ -267,7 +519,7 @@ class RecommendationTests(TestCase):
 
     def test_failure_explains_limit(self):
         n = dict(title=TITLE, pages=[PAGE])
-        r = compare(n, dict(self.profile, monthly=301, members=2, family_monthly=520))
+        r = fixture_youth_compare(n, dict(self.profile, monthly=301, members=2, family_monthly=520))
         self.assertIn("300만 원", r["summary"])
         self.assertIn("301만 원", r["summary"])
 
@@ -290,15 +542,13 @@ class RecommendationTests(TestCase):
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     def test_recommendations_do_not_include_unchecked(self, pdf, fetch, env):
         app = AppTest.from_file("app.py", default_timeout=10).run()
-        app.button[0].click().run()
-        app.number_input(key="age").set_value(29)
-        app.number_input[4].set_value(0.0)
-        app.button[1].click().run()
+        search(app)
         self.assertFalse(app.exception)
-        options = app.segmented_control[1].options
-        self.assertIn("추천 0", options)
-        self.assertIn("추가 입력 필요 1", options)
-        self.assertIn("자동 판단 불가 1", options)
+        options = app.segmented_control(key="status_filter").options
+        self.assertIn("지원 가능 0", options)
+        # 추가 입력 필요와 자동 판단 불가는 모두 '확인 필요'로 묶어 셉니다.
+        self.assertIn("확인 필요 2", options)
+        self.assertEqual(sorted(r["status"] for r in app.session_state.reviews.values()), ["자동 판단 불가", "자동 판단 불가"])
 
     def test_happy_separate_targets(self):
         n = dict(title="행복주택", pages=[
@@ -309,6 +559,18 @@ class RecommendationTests(TestCase):
         self.assertEqual(r["targets"]["대학생"]["status"], FAIL)
         self.assertEqual(r["targets"]["청년"]["status"], PASS)
         self.assertNotEqual(compare(dict(n, pages=n["pages"][:1]), self.profile)["status"], PASS)
+
+    def test_happy_target_section_continues_on_next_page(self):
+        from search import row_review
+        # 청년 계층 문단이 다음 쪽으로 이어져도 읽고, 대상 표시가 없는 마이홈 행에는 대표 대상 판정을 잇습니다.
+        n = dict(title="행복주택", pages=[
+            "3-2.청년계층■공급대상 무주택자로서 (청년)19세이상39세이하 사회초년생",
+            "혼인중이아닐것 월평균소득 총자산가액이25,100만원이하이고총자산중자동차가액이4,542만원이하 입주전까지주택청약종합저축 세대원(본인)1인4,576,036원이하 3-3.신혼부부"])
+        r = compare(n, dict(self.profile, assets=15000, car=0, savings="예", earned="예"))
+        self.assertEqual((r["status"], r["best_target"]), (PASS, "청년"))
+        row = row_review(dict(target=None), r)
+        self.assertEqual(row["status"], PASS)
+        self.assertTrue(row["summary"].startswith("청년 계층 기준"))
 
     def test_national_one_person_only(self):
         n = dict(title="국민임대", pages=["무주택세대구성원 미성년자(19세미만)",
@@ -373,15 +635,22 @@ class RecommendationTests(TestCase):
     def test_unverified_rent_is_not_recommended(self, pdf, fetch, env):
         app = AppTest.from_file("app.py", default_timeout=10).run()
         app.number_input(key="rent").set_value(30.0)
-        app.button[0].click().run()
-        app.number_input(key="age").set_value(29)
-        app.number_input[4].set_value(0.0)
-        for key,value in dict(home="무주택",marriage="미혼",national="대한민국 국적",priority="해당").items():
-            app.selectbox(key=key).set_value(value)
-        app.button[1].click().run()
+        # 1순위 조건은 첫 화면에서 고르고, 판단 근거 창에서는 다시 묻지 않습니다.
+        app.selectbox(key="priority_choice").set_value("수급자 가구")
+        # 자녀 수와 신생아도 첫 화면에서 받습니다.
+        app.checkbox(key="newborn_check").check()
+        search(app, home_choice="무주택", marriage_choice="미혼", children_choice="1명")
+        profile = app.session_state.base_profile
+        self.assertEqual((profile["priority"], profile["children"], profile["newborn"]), ("해당", "1명", "예"))
+        press(app, "자세히")
+        press(app, "판단 근거")
+        self.assertNotIn("priority", [s.key for s in app.selectbox])
+        self.assertNotIn("national", [s.key for s in app.selectbox])
+        press(app, "추가 정보로 다시 비교")
         self.assertFalse(app.exception)
-        self.assertIn("추천 0",app.segmented_control[1].options)
-        self.assertIn("자동 판단 불가 1",app.segmented_control[1].options)
+        self.assertIn("지원 가능 0",app.segmented_control(key="status_filter").options)
+        self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
+        self.assertEqual(app.session_state.reviews["LH:1"]["status"], "자동 판단 불가")
 
     def test_missing_pdf_still_excludes_unavailable_price(self):
         n = load_notice(group_announcements([ROW])[0])
@@ -396,42 +665,127 @@ class RecommendationTests(TestCase):
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE],""))
     def test_monthly_income_alone_and_rechecking(self, pdf, fetch, env):
         app = AppTest.from_file("app.py",default_timeout=10).run()
-        app.button[0].click().run()
-        app.number_input(key="age").set_value(29)
+        search(app, home_choice="무주택", marriage_choice="미혼")
+        # 추가 자격 정보는 확인 필요 공고의 판단 근거 창에서 받습니다.
+        press(app, "자세히")
+        press(app, "판단 근거")
         for field in app.number_input:
-            if field.label in ["월평균소득 (만 원)", "총자산 (만 원)", "차량가액 (만 원)"]:
+            if field.label in ["총자산 (만 원)", "차량가액 (만 원)"]:
                 field.set_value(0.0)
-        for key,value in dict(home="무주택",marriage="미혼",national="대한민국 국적",priority="해당 없음").items():
-            app.selectbox(key=key).set_value(value)
-        app.button[1].click().run()
+        self.assertNotIn("national", [s.key for s in app.selectbox])
+        press(app, "추가 정보로 다시 비교")
         self.assertFalse(app.exception)
-        self.assertEqual(len(app.segmented_control),2)
-        self.assertIn("추천 1",app.segmented_control[1].options)
-        app.selectbox(key="home").set_value("주택 보유")
-        app.button[1].click().run()
-        self.assertIn("추천 0",app.segmented_control[1].options)
-        self.assertIn("조건 미충족 1",app.segmented_control[1].options)
+        self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
+        press(app, "조건 수정")
+        search(app, home_choice="보유")
+        self.assertIn("지원 가능 0",app.segmented_control(key="status_filter").options)
+        self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
+
+
+class OtherRentalScreenTests(TestCase):
+    """장기전세·장애인 자립특화형 공고는 판단 근거 창에서 필요한 정보를 더 받아 다시 비교합니다."""
+
+    def test_independent_living_asks_disability_assets_and_car(self):
+        with mock.patch("housing.fetch_records", return_value=([dict(ROW, pblancNm=INDEPENDENT_TITLE)], None)), \
+                mock.patch("housing.fetch_notice_document", return_value=(INDEPENDENT, "")), \
+                mock.patch("dotenv.load_dotenv"):
+            app = AppTest.from_file("app.py", default_timeout=15).run()
+            search(app, home_choice="무주택", marriage_choice="미혼")
+            self.assertEqual(app.session_state.reviews["LH:1"]["status"], REVIEW)
+            press(app, "자세히")
+            press(app, "판단 근거")
+            self.assertIn("general_disability", [s.key for s in app.selectbox])
+            labels = [f.label for f in app.number_input]
+            self.assertIn("총자산 (만 원)", labels)
+            self.assertIn("차량가액 (만 원)", labels)
+            app.selectbox(key="general_disability").set_value("예")
+            if "national" in [s.key for s in app.selectbox]:  # 첫 화면에서 이미 고른 경우는 다시 묻지 않음
+                app.selectbox(key="national").set_value("대한민국 국적")
+            for field in app.number_input:
+                if field.label in ["총자산 (만 원)", "차량가액 (만 원)"]:
+                    field.set_value(0.0)
+            press(app, "추가 정보로 다시 비교")
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state.reviews["LH:1"]["status"], PASS)
+
+    def test_longterm_jeonse_asks_assets_and_car_only(self):
+        with mock.patch("housing.fetch_records", return_value=([dict(ROW, pblancNm=JEONSE_TITLE)], None)), \
+                mock.patch("housing.fetch_notice_document", return_value=(JEONSE, "")), \
+                mock.patch("dotenv.load_dotenv"):
+            app = AppTest.from_file("app.py", default_timeout=15).run()
+            search(app, home_choice="무주택", marriage_choice="미혼")
+            press(app, "자세히")
+            press(app, "판단 근거")
+            self.assertNotIn("general_disability", [s.key for s in app.selectbox])
+            for field in app.number_input:
+                if field.label in ["총자산 (만 원)", "차량가액 (만 원)"]:
+                    field.set_value(0.0)
+            press(app, "추가 정보로 다시 비교")
+            self.assertFalse(app.exception)
+            self.assertNotEqual(app.session_state.reviews["LH:1"]["status"], REVIEW)
+
+
+class ProfileChoiceTests(TestCase):
+    def test_marriage_choices_map_to_compare_fields(self):
+        from eligibility import marriage_profile
+        self.assertEqual(marriage_profile("결혼 예정"), dict(marriage="미혼", wedding="예"))
+        self.assertEqual(marriage_profile("7년 이내"), dict(marriage="기혼", marriage_7years="예"))
+        self.assertEqual(marriage_profile("7년 넘음"), dict(marriage="기혼", marriage_7years="아니요"))
+        self.assertEqual(marriage_profile(None), {})
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("housing.fetch_records", return_value=([ROW], None))
+    @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
+    @mock.patch("eligibility.chat")
+    def test_no_children_ignores_newborn_check(self, *mocks):
+        app = AppTest.from_file("app.py").run()
+        app.checkbox(key="newborn_check").check()
+        search(app, children_choice="없음")
+        self.assertEqual(app.session_state.base_profile["newborn"], "아니요")
+
+    def test_priority_choice_is_single_and_maps_fields(self):
+        from eligibility import priority_profile
+        self.assertEqual(priority_profile("해당 없음"), dict(priority="해당 없음", family_benefit="해당 없음"))
+        self.assertEqual(priority_profile("차상위계층 가구"), dict(priority="해당", family_benefit="해당"))
+        # 수급자는 생계·의료·주거급여가 섞여 있어 국민·일반매입의 1순위 복지 자격은 정하지 않습니다.
+        self.assertNotIn("general_priority", priority_profile("수급자 가구"))
+        self.assertEqual(priority_profile("지원대상 한부모 가족")["general_priority"], "지원대상 한부모가족")
 
 
 class EnvironmentTabTests(TestCase):
     @mock.patch("surroundings.get_json", return_value={"current":{"pm10":0,"time":"2026-12-12T09:00"}})
     def test_demo_map_transport_partial_air_and_invalid_address(self, api):
         app = AppTest.from_file("app.py").run()
-        app.segmented_control(key="view").set_value("주변 환경").run()
+        app.segmented_control(key="view").set_value("입지 분석").run()
         self.assertFalse(app.exception)
-        self.assertEqual(app.selectbox(key="environment_choice").options[0], "주소 직접 입력")
-        self.assertEqual(app.text_input[0].proto.placeholder, "예) 수원KT위즈파크")
+        box = app.selectbox(key="environment_choice")
+        self.assertEqual(box.options[0], "주소 직접 입력")
+        self.assertIsNone(box.value)
+        self.assertIn("수원KT위즈파크", box.proto.placeholder)
+        self.assertFalse(app.text_input)
         app.selectbox(key="environment_choice").set_value(DEMO).run()
         self.assertEqual(len(app.get("iframe")), 1)
-        self.assertEqual([metric.value for metric in app.metric], ["0 ㎍/㎥", "자료 미확인"])
-        app.segmented_control(key="environment_group").set_value("대중교통").run()
+        # 공기 태그를 누르면 그 칩만 펼칩니다.
+        summary = " ".join(h.proto.body for h in app.get("html"))
+        self.assertNotIn('class="air-chips"', summary)
+        app.button_group(key="area_pick").set_value("공기").run()
+        summary = " ".join(h.proto.body for h in app.get("html"))
+        self.assertIn("미세먼지 좋음 0㎍/㎥", summary)
+        self.assertNotIn("초미세먼지", summary.split('class="air-chips"')[1].split("</div>")[0])
+        self.assertIn('class="area-src"', summary)
+        self.assertNotIn("크게 보기", str(app.get("link_button")))
+        # 한 지도에 시설마다 가장 가까운 곳을 핀으로 올리고, 버스와 지하철은 따로 표시합니다.
         map_html = app.get("iframe")[0].proto.srcdoc
-        self.assertIn("중랑역", map_html)
-        self.assertIn("휘봉초등학교", map_html)
+        self.assertIn("지하철 · 중랑역", map_html)
+        self.assertIn("버스 · 휘봉초등학교", map_html)
+        self.assertIn("pin-time", map_html)
+        self.assertTrue(any("입지 분석</span>" in h.proto.body for h in app.get("html")))
         api.assert_called_once()
+        # 주소 직접 입력을 고르면 같은 칸이 비워져 바로 입력할 수 있습니다.
         app.selectbox(key="environment_choice").set_value("주소 직접 입력").run()
-        app.text_input[0].set_value("오늘 저녁 메뉴 추천해줘")
-        next(b for b in app.button if b.label == "주변 입지 분석").click().run()
+        self.assertIsNone(app.selectbox(key="environment_choice").value)
+        self.assertFalse(app.get("iframe"))
+        type_address(app, "오늘 저녁 메뉴 추천해줘")
         self.assertTrue(app.warning)
         self.assertFalse(app.get("iframe"))
 
@@ -451,10 +805,11 @@ class EnvironmentTabTests(TestCase):
 class WalkingTimeTests(TestCase):
     def test_estimated_times_round_up_and_preserve_order(self):
         from neighborhood_view import walking_time
-        self.assertEqual(walking_time(36), "도보 1분 내외")
-        self.assertEqual(walking_time(168), "도보 약 3~4분")
-        self.assertEqual(walking_time(504), "도보 약 7~11분")
-        self.assertEqual(walking_time(1041), "도보 약 14~21분")
+        # 시안과 같이 직선거리를 분당 67m로 나눕니다.
+        self.assertEqual(walking_time(36), "도보 약 1분")
+        self.assertEqual(walking_time(168), "도보 약 3분")
+        self.assertEqual(walking_time(504), "도보 약 8분")
+        self.assertEqual(walking_time(1041), "도보 약 16분")
 
 
 class AddressSearchTests(TestCase):
@@ -509,13 +864,11 @@ class AddressSearchTests(TestCase):
     def test_short_address_through_screen(self, geocode, facilities, air, env):
         geocode.return_value = self.records
         app = AppTest.from_file("app.py").run()
-        app.segmented_control(key="view").set_value("주변 환경").run()
-        app.selectbox(key="environment_choice").set_value("주소 직접 입력").run()
-        app.text_input[0].set_value("천호대로 416")
-        next(b for b in app.button if b.label == "주변 입지 분석").click().run()
+        app.segmented_control(key="view").set_value("입지 분석").run()
+        type_address(app, "천호대로 416")
         self.assertFalse(app.exception)
-        self.assertIn("서울특별시 성동구 천호대로 416",[s.value for s in app.subheader])
         self.assertTrue(app.get("iframe"))
+        self.assertIn("서울특별시 성동구 천호대로 416", app.get("iframe")[0].proto.srcdoc)
         self.assertEqual(app.session_state.geo["서울특별시 성동구 천호대로 416"]["places"]["약국"],("시험 약국",180))
 
 
@@ -573,10 +926,10 @@ class GeneralLocationSearchTests(TestCase):
         search.return_value = [dict(address="경기도 수원시 장안구 경수대로 (수원KT위즈파크)",point=(37.2997,127.0098))]
         with mock.patch("surroundings.nearby_facilities",return_value=({}, {}, False)), mock.patch("surroundings.air_quality",return_value={}):
             app = AppTest.from_file("app.py").run()
-            app.segmented_control(key="view").set_value("주변 환경").run()
-            self.assertEqual(app.selectbox(key="environment_choice").value, "주소 직접 입력")
-            app.text_input[0].set_value("수원 KT 위즈 파크")
-            next(b for b in app.button if b.label == "주변 입지 분석").click().run()
+            app.segmented_control(key="view").set_value("입지 분석").run()
+            self.assertIsNone(app.selectbox(key="environment_choice").value)
+            type_address(app, "수원 KT 위즈 파크")
+
             self.assertFalse(app.exception)
             self.assertTrue(app.get("iframe"))
 
@@ -606,17 +959,22 @@ class NearbyThreeTests(TestCase):
         self.assertEqual([item["name"] for item in found["편의점"]],["편의점1","편의점2","편의점3"])
 
     @mock.patch("dotenv.load_dotenv")
-    def test_three_stores_in_list_and_map(self, env):
-        result = dict(demo=False,point=(37.5,127.0),places={},points={},air={},nearby={
+    def test_nearest_store_on_map_and_three_in_list(self, env):
+        # 반경 1km로 조회한 결과만 다시 쓰므로 저장된 결과에도 범위를 적어 둡니다.
+        result = dict(demo=False,point=(37.5,127.0),places={},points={},air={},facility_radius=1000,nearby={
             "편의점":[dict(name=f"편의점{n}",meters=n*100,point=(37.5+n/10000,127.0)) for n in (1,2,3)]})
         app = AppTest.from_file("app.py").run()
         app.session_state.geo[DEMO_ADDRESS] = result
-        app.segmented_control(key="view").set_value("주변 환경").run()
+        app.segmented_control(key="view").set_value("입지 분석").run()
         app.selectbox(key="environment_choice").set_value(DEMO).run()
         self.assertFalse(app.exception)
+        # 지도에는 가장 가까운 한 곳만 핀으로, 목록에는 세 곳을 모두 보여 줍니다.
         map_html = app.get("iframe")[0].proto.srcdoc
+        self.assertIn("편의점1",map_html)
+        self.assertNotIn("편의점2",map_html)
+        listed = " ".join(h.proto.body for h in app.get("html"))
         for name in ("편의점1","편의점2","편의점3"):
-            self.assertIn(name,map_html)
+            self.assertIn(name,listed)
         from neighborhood_view import category_places
         self.assertEqual(len(category_places(result,"편의점")),3)
         self.assertEqual(category_places(result,"약국"),[])
@@ -649,3 +1007,385 @@ class RoadSpacingTests(TestCase):
             road_address=dict(address_name="경기도 수원시 공공로761번길 10"))])
         self.assertEqual(address_candidates("공공로 761번길 10")[0]["address"],"경기도 수원시 공공로761번길 10")
         self.assertEqual(get.call_args.kwargs["params"]["query"],"공공로761번길 10")
+
+
+class ConfigurationLoadingTests(TestCase):
+    @mock.patch("housing.fetch_records", return_value=([], None))
+    @mock.patch("dotenv.load_dotenv")
+    def test_dotenv_path_is_anchored_to_app_directory(self, load, fetch):
+        from pathlib import Path
+        import os
+        import tempfile
+        root = Path(__file__).resolve().parent
+        original = Path.cwd()
+        try:
+            with tempfile.TemporaryDirectory() as elsewhere:
+                os.chdir(elsewhere)
+                with mock.patch.dict("os.environ", {}, clear=False):
+                    os.environ.pop("PYTHON_DOTENV_DISABLED", None)
+                    app = AppTest.from_file(str(root / "app.py")).run()
+                    self.assertFalse(app.exception)
+                    self.assertEqual(Path(load.call_args.args[0]), root / ".env")
+                    self.assertFalse(load.call_args.kwargs["override"])
+        finally:
+            os.chdir(original)
+
+
+class KakaoMapTests(TestCase):
+    VALUE = dict(status="ok", query=DEMO_ADDRESS, point=[37.5869, 127.07], address=DEMO_ADDRESS,
+                 nearby={"학교": [dict(name="휘경초등학교", meters=300, point=[37.588, 127.071], url="https://place.map.kakao.com/1")],
+                         "전철역": [dict(name="회기역", meters=900, point=[37.59, 127.06], url="")]})
+
+    def test_converts_browser_search_result(self):
+        from kakao_view import to_geo
+        geo = to_geo(self.VALUE)
+        self.assertEqual(geo["source"], "kakao")
+        self.assertEqual(geo["places"]["학교"], ("휘경초등학교", 300))
+        self.assertEqual(geo["points"]["전철역"], (37.59, 127.06))
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("surroundings.air_quality", return_value={"pm10": 10, "pm2_5": 5})
+    @mock.patch("kakao_view.kakao_map")
+    def test_uses_kakao_result_when_key_is_set(self, kakao_map, air, env):
+        kakao_map.return_value = self.VALUE
+        with mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": "모의값"}):
+            app = AppTest.from_file("app.py").run()
+            app.segmented_control(key="view").set_value("입지 분석").run()
+            app.selectbox(key="environment_choice").set_value(DEMO).run()
+        self.assertFalse(app.exception)
+        geo = app.session_state.geo[DEMO_ADDRESS]
+        self.assertEqual(geo["source"], "kakao")
+        self.assertEqual(geo["air"]["pm10"], 10)
+        # 시설 목록은 카카오맵 컴포넌트가 지도 아래에 그리므로, 저장한 결과를 지도에 다시 넘기는지 봅니다.
+        nearby = kakao_map.call_args.kwargs["nearby"]
+        names = [i["name"] for items in nearby.values() for i in items]
+        self.assertIn("휘경초등학교", names)
+        self.assertIn("https://place.map.kakao.com/1", [i.get("url") for items in nearby.values() for i in items])
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("surroundings.get_json", return_value={"elements": []})
+    @mock.patch("kakao_view.kakao_map", return_value=dict(status="sdk_error", query=DEMO_ADDRESS))
+    def test_falls_back_to_public_map_when_sdk_fails(self, kakao_map, api, env):
+        with mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": "모의값"}):
+            app = AppTest.from_file("app.py").run()
+            app.segmented_control(key="view").set_value("입지 분석").run()
+            app.selectbox(key="environment_choice").set_value(DEMO).run()
+        self.assertFalse(app.exception)
+        self.assertTrue(app.session_state.kakao_failed)
+        self.assertTrue(app.get("iframe"))
+        self.assertTrue(any("카카오맵을 불러오지 못해" in c.value for c in app.caption))
+
+
+class KakaoRestTests(TestCase):
+    @staticmethod
+    def reply(params):
+        docs = {"CS2": [dict(id="1", place_name="CU 위브점", distance="61", x="126.96", y="37.39", category_name="가정,생활 > 편의점", place_url="u1")],
+                "SW8": [dict(id="2", place_name="금정역 4호선", distance="910", x="126.94", y="37.37", category_name="교통", place_url="u2"),
+                        dict(id="3", place_name="금정역 1호선", distance="916", x="126.94", y="37.37", category_name="교통", place_url="u3")],
+                "버스정류장": [dict(id="4", place_name="호계시외버스정류장", distance="1474", x="126.9", y="37.3", category_name="교통,수송 > 교통시설 > 고속,시외버스정류장", place_url="u4"),
+                          dict(id="5", place_name="구군포교 버스정류장", distance="246", x="126.95", y="37.38", category_name="교통,수송 > 교통시설", place_url="u5")],
+                "공원": [dict(id="6", place_name="공원식당", distance="100", x="126.95", y="37.38", category_name="음식점", place_url="u6")]}
+        response = mock.Mock()
+        response.json.return_value = {"documents": docs.get(params.get("category_group_code") or params.get("query"), [])}
+        return response
+
+    @mock.patch("surroundings.facilities", side_effect=requests.Timeout)
+    @mock.patch("surroundings.requests.get")
+    def test_kakao_rest_search_filters_and_merges(self, get, osm):
+        from surroundings import kakao_nearby
+        get.side_effect = lambda url, params, headers, timeout: self.reply(params)
+        # 버스정류장 파일이 없을 때의 카카오 결과 거르기를 봅니다.
+        with mock.patch.dict("os.environ", {"KAKAO_MAP_REST_API_KEY": "모의값"}), \
+                mock.patch("surroundings.bus_stop_data", return_value=()):
+            found, points = kakao_nearby((37.39, 126.96))
+        self.assertEqual(found["편의점"][0]["url"], "u1")
+        # 같은 역의 다른 노선은 한 번만, 시외버스 터미널과 음식점 이름의 '공원'은 빼고 셉니다.
+        self.assertEqual([i["name"] for i in found["전철역"]], ["금정역"])
+        self.assertEqual([i["name"] for i in found["버스정류장"]], ["구군포교 버스정류장"])
+        self.assertNotIn("공원", found)
+
+
+class AreaAnalysisTests(TestCase):
+    def test_air_grades_follow_forecast_limits(self):
+        from neighborhood_view import air_grade
+        self.assertEqual([air_grade("pm10", v) for v in (30, 31, 80, 81, 151)], ["좋음", "보통", "보통", "나쁨", "매우 나쁨"])
+        self.assertEqual([air_grade("pm2_5", v) for v in (15, 16, 36, None)], ["좋음", "보통", "나쁨", None])
+
+
+class AirMonthTests(TestCase):
+    @mock.patch("surroundings.get_json", return_value={"current": {"pm10": 50, "pm2_5": 20, "time": "2026-12-17T10:00"},
+                                                      "hourly": {"time": ["2026-12-16T10:00", "2026-12-17T10:00", "2026-12-17T11:00"],
+                                                                 "pm10": [10, 30, 99], "pm2_5": [5, 15, 99]}})
+    def test_model_month_average_until_now(self, get):
+        from surroundings import air_quality
+        air = air_quality((37.39, 126.95))
+        self.assertEqual((air["source"], air["period"], air["pm10"], air["pm2_5"], air["pm10_now"]), ("model", "month", 20.0, 10.0, 50))
+        self.assertEqual(get.call_args.args[1]["past_days"], 30)
+
+    def test_month_chip_and_source(self):
+        from neighborhood_view import air_chips, source_notes
+        result = dict(nearby={}, air=dict(source="model", period="month", pm10=24.0, pm2_5=21.0,
+                                          start="2026-11-17 00:00", end="2026-12-17 19:00"))
+        body = air_chips(result) + " ".join(source_notes(result))
+        self.assertIn("미세먼지 한 달 평균 좋음 24㎍/㎥", body)
+        self.assertIn("11/17–12/17 평균", body)
+        self.assertIn("Open-Meteo", body)
+        self.assertNotIn("에어코리아", body)
+
+
+class RailwayTests(TestCase):
+    def test_nearest_surface_railway_from_file(self):
+        from surroundings import nearest_railway
+        # 시연 단지 주변 지상 철도는 중앙선이고, 강남역 일대는 지하 구간뿐이라 없음으로 나옵니다.
+        rail = nearest_railway((37.5868956, 127.0700164))
+        self.assertEqual(rail["name"], "중앙선")
+        self.assertTrue(650 <= rail["meters"] <= 800)
+        self.assertIsNone(nearest_railway((37.4979, 127.0276)))
+
+    def test_missing_file_means_unknown(self):
+        import surroundings
+        with mock.patch("surroundings.railway_lines", return_value=()):
+            self.assertEqual(surroundings.nearest_railway((37.5, 127.0)), {})
+
+    def test_noise_chip(self):
+        from neighborhood_view import noise_chips, source_notes
+        result = dict(nearby={}, air={}, railway=dict(name="경의선", meters=80))
+        self.assertIn("경의선에서 80m · 철도 소음 주의", noise_chips(result))
+        self.assertIn("직선거리로 본 참고 정보", " ".join(source_notes(result)))
+        self.assertIn("1km 안 지상 철도 없음", noise_chips(dict(nearby={}, air={}, railway=None)))
+        result = dict(nearby={}, air={}, railway={})
+        self.assertNotIn("철도", noise_chips(result) + " ".join(source_notes(result)))
+
+
+class NoiseTests(TestCase):
+    def setUp(self):
+        import surroundings
+        surroundings._metro.update(stations=None, checked=0.0)
+
+    def test_nearby_noise_only_within_radius(self):
+        from surroundings import nearby_noise
+        # 수원 도심은 환경소음 측정지점이 가깝고, 강서 공항동은 김포공항 항공기 소음 측정지점이 가깝습니다.
+        suwon = nearby_noise((37.2636, 127.0286))
+        self.assertLessEqual(suwon["environment"]["meters"], 2000)
+        self.assertIsNone(suwon["aircraft"])
+        gangseo = nearby_noise((37.5625, 126.8100))
+        self.assertEqual(gangseo["aircraft"]["airport"], "김포공항")
+        with mock.patch("surroundings.noise_data", return_value={}):
+            self.assertEqual(nearby_noise((37.5, 127.0)), {})
+
+    @mock.patch.dict("os.environ", {"SEOUL_METRO_API_KEY": "test"})
+    @mock.patch("surroundings.requests.get")
+    def test_above_ground_station_from_floor_count(self, get):
+        from surroundings import station_above_ground
+        get.return_value.json.return_value = {"MetroStnBuildingInfo": {"row": [
+            dict(SBWY_STNS_NM="건대입구", BLDG_FLR_CNT="3F"), dict(SBWY_STNS_NM="서울", BLDG_FLR_CNT="B2"),
+            dict(SBWY_STNS_NM="노원", BLDG_FLR_CNT="1FB3"), dict(SBWY_STNS_NM="노원", BLDG_FLR_CNT="3F")]}}
+        self.assertTrue(station_above_ground("건대입구역"))
+        self.assertFalse(station_above_ground("서울역"))
+        self.assertTrue(station_above_ground("노원역"))
+        self.assertIsNone(station_above_ground("중랑역"))
+        get.assert_called_once()
+
+    def test_station_unknown_without_key(self):
+        from surroundings import station_above_ground
+        with mock.patch.dict("os.environ", {"SEOUL_METRO_API_KEY": ""}):
+            self.assertIsNone(station_above_ground("건대입구역"))
+
+    def test_noise_chips_and_source(self):
+        from neighborhood_view import noise_chips, source_notes
+        noise = dict(environment=dict(name="회기동", kind="일반", zone="주거지역", level=57.2, meters=1750),
+                     aircraft=None, railway=dict(name="신내 삼현빌라", track="중앙선", day=59.3, night=57.2, meters=800))
+        result = dict(nearby={"전철역": [dict(name="건대입구역", meters=300)]}, air={}, railway={}, noise=noise, station_above=True)
+        body = noise_chips(result) + " ".join(source_notes(result))
+        self.assertIn("생활 소음 연평균 57.2dB · 회기동 1.8km", body)
+        self.assertIn("철도 소음 낮 59.3·밤 57.2dB · 신내 삼현빌라 800m", body)
+        # 지상·고가역 여부는 칩으로 보이지 않고 AI 근거로만 씁니다.
+        self.assertNotIn("지상·고가역", body)
+        self.assertIn("한국환경공단", body)
+        result = dict(nearby={}, air={}, railway={}, noise=dict(environment=None, aircraft=None, railway=None),
+                      sirens=dict(fire=dict(name="휘경119안전센터", meters=150), emergency=dict(name="삼육서울병원 응급의료센터", meters=388)))
+        body = noise_chips(result) + " ".join(source_notes(result))
+        self.assertNotIn("측정지점 없음", body)
+        self.assertNotIn("한국환경공단", body)
+        self.assertIn("휘경119안전센터 150m · 사이렌 소음 주의", body)
+        self.assertIn("삼육서울병원 응급의료센터 388m · 사이렌 소음 보통", body)
+
+    @mock.patch.dict("os.environ", {"KAKAO_MAP_REST_API_KEY": "test"})
+    @mock.patch("surroundings.requests.get")
+    def test_sirens_keep_matching_category_only(self, get):
+        from surroundings import kakao_sirens
+        fire = [dict(place_name="안양소방서 테니스장", distance="347", category_name="스포츠,레저 > 테니스 > 테니스장"),
+                dict(place_name="안양소방서", distance="393", category_name="사회,공공기관 > 행정기관 > 소방서")]
+        er = [dict(place_name="병원응급실 전기차충전소", distance="100", category_name="교통,수송 > 자동차 > 전기차 충전소")]
+        get.return_value.json.side_effect = [{"documents": fire}, {"documents": er}]
+        found = kakao_sirens((37.39, 126.95))
+        self.assertEqual((found["fire"]["name"], found["fire"]["meters"]), ("안양소방서", 393))
+        self.assertIsNone(found["emergency"])
+
+
+class FacilityCardTests(TestCase):
+    def test_list_below_map_shows_nearest_and_next_two(self):
+        from neighborhood_view import render_facility_list
+        nearby = {"편의점": [dict(name=f"편의점{n}", meters=n * 100) for n in (4, 1, 2, 3)],
+                  "전철역": [dict(name="금정역", meters=910)], "학교": [dict(name="먼학교", meters=1200)]}
+        result = dict(demo=False, point=(37.5, 127.0), nearby=nearby, source="kakao")
+        with mock.patch("neighborhood_view.st.html") as html:
+            render_facility_list("서울 어딘가", result)
+        body = html.call_args.args[0]
+        # 가장 가까운 종류가 먼저, 다음 두 곳까지만 펼침에 넣습니다.
+        self.assertLess(body.index("편의점1"), body.index("금정역"))
+        self.assertIn("<b>편의점1</b></span><span class=\"fl-mn\"><b>1분</b><small>100m</small>", body)
+        self.assertIn("편의점3", body)
+        self.assertNotIn("편의점4", body)
+        self.assertIn('<details class="fl-row far"><summary class="fl-head">', body)
+        self.assertIn("도보 5분 안에 <em>6종 중 1종</em>", body)
+        self.assertEqual(body.count("1km 안에서 찾지 못했어요"), 4)
+
+    def test_kakao_component_gets_list_settings(self):
+        import kakao_view
+        with mock.patch.object(kakao_view, "_component", return_value={}) as component:
+            kakao_view.kakao_map("키", "주소")
+        data = component.call_args.kwargs["data"]
+        self.assertEqual((data["near"], data["walk"]), (5, 67))
+        self.assertEqual(data["categories"][0], "편의점")
+        self.assertIn("buildList", kakao_view.JS)
+
+class BusStopFileTests(TestCase):
+    def test_file_stops_near_konkuk(self):
+        from surroundings import file_bus_stops
+        stops = file_bus_stops((37.5404, 127.0692), 1000)
+        self.assertGreater(len(stops), 10)
+        self.assertLessEqual(stops[0]["meters"], 200)
+        self.assertEqual(len({s["name"] for s in stops}), len(stops))
+        self.assertEqual(stops, sorted(stops, key=lambda s: s["meters"]))
+
+    def test_file_replaces_kakao_and_skips_osm(self):
+        from surroundings import kakao_nearby
+        stops = (("가까운정류장", 37.5001, 127.0), ("가까운정류장", 37.5002, 127.0), ("먼정류장", 37.6, 127.0))
+        with mock.patch("surroundings.bus_stop_data", return_value=stops), \
+                mock.patch("surroundings.kakao_facilities", return_value={"버스정류장": [dict(name="카페버스", meters=5, point=(37.5, 127.0))]}), \
+                mock.patch("surroundings.facilities") as osm:
+            found, _ = kakao_nearby((37.5, 127.0), limit=None, radius=1000)
+        self.assertEqual([(i["name"], i["meters"]) for i in found["버스정류장"]], [("가까운정류장", 11)])
+        osm.assert_not_called()
+
+    def test_svg_icons_survive_as_css_masks(self):
+        from neighborhood_view import icon
+        html = icon("버스정류장")
+        self.assertTrue(html.startswith('<span class="icon"'))
+        self.assertNotIn("<svg", html)
+        self.assertIn("mask-image:url('data:image/svg+xml,", html)
+
+
+class HeadlineTests(TestCase):
+    def result(self, **extra):
+        nearby = {c: [dict(name=c, meters=60)] for c in ("편의점", "약국", "공원", "버스정류장", "전철역")}
+        nearby["학교"] = [dict(name="학교", meters=620)]
+        base = dict(nearby=nearby, air=dict(pm10=24.3, pm2_5=21.5, period="month"),
+                    railway=dict(name="2호선", meters=0), noise={}, sirens={})
+        base.update(extra)
+        return base
+
+    def test_grades_and_rule_headline(self):
+        from neighborhood_view import area_grades, rule_headline
+        result = self.result()
+        grades = area_grades(result)
+        self.assertEqual(grades, [("생활 편의", "좋음", 0), ("공기", "대체로 좋음", 0), ("소음", "주의", 2)])
+        self.assertEqual(rule_headline(result, grades), "걸어서 다 되는 역세권, 다만 지상 철도 소음은 각오해야 해요")
+        quiet = self.result(railway=None)
+        self.assertEqual(rule_headline(quiet, area_grades(quiet)), "걸어서 다 되는 역세권이에요")
+
+    @mock.patch.dict("os.environ", {"UPSTAGE_API_KEY": "모의값"})
+    @mock.patch("neighborhood_view.chat", return_value={"choices": [{"message": {"content":
+                "한 줄 평가: 역 앞이라 편하지만 소음은 각오해야 해요"}}]})
+    def test_ai_headline_is_first_line(self, chat):
+        from neighborhood_view import render_summary
+        with mock.patch("neighborhood_view.st.html") as html, mock.patch("neighborhood_view.st.container") as row:
+            render_summary(self.result())
+        body = html.call_args_list[0].args[0]
+        self.assertIn('<div class="as-head">역 앞이라 편하지만 소음은 각오해야 해요</div>', body)
+        self.assertNotIn('class="area-ai"', body)
+        # 소음 주의 태그는 주의 색으로 칠합니다(공기 다음 두 번째 알약).
+        self.assertIn("button:nth-of-type(2){background:var(--warn-bg)", html.call_args_list[1].args[0])
+        self.assertEqual(row.return_value.pills.call_args.args[1], ["공기", "소음"])
+
+
+class CommuteTests(TestCase):
+    METRO = {"header": {"resultCode": "00"}, "body": {
+        "totalReqHr": 2033, "totalCardCrg": 3550, "trsitNmtm": 1, "paths": [
+            dict(dptreStn=dict(stnNm="건대입구", lineNm="7호선"), arvlStn=dict(stnNm="자양", lineNm="7호선"),
+                 reqHr=90, trsitYn="N", trainDptreTm="08:02:50", trainArvlTm="08:04:20"),
+            dict(dptreStn=dict(stnNm="자양", lineNm="7호선"), arvlStn=dict(stnNm="논현", lineNm="7호선"),
+                 reqHr=400, trsitYn="N", trainDptreTm="08:04:50", trainArvlTm="08:13:10"),
+            dict(dptreStn=dict(stnNm="논현", lineNm="7호선"), arvlStn=dict(stnNm="논현", lineNm="신분당선"),
+                 reqHr=324, trsitYn="Y"),
+            dict(dptreStn=dict(stnNm="논현", lineNm="신분당선"), arvlStn=dict(stnNm="판교", lineNm="신분당선"),
+                 reqHr=1000, trsitYn="N", trainDptreTm="08:19:53", trainArvlTm="08:36:43")]}}
+
+    def test_departure_is_next_matching_day(self):
+        from datetime import date
+        from commute import departure_time
+        friday = date(2026, 12, 18)
+        self.assertEqual(departure_time("평일 오전 8시", friday), "2026-12-21 08:00:00")
+        self.assertEqual(departure_time("주말 오전 10시", friday), "2026-12-19 10:00:00")
+
+    def test_station_name_candidates(self):
+        from commute import station_names
+        self.assertEqual(station_names("건대입구역"), ["건대입구"])
+        self.assertEqual(station_names("총신대입구(이수)역"), ["총신대입구(이수)", "총신대입구", "이수"])
+        self.assertEqual(station_names("금정역 4호선"), ["금정"])
+
+    def test_metro_groups_lines_and_adds_first_wait(self):
+        from commute import metro_option
+        option = metro_option(self.METRO["body"], "2026-12-21 08:00:00")
+        self.assertEqual((option["ride"], option["fare"], option["transfers"], option["depart"]), (34, 3550, 1, "08:02:50"))
+        # 08:00에 찾아 08:02:50 열차를 타면 3분 기다리고, 나머지 26분을 두 호선에 거리 비율로 나눕니다.
+        self.assertEqual(option["segments"], [("wait", "대기", 3), ("subway", "7호선", 9), ("transfer", "논현 환승", 5),
+                                              ("subway", "신분당선", 17)])
+        self.assertEqual(sum(m for _, _, m in option["segments"]), option["ride"])
+
+    @mock.patch.dict("os.environ", {"MYHOME_API_KEY": "모의값"})
+    @mock.patch("commute.nearest_station", return_value=dict(name="판교역", meters=100, point=(37.3948, 127.1112)))
+    @mock.patch("commute.requests.get")
+    def test_commute_mixes_metro_and_bus_fastest_first(self, get, station):
+        from commute import commute
+        bus = {"msgBody": {"itemList": [
+            {"time": "38", "pathList": [dict(routeNm="7호선", fx="127.0711", fy="37.5408", tx="127.0058", ty="37.5049"),
+                                         dict(routeNm="9007성남", fx="127.0058", fy="37.5049", tx="127.1112", ty="37.3950")]},
+            {"time": "39", "pathList": [dict(routeNm="8100예용인", fx="127.0692", fy="37.5410", tx="127.1112", ty="37.3950")]},
+            {"time": "39", "pathList": [dict(routeNm="8100용인", fx="127.0692", fy="37.5410", tx="127.1112", ty="37.3950")]}]}}
+        get.side_effect = lambda url, **kw: mock.Mock(json=mock.Mock(return_value=self.METRO if "B553766" in url else bus))
+        home = (37.5404, 127.0692)
+        options = commute(home, dict(name="건대입구역", meters=3, point=home), (37.3948, 127.1112), "2026-12-21 08:00:00")
+        self.assertEqual(options[0]["source"], "metro")
+        self.assertEqual(options[0]["name"], "7호선 → 신분당선")
+        self.assertEqual(options[0]["minutes"], 34 + 1 + 1)
+        # 지역 표시만 다른 8100 버스는 한 번만 남고, 버스 경로는 걷는 시간을 더합니다.
+        names = [o["name"] for o in options]
+        self.assertEqual(names.count("8100"), 1)
+        self.assertIn("7호선 → 9007", names)
+        self.assertTrue(all(o["minutes"] > o["ride"] for o in options if o["source"] == "transit"))
+
+    def test_verdict_levels(self):
+        from commute import verdict
+        self.assertEqual([verdict(m) for m in (45, 46, 61)], [("다니기 무난", 0), ("다니기 보통", 1), ("조금 멀어요", 2)])
+
+    def test_summary_shows_commute_tag(self):
+        from neighborhood_view import render_summary
+        with mock.patch("neighborhood_view.st.html"), mock.patch("neighborhood_view.st.container") as row:
+            render_summary(dict(nearby={}, air={}, railway={}), dict(kind="회사", minutes=37, level=0))
+        pills = row.return_value.pills.call_args
+        self.assertEqual(pills.args[1][-1], "출근")
+        self.assertEqual(pills.kwargs["format_func"]("출근"), "회사까지 37분")
+
+    def test_route_bar_labels_inside(self):
+        from commute import metro_option
+        from commute_view import option_meta, route_bar
+        option = dict(metro_option(self.METRO["body"], "2026-12-21 08:00:00"), walk=2)
+        bar = route_bar(dict(option, segments=[("walk", "도보", 1), *option["segments"]]))
+        # 칸 안에 이름과 시간을 쓰고, 1~2분짜리 칸은 숫자만 씁니다.
+        self.assertIn(">7호선 9분</span>", bar)
+        self.assertIn(">논현 환승 5분</span>", bar)
+        self.assertIn(">대기 3</span>", bar)
+        self.assertIn('title="도보 1분">1</span>', bar)
+        self.assertTrue(option_meta(option).startswith("08:02 열차"))

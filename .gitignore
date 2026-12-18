@@ -18,3 +18,17 @@ __pycache__/
 
 # 발표자료는 로컬에만 보관
 /presentation/
+
+# 검색 중 생성하는 공고 버전 저장소와 검증 후보 파일
+/data/notice_registry.sqlite*
+/data/notice_candidates/
+
+# 공고 청크 임베딩 저장 파일(다시 만들 수 있음)
+/data/notice_embeddings/
+/data/chroma/
+
+# Claude Code 로컬 설정(앱 실행 설정 등)
+/.claude/
+
+# 평가에 쓰는 LH 공고 PDF 원본(다시 받을 수 있고, 원문에 연락처가 있음)
+/data/notice_sources/
