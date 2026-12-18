@@ -285,6 +285,14 @@ def search(app, income="소득 없음", birth=date(1997, 3, 15), **choices):
     return app
 
 
+def pick_amount(app, key, choice):
+    """판단 근거 창의 총자산·차량가액·소득 '기준 이하인지' 칸 하나를 고릅니다."""
+    import re
+    control = next(c for c in app.get("button_group")
+                   if c.key and re.fullmatch(rf"amount_[^_]+_{key}_[\d.]+_[\d.]+", c.key))
+    control.set_value(choice).run()
+
+
 def press(app, label):
     next(b for b in app.button if b.label == label).click().run()
     return app
@@ -712,9 +720,9 @@ class RecommendationTests(TestCase):
         self.assertEqual((profile["priority"], profile["children"], profile["newborn"]), ("해당", "1명", "예"))
         press(app, "자세히")
         press(app, "판단 근거")
-        self.assertNotIn("priority", [s.key for s in app.selectbox])
-        self.assertNotIn("national", [s.key for s in app.selectbox])
-        press(app, "추가 정보로 다시 비교")
+        asked = [g.key for g in app.get("button_group")]
+        self.assertNotIn("extra_priority", asked)
+        self.assertNotIn("extra_national", asked)
         self.assertFalse(app.exception)
         self.assertIn("지원 가능 0",app.segmented_control(key="status_filter").options)
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
@@ -737,11 +745,9 @@ class RecommendationTests(TestCase):
         # 추가 자격 정보는 확인 필요 공고의 판단 근거 창에서 받습니다.
         press(app, "자세히")
         press(app, "판단 근거")
-        for field in app.number_input:
-            if field.label in ["총자산 (만 원)", "차량가액 (만 원)"]:
-                field.set_value(0.0)
-        self.assertNotIn("national", [s.key for s in app.selectbox])
-        press(app, "추가 정보로 다시 비교")
+        # 검증 전 청년 매입임대는 판정하지 않으므로 금액 질문 없이 원문 확인으로 남습니다.
+        self.assertFalse([g for g in app.get("button_group") if g.key and g.key.startswith("amount_")])
+        self.assertNotIn("extra_national", [g.key for g in app.get("button_group")])
         self.assertFalse(app.exception)
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
         press(app, "조건 수정")
@@ -763,36 +769,24 @@ class OtherRentalScreenTests(TestCase):
             press(app, "판단 근거")
         return app
 
-    @staticmethod
-    def pick(app, key, choice):
-        """판단 근거 창의 총자산·차량가액 구간 칸 하나를 고릅니다."""
-        import re
-        control = next(c for c in app.get("button_group")
-                       if c.key and re.fullmatch(rf"amount_.+?_{key}_[\d.]+_[\d.]+", c.key)
-                       and not re.fullmatch(rf"amount_.+?_\w+_{key}_[\d.]+_[\d.]+", c.key))
-        control.set_value(choice).run()
-
     def test_independent_living_asks_disability_and_amount_thresholds(self):
         app = self.open_dialog(INDEPENDENT_TITLE, INDEPENDENT)
         self.assertEqual(app.session_state.reviews["LH:1"]["status"], REVIEW)
-        self.assertIn("general_disability", [s.key for s in app.selectbox])
-        # 총자산·차량가액은 금액 칸 대신 '기준 이하인지' 고르는 칸으로 묻습니다.
+        # 추가 정보는 드롭다운 대신 버튼으로 고르고, 고르면 바로 다시 비교합니다.
         self.assertNotIn("총자산 (만 원)", [f.label for f in app.number_input])
-        app.selectbox(key="general_disability").set_value("예")
-        if "national" in [s.key for s in app.selectbox]:
-            app.selectbox(key="national").set_value("대한민국 국적")
-        press(app, "추가 정보로 다시 비교")
-        press(app, "판단 근거")
-        self.pick(app, "assets", "ok")
-        self.pick(app, "car", "none")
+        app.button_group(key="extra_general_disability").set_value("예").run()
+        if "extra_national" in [g.key for g in app.get("button_group")]:
+            app.button_group(key="extra_national").set_value("대한민국 국적").run()
+        pick_amount(app, "assets", "ok")
+        pick_amount(app, "car", "none")
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state.reviews["LH:1"]["status"], PASS)
         self.assertEqual(app.session_state.extras["car"], 0)
 
     def test_longterm_jeonse_amount_over_limit_fails(self):
         app = self.open_dialog(JEONSE_TITLE, JEONSE)
-        self.assertNotIn("general_disability", [s.key for s in app.selectbox])
-        self.pick(app, "car", "over")
+        self.assertNotIn("extra_general_disability", [g.key for g in app.get("button_group")])
+        pick_amount(app, "car", "over")
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state.reviews["LH:1"]["status"], FAIL)
 

@@ -143,6 +143,25 @@ def amount_label(value):
     return f"{money(low * 10000)} 초과 {money(high * 10000)} 이하"
 
 
+def within(page, profile, key, label, low, high, expected, source=None):
+    """기준이 입력하지 않은 조건에 따라 low~high(원)로 갈릴 때 비교합니다. 숫자 입력과 '기준 이하인지' 구간 답을 모두 받습니다.
+
+    값(또는 구간 전체)이 low 이하면 충족, high 를 넘으면 미충족, 그 사이면 확인 필요입니다.
+    """
+    value = profile.get(key)
+    if isinstance(value, tuple):
+        floor, top = value
+        ok = (True if low and top is not None and top * 10000 <= low else
+              False if high and (floor or 0) * 10000 >= high else None)
+        shown = range_label(floor, top) if key.endswith("monthly") else amount_label(value)
+    else:
+        amount = value * 10000 if value is not None else None
+        ok = (None if amount is None or not low else True if amount <= low else
+              False if high and amount > high else None)
+        shown = money(amount)
+    return tag(check(page, label, shown, expected, ok, source), key, low, high or low)
+
+
 def tag(item, key, low, high):
     """판단 근거 창이 '기준 이하인지' 묻는 질문을 만들 수 있도록 입력 키와 기준 금액(원)을 붙여 둡니다."""
     return dict(item, _key=key, _limit=(low, high))
@@ -415,12 +434,9 @@ def family_lease_result(notice, profile):
         income_limit = low_limit
         income_label = f"일반 {lower}%"
     if kind != "다자녀" and dual in (None, UNKNOWN) and low_limit and high_limit:
-        amount = monthly * 10000 if monthly is not None else None
-        income_ok = (None if amount is None else True if amount <= low_limit else
-                     False if amount > high_limit else None)
         expected = f"{money(low_limit)} 이하 (일반), {money(high_limit)} 이하 (맞벌이)"
-        criteria_checks.append(check(income_source["pdf_page"], "세대구성원 합산 월평균소득", money(amount),
-                                     expected, income_ok, income_source))
+        criteria_checks.append(within(income_source["pdf_page"], profile, "household_monthly", "세대구성원 합산 월평균소득",
+                                      low_limit, high_limit, expected, income_source))
     else:
         item = ceiling(income_source["pdf_page"], profile, "household_monthly",
                        f"세대구성원 합산 월평균소득 ({income_label})",
@@ -437,13 +453,10 @@ def family_lease_result(notice, profile):
         if index is not None:
             criteria_checks.append(ceiling(asset_source["pdf_page"], profile, key, label, limits[index], asset_source))
         else:
-            amount = value * 10000 if value is not None else None
-            ok = (None if amount is None else True if amount <= limits[0] else
-                  False if amount > limits[-1] else None)
             expected = (f"{money(limits[0])} 이하 (기본), 최대 {money(limits[-1])} 이하 "
                         "(출생자녀 완화)")
-            criteria_checks.append(check(asset_source["pdf_page"], label, money(amount), expected, ok,
-                                         asset_source))
+            criteria_checks.append(within(asset_source["pdf_page"], profile, key, label,
+                                          limits[0], limits[-1], expected, asset_source))
 
     if kind == "다자녀":
         benefit = profile.get("family_benefit")
@@ -565,18 +578,17 @@ def general_purchase_result(notice, profile):
             asset_checks.append(ceiling(asset_source["pdf_page"], check_profile, key, label,
                                         limits[index], asset_source))
         else:
-            amount = value * 10000 if value is not None else None
-            ok = (None if amount is None else True if amount <= limits[0] else
-                  False if amount > limits[-1] else None)
             expected = f"{money(limits[0])} 이하 (기본), 최대 {money(limits[-1])} 이하 (출생자녀 완화)"
-            asset_checks.append(check(asset_source["pdf_page"], label, money(amount),
-                                      expected, ok, asset_source))
+            asset_checks.append(within(asset_source["pdf_page"], check_profile, key, label,
+                                       limits[0], limits[-1], expected, asset_source))
     routes = {"1순위 복지": [benefit]}
     for name, percent, proof in (("1순위 장애인", 70, True), ("2순위 일반", 50, False),
                                   ("2순위 장애인", 100, True)):
         income_check = ceiling(income_source["pdf_page"], income_profile, "general_monthly",
                                f"세대구성원 합산 월평균소득 ({percent}%)",
                                rules["income"][percent].get(members), income_source)
+        # 판단 근거 창의 '기준 이하인지' 질문은 세대 합산 소득(household_monthly)으로 답을 받습니다.
+        income_check["_key"] = "household_monthly"
         routes[name] = ([disability_check] if proof else []) + [member_check, income_check] + asset_checks
 
     failed_common = [item for item in common if item["결과"] == NO]
@@ -840,17 +852,7 @@ def bounded(page, profile, key, label, low, high):
     """원문 안에서 금액이 둘로 갈릴 때, 낮은 값 이하만 충족·높은 값 초과만 미충족으로 봅니다."""
     if low == high:
         return ceiling(page, profile, key, label, low)
-    value = profile.get(key)
-    if isinstance(value, tuple):
-        # '기준 이하인지'로 받은 답: 구간 전체가 낮은 값 이하면 충족, 구간 전체가 높은 값을 넘으면 미충족입니다.
-        floor, top = value
-        ok = (True if top is not None and top * 10000 <= low else
-              False if (floor or 0) * 10000 >= high else None)
-    else:
-        amount = value * 10000 if isinstance(value, (int, float)) else None
-        ok = None if amount is None else True if amount <= low else False if amount > high else None
-    return tag(check(page, label, amount_label(value) if value is not None else UNKNOWN,
-                     f"{money(low)} 이하 (원문 본문·표 금액이 달라 최대 {money(high)})", ok), key, low, high)
+    return within(page, profile, key, label, low, high, f"{money(low)} 이하 (원문 본문·표 금액이 달라 최대 {money(high)})")
 
 
 def single_only(p):

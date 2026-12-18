@@ -95,7 +95,12 @@ class NoticeCardTests(TestCase):
         self.assertEqual(len(review["checks"]), 8)
         for c in review["checks"]:
             self.assertTrue(c["확인 항목"] in shown or c.get("_key"), c["확인 항목"])
-        self.assertTrue(any("추가 정보로 다시 비교" == b.label for b in app.button))
+        # 주민등록 자치구는 공고의 자치구와 '목록에 없는 곳'을 버튼으로 고릅니다.
+        district = app.button_group(key="extra_registered_district")
+        self.assertIn("목록에 없는 곳 (신청 불가)", district.options)
+        district.set_value("목록에 없는 곳 (신청 불가)").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state.extras["registered_district"], "목록에 없는 곳 (신청 불가)")
 
     def test_single_bookmark_works_while_collapsed_and_uses_same_comparison(self):
         app = card_app("single")
