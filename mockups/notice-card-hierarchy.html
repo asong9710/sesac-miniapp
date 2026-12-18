@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>살펴집 공고 카드 정보 위계 시안</title>
+  <style>
+    :root {
+      --ink: #17222c; --ink-2: #394550; --muted: #5d6b77;
+      --paper: #f4f6f7; --surface: #fff; --line: #dde3e7;
+      --green: #08765e; --green-dark: #05614d; --mint: #e5f5ee;
+      --warn-bg: #faeeda; --warn: #7a4508; --unknown: #ef9f27;
+      --t-sm: 12px; --t-md: 13px; --t-base: 14px;
+      --t-lg: 15px; --t-title: 17px; --t-head: 22px;
+      --r-xs: 4px; --r-sm: 8px; --r-lg: 16px; --h-ctl: 40px;
+      --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+      --sp-5: 20px; --sp-6: 24px;
+      --pad-card: 18px 20px; --shadow-card: 0 1px 3px rgba(23,34,44,.05);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: var(--t-base); line-height: 1.6; letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
+    main { max-width: 960px; margin: 48px auto; padding: 0 var(--sp-6); }
+    .page-header { margin-bottom: var(--sp-6); }
+    h1 { margin: 0; font-size: var(--t-head); letter-spacing: -.03em; }
+    .page-header p { margin: var(--sp-1) 0 0; color: var(--muted); }
+    .notice { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--unknown); border-radius: var(--r-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+    .overview { padding: var(--pad-card); }
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); color: var(--muted); font-size: var(--t-sm); }
+    .badge { padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); background: var(--warn-bg); color: var(--warn); font-weight: 700; }
+    h2 { font-size: var(--t-title); letter-spacing: -.03em; line-height: 1.5; margin: var(--sp-3) 0; word-break: keep-all; }
+    .target { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+    .target strong { font-size: var(--t-lg); font-weight: 700; }
+    .target p { margin: 0; font-size: var(--t-base); color: var(--ink-2); word-break: keep-all; }
+    .eligibility { margin-top: var(--sp-4); }
+    .residency { display: flex; gap: var(--sp-3); align-items: baseline; margin: 0; color: var(--ink); font-size: var(--t-base); word-break: keep-all; }
+    .residency strong { color: var(--warn); font-size: var(--t-md); flex-shrink: 0; }
+    .limits { margin: var(--sp-2) 0 0; padding-left: 64px; display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); }
+    .limit { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); }
+    .limit dt { color: var(--muted); font-size: var(--t-md); }
+    .limit dd { margin: 0; font-size: var(--t-base); font-weight: 600; }
+    .limit dd span { color: var(--muted); font-size: var(--t-md); font-weight: 400; }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); border-top: 1px solid var(--line); padding: var(--sp-3) var(--sp-5); }
+    .button { min-height: var(--h-ctl); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); padding: 0 var(--sp-3); font: inherit; font-weight: 600; text-decoration: none; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+    .button:hover { background: var(--paper); }
+    .button.primary { background: var(--green); border-color: var(--green); color: var(--surface); }
+    .button.primary:hover { background: var(--green-dark); }
+    .button:focus-visible, a:focus-visible { outline: 3px solid var(--unknown); outline-offset: 3px; }
+    .chevron { font-size: var(--t-sm); }
+    [aria-expanded="true"] .chevron { transform: rotate(180deg); }
+    .details { padding: var(--pad-card); border-top: 1px solid var(--line); }
+    [hidden] { display: none !important; }
+    .detail-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--sp-6); }
+    h3 { margin: 0 0 var(--sp-3); font-size: var(--t-lg); }
+    dl { margin: 0; }
+    .detail-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-3); }
+    .detail-row dt { color: var(--muted); font-size: var(--t-md); }
+    .detail-row dd { margin: 0; word-break: keep-all; }
+    .note { margin: var(--sp-3) 0 0; color: var(--muted); font-size: var(--t-md); word-break: keep-all; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--muted); font-size: var(--t-md); font-weight: 500; }
+    th:last-child, td:last-child { text-align: right; }
+    tfoot td { border: 0; font-weight: 600; }
+    .source { margin: var(--sp-5) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--line); font-size: var(--t-sm); color: var(--muted); }
+    .source a { color: var(--green-dark); text-underline-offset: 3px; }
+    .preview-note { margin-top: var(--sp-4); color: var(--muted); font-size: var(--t-sm); }
+    @media (max-width: 640px) {
+      main { margin: var(--sp-6) auto; padding: 0 var(--sp-4); }
+      .overview, .details { padding: var(--sp-4); }
+      .target { display: block; }
+      .target p { margin-top: var(--sp-1); }
+      .residency { display: block; }
+      .residency strong { display: block; margin-bottom: var(--sp-1); }
+      .limits { padding-left: 0; display: grid; gap: var(--sp-1); }
+      .limit { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--sp-3); }
+      .detail-grid { grid-template-columns: minmax(0, 1fr); }
+      .actions { padding: var(--sp-3) var(--sp-4); }
+      .button { font-size: var(--t-md); padding: 0 var(--sp-2); }
+    }
+  </style>
+</head>
+<body>
+
+  <main>
+    <header class="page-header">
+      <h1>공고 카드 시안</h1>
+      <p>서울 지역 · 1인 가구 검색 결과</p>
+    </header>
+    <article class="notice" aria-labelledby="notice-title">
+      <div class="overview">
+        <div class="meta"><span class="badge">지원 전 확인</span><span>LH 서울지역본부 · 매입임대</span></div>
+        <h2 id="notice-title">일반 매입임대주택 예비입주자 모집공고</h2>
+        <div class="target">
+          <strong>1인 가구</strong>
+          <p>강동구, 강서구, 금천구, 서초구</p>
+        </div>
+        <div class="eligibility" aria-label="지원 전 확인할 주요 기준">
+          <p class="residency"><strong>거주 요건</strong><span>신청할 자치구에 주민등록이 있어야 해요.</span></p>
+          <dl class="limits">
+            <div class="limit"><dt>세대 총자산</dt><dd>2억 4,500만 원 <span>이하</span></dd></div>
+            <div class="limit"><dt>자동차가액</dt><dd>4,542만 원 <span>이하</span></dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="button" id="detail-toggle" aria-expanded="false" aria-controls="notice-details"><span id="toggle-label">상세 기준·모집 정보</span><span class="chevron" aria-hidden="true">▾</span></button>
+        <a class="button primary" href="https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?aisTpCd=26&amp;ccrCnntSysDsCd=03&amp;mi=1026&amp;panId=2015122300021086&amp;uppAisTpCd=13" target="_blank" rel="noopener noreferrer" aria-label="공고 원문 보기, 새 창">공고 원문 보기</a>
+      </div>
+      <div class="details" id="notice-details" hidden>
+        <div class="detail-grid">
+          <section aria-labelledby="criteria-title">
+            <h3 id="criteria-title">상세 자격 기준</h3>
+            <dl>
+              <div class="detail-row"><dt>입주 여부</dt><dd>현재 일반 매입임대 입주자는 신청할 수 없어요.</dd></div>
+              <div class="detail-row"><dt>자산 산정</dt><dd>총자산은 세대구성원 합산, 자동차는 세대구성원 보유 차량 중 최고가액으로 확인해요.</dd></div>
+              <div class="detail-row"><dt>출생자녀</dt><dd>요건에 해당하면 기본 자산 상한이 완화될 수 있어요.</dd></div>
+            </dl>
+            <p class="note">카드의 금액은 기본 상한입니다. 소득·무주택 등 전체 자격과 신청 순위는 공고문에서 확인해 주세요.</p>
+          </section>
+          <section aria-labelledby="recruitment-title">
+            <h3 id="recruitment-title">자치구별 모집 정보</h3>
+            <p class="note">1형 · 1인 가구 · 전용면적 40㎡ 이하</p>
+            <table aria-label="자치구별 1형 모집 세대수">
+              <thead><tr><th scope="col">신청 자치구</th><th scope="col">모집 세대수</th></tr></thead>
+              <tbody>
+                <tr><td>강동구</td><td>20세대</td></tr>
+                <tr><td>강서구</td><td>20세대</td></tr>
+                <tr><td>금천구</td><td>15세대</td></tr>
+                <tr><td>서초구</td><td>30세대</td></tr>
+              </tbody>
+              <tfoot><tr><td>합계</td><td>85세대</td></tr></tfoot>
+            </table>
+            <p class="note">주택은 계약 당일 정해지며, 개별 임대조건은 계약 때 안내해요.</p>
+          </section>
+        </div>
+        <p class="source">근거는 <a href="https://apply.lh.or.kr/lhapply/lhFile.do?fileid=69507232" target="_blank" rel="noopener noreferrer">LH 모집공고 PDF</a> 1쪽(모집), 3쪽(거주·입주), 5쪽(자산), 7쪽(계약)에서 확인할 수 있어요.</p>
+      </div>
+    </article>
+    <p class="preview-note">화면 구성 시안입니다. ‘상세 기준·모집 정보’를 눌러 펼쳐 보세요.</p>
+  </main>
+  <script>
+    const toggle = document.getElementById('detail-toggle');
+    const details = document.getElementById('notice-details');
+    const label = document.getElementById('toggle-label');
+    toggle.addEventListener('click', () => {
+      const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!expanded));
+      details.hidden = expanded;
+      label.textContent = expanded ? '상세 기준·모집 정보' : '상세 접기';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,596 @@
+{
+  "schema_version": 1,
+  "sample_count": 5,
+  "rule_count": 40,
+  "case_count": 290,
+  "passed": 290,
+  "failed": [],
+  "rows": [
+    {
+      "id": "seoul-2-1",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 4317797,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul-2-2",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 6024703,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul-2-3",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 7626973,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul-3-1",
+      "kind": "월평균소득",
+      "rank": 3,
+      "ceiling_won": 4317797,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "gyeonggi-2-1",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 4317797,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "gyeonggi-2-2",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 6024703,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "gyeonggi-2-3",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 7626973,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "gyeonggi-3-1",
+      "kind": "월평균소득",
+      "rank": 3,
+      "ceiling_won": 4317797,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "seoul-2-총자산",
+      "kind": "총자산",
+      "rank": 2,
+      "ceiling_won": 337000000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul-2-자동차가액",
+      "kind": "자동차가액",
+      "rank": 2,
+      "ceiling_won": 38030000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul-3-총자산",
+      "kind": "총자산",
+      "rank": 3,
+      "ceiling_won": 254000000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul-3-자동차가액",
+      "kind": "자동차가액",
+      "rank": 3,
+      "ceiling_won": 38030000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "gyeonggi-2-총자산",
+      "kind": "총자산",
+      "rank": 2,
+      "ceiling_won": 337000000,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "gyeonggi-2-자동차가액",
+      "kind": "자동차가액",
+      "rank": 2,
+      "ceiling_won": 45630000,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "gyeonggi-3-총자산",
+      "kind": "총자산",
+      "rank": 3,
+      "ceiling_won": 254000000,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "gyeonggi-3-자동차가액",
+      "kind": "자동차가액",
+      "rank": 3,
+      "ceiling_won": 45630000,
+      "pdf_page": 2,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 2쪽 · 인쇄 4쪽 오른쪽"
+    },
+    {
+      "id": "seoul_2026_4-2-1",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 4576036,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul_2026_4-2-2",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 6452897,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul_2026_4-2-3",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 8168429,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul_2026_4-3-1",
+      "kind": "월평균소득",
+      "rank": 3,
+      "ceiling_won": 4576036,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-1",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 4576036,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-2",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 6452897,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-3",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 8168429,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-3-1",
+      "kind": "월평균소득",
+      "rank": 3,
+      "ceiling_won": 4576036,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-1",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 4576036,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-2",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 6452897,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-3",
+      "kind": "월평균소득",
+      "rank": 2,
+      "ceiling_won": 8168429,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-3-1",
+      "kind": "월평균소득",
+      "rank": 3,
+      "ceiling_won": 4576036,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "seoul_2026_4-2-총자산",
+      "kind": "총자산",
+      "rank": 2,
+      "ceiling_won": 345000000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul_2026_4-2-자동차가액",
+      "kind": "자동차가액",
+      "rank": 2,
+      "ceiling_won": 45420000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul_2026_4-3-총자산",
+      "kind": "총자산",
+      "rank": 3,
+      "ceiling_won": 251000000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "seoul_2026_4-3-자동차가액",
+      "kind": "자동차가액",
+      "rank": 3,
+      "ceiling_won": 45420000,
+      "pdf_page": 3,
+      "printed_page": 3,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 3쪽 · 인쇄 3쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-총자산",
+      "kind": "총자산",
+      "rank": 2,
+      "ceiling_won": 345000000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-2-자동차가액",
+      "kind": "자동차가액",
+      "rank": 2,
+      "ceiling_won": 45420000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-3-총자산",
+      "kind": "총자산",
+      "rank": 3,
+      "ceiling_won": 251000000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_original-3-자동차가액",
+      "kind": "자동차가액",
+      "rank": 3,
+      "ceiling_won": 45420000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "정정본 적용",
+      "over": "정정본 적용",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-총자산",
+      "kind": "총자산",
+      "rank": 2,
+      "ceiling_won": 345000000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-2-자동차가액",
+      "kind": "자동차가액",
+      "rank": 2,
+      "ceiling_won": 45420000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-3-총자산",
+      "kind": "총자산",
+      "rank": 3,
+      "ceiling_won": 251000000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    },
+    {
+      "id": "gyeonggi_2026_3_corrected-3-자동차가액",
+      "kind": "자동차가액",
+      "rank": 3,
+      "ceiling_won": 45420000,
+      "pdf_page": 4,
+      "printed_page": 4,
+      "at": "충족",
+      "over": "미충족",
+      "evidence": "PDF 4쪽 · 인쇄 4쪽"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "2순위 검증 인원 누락",
+      "passed": true,
+      "expected": "확인 필요",
+      "actual": "확인 필요"
+    },
+    {
+      "name": "2순위 합산 소득 누락",
+      "passed": true,
+      "expected": "확인 필요",
+      "actual": "확인 필요"
+    },
+    {
+      "name": "3순위 자산 누락",
+      "passed": true,
+      "expected": "확인 필요",
+      "actual": "확인 필요"
+    },
+    {
+      "name": "3순위 소득 구간이 상한을 걸침",
+      "passed": true,
+      "expected": "확인 필요",
+      "actual": "확인 필요"
+    },
+    {
+      "name": "2순위 부모 범위 미검증",
+      "passed": true,
+      "expected": [
+        "추가 입력 필요",
+        "확인 필요"
+      ],
+      "actual": [
+        "추가 입력 필요",
+        "확인 필요"
+      ]
+    },
+    {
+      "name": "2순위 탈락과 3순위 통과 분리",
+      "passed": true,
+      "expected": [
+        3,
+        "미충족"
+      ],
+      "actual": [
+        3,
+        "미충족"
+      ]
+    },
+    {
+      "name": "서울 자동차 4천만 원",
+      "passed": true,
+      "expected": "미충족",
+      "actual": "미충족"
+    },
+    {
+      "name": "경기남부 자동차 4천만 원",
+      "passed": true,
+      "expected": "충족",
+      "actual": "충족"
+    },
+    {
+      "name": "서울 PDF 해시 변경",
+      "passed": true,
+      "expected": [
+        "자동 판단 불가",
+        false
+      ],
+      "actual": [
+        "자동 판단 불가",
+        false
+      ]
+    },
+    {
+      "name": "서울·경기남부 PDF ID 교차",
+      "passed": true,
+      "expected": [
+        "자동 판단 불가",
+        false
+      ],
+      "actual": [
+        "자동 판단 불가",
+        false
+      ]
+    },
+    {
+      "name": "서울·경기남부 공고 ID 교차",
+      "passed": true,
+      "expected": [
+        "자동 판단 불가",
+        false
+      ],
+      "actual": [
+        "자동 판단 불가",
+        false
+      ]
+    },
+    {
+      "name": "2026년 새 소득 상한 적용",
+      "passed": true,
+      "expected": [
+        3,
+        "충족"
+      ],
+      "actual": [
+        3,
+        "충족"
+      ]
+    },
+    {
+      "name": "2025년 금액을 2026년에 혼용하지 않음",
+      "passed": true,
+      "expected": "충족",
+      "actual": "충족"
+    },
+    {
+      "name": "2026년 경기남부 원본 사용 중단",
+      "passed": true,
+      "expected": [
+        "자동 판단 불가",
+        false
+      ],
+      "actual": [
+        "자동 판단 불가",
+        false
+      ]
+    },
+    {
+      "name": "2026년 경기남부 정정본 적용",
+      "passed": true,
+      "expected": [
+        3,
+        "PDF 4쪽 · 인쇄 4쪽"
+      ],
+      "actual": [
+        3,
+        "PDF 4쪽 · 인쇄 4쪽"
+      ]
+    },
+    {
+      "name": "2026년 원본 ID와 정정 PDF 혼합 차단",
+      "passed": true,
+      "expected": "자동 판단 불가",
+      "actual": "자동 판단 불가"
+    }
+  ]
+}

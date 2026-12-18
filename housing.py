@@ -1,10 +1,12 @@
 """마이홈 공고 및 LH 원문·공급목록 읽기."""
 from functools import lru_cache
+from hashlib import sha256
 from time import monotonic
 from html.parser import HTMLParser
 from io import BytesIO
 import os
 import re
+from general_purchase import recruitment_units
 from urllib.parse import quote, urljoin, urlparse
 
 import requests
@@ -197,7 +199,7 @@ class _LHAttachmentParser(HTMLParser):
             name = " ".join(self._anchor["text"]).strip()
             href = self._anchor["href"]
             extension_match = re.search(r"\.(xlsx|pdf)$", name, re.IGNORECASE)
-            if extension_match and ("공급주택목록" in _normalized_header(name) or ("공고" in name and name.lower().endswith(".pdf"))):
+            if extension_match and (_is_house_list(name) or ("공고" in name and name.lower().endswith(".pdf"))):
                 match = re.search(r"fileDownLoad\s*\(\s*['\"]([A-Za-z0-9_-]{1,64})['\"]\s*\)", href)
                 if not match:
                     match = re.search(r"(?:[?&])fileid=([A-Za-z0-9_-]{1,64})(?:[&#]|$)", href)
@@ -445,6 +447,11 @@ def _normalized_header(value):
     return re.sub(r"\s+", "", str(value or "")).strip()
 
 
+def _is_house_list(name):
+    """지역본부마다 다른 첨부 이름(공급주택목록, 공급대상주택목록, 주택내역 등)을 집 목록으로 봅니다."""
+    return bool(re.search(r"주택(?:목록|내역)", _normalized_header(name)))
+
+
 def _sheet_header(value):
     label = _normalized_header(value)
     label = re.sub(r"[（(](?:원|㎡|m²|m2)[)）]$", "", label)
@@ -678,7 +685,7 @@ def fetch_lh_unit_rows(announcement):
         page_body, _, page_encoding = page_result
         parser = _LHAttachmentParser()
         parser.feed(page_body.decode(page_encoding or "utf-8", errors="replace"))
-        attachments = sorted((a for a in parser.attachments if "공급주택목록" in _normalized_header(a["name"])), key=lambda item: item["extension"] != "xlsx")
+        attachments = sorted((a for a in parser.attachments if _is_house_list(a["name"])), key=lambda item: item["extension"] != "xlsx")
         for attachment in attachments:
             file_url = (
                 f"https://{LH_OFFICIAL_HOST}/lhapply/lhFile.do?fileid="
@@ -733,6 +740,20 @@ def announcement_location_rows(announcement):
     return rows
 
 
+# 본문 공고문이 아닌 첨부(Q&A, 팸플릿, 별첨 양식 등)는 자격 기준을 읽을 원문으로 고르지 않습니다.
+NOT_NOTICE_PDF = re.compile(r"Q\s*&?\s*A|FAQ|질의|문답|팸플릿|팜플렛|리플렛|홍보|별첨|양식|서식|위임장|신청서|체크리스트")
+
+
+def _notice_pdf_candidates(attachments):
+    """모집공고 본문 PDF 후보를 고릅니다. 남은 후보가 여럿이면 '공고문'이 들어간 이름만 남깁니다."""
+    pdfs = [a for a in attachments if a["extension"] == "pdf" and "공고" in a["name"]
+            and not _is_house_list(a["name"]) and not NOT_NOTICE_PDF.search(a["name"].upper())]
+    if len(pdfs) > 1:
+        main = [a for a in pdfs if "공고문" in a["name"]]
+        pdfs = main or pdfs
+    return pdfs
+
+
 def _fetch_notice_pdf(announcement):
     """LH 공식 페이지에서 모집공고 PDF 하나를 식별한 경우 내려받습니다."""
     url = announcement.get("notice_url")
@@ -744,8 +765,7 @@ def _fetch_notice_pdf(announcement):
             return None, ""
         parser = _LHAttachmentParser()
         parser.feed(page[0].decode(page[2] or "utf-8", errors="replace"))
-        candidates = [a for a in parser.attachments if a["extension"] == "pdf"
-                      and "공고" in a["name"] and "공급주택목록" not in _normalized_header(a["name"])]
+        candidates = _notice_pdf_candidates(parser.attachments)
         if len(candidates) != 1:
             return None, ""
         link = f"https://{LH_OFFICIAL_HOST}/lhapply/lhFile.do?fileid={candidates[0]['file_id']}"
@@ -770,9 +790,9 @@ def _normalize_pages(pages):
 
 
 def fetch_notice_document(announcement):
-    """PDF 파일 기준 쪽 번호를 보존합니다."""
+    """PDF 파일 기준 쪽 번호와 실제 다운로드한 파일의 해시를 보존합니다."""
     data, link = _fetch_notice_pdf(announcement)
-    return _normalize_pages(_notice_pages(data)), link
+    return _normalize_pages(_notice_pages(data)), link, sha256(data).hexdigest() if data else None
 
 
 def _complex_key(name):
@@ -826,6 +846,25 @@ def _type_rows(notice, terms, pages, api_rows):
     return rows
 
 
+def _unit_rows(notice, units, pages, api_rows):
+    blank = announcement_location_rows(dict(notice, locations=[{}]))[0]
+    rent30 = "시중시세30%수준" in compact("".join(pages))
+    rows = []
+    for unit in units:
+        district = unit["district"]
+        related = [row for row in api_rows if re.search(rf"(?<![가-힣]){district}(?![가-힣])", row["local_government"])]
+        local = (related[0]["local_government"] if related else
+                 f"{'서울특별시' if '서울' in notice.get('region', '') else notice.get('region', '')} {district}".strip())
+        schedules = {(r["start_date"], r["end_date"]) for r in related or api_rows}
+        start, end = next(iter(schedules)) if len(schedules) == 1 else ("확인 필요", "확인 필요")
+        rows.append(dict(blank, address=local, local_government=local, start_date=start, end_date=end,
+                         housing_name=f"{district} {unit['label']} 모집", supply_type=f"{unit['label']} ({unit['who']})",
+                         household_count=str(unit["count"]), households=unit["households"],
+                         area_range=unit["area_range"], area_text=unit["area_text"],
+                         price_note="계약 때 개별 안내 · 시세 30% 수준" if rent30 else "계약 때 개별 안내"))
+    return rows
+
+
 def load_notice(notice):
     kind = notice.get("housing_type", "")
     api_rows = announcement_location_rows(notice)
@@ -839,11 +878,20 @@ def load_notice(notice):
                        api_deposit="", api_monthly_rent="")
         return dict(notice, rows=api_rows, detailed=False, terms_source="전세임대",
                     lease=terms, pages=pages, pdf=link,
+                    pdf_sha256=sha256(data).hexdigest() if data else None,
                     terms_status="확인" if terms else "원문 확인" if any(pages) else "원문 미확보")
 
     rows = fetch_lh_unit_rows(notice)
     if rows:
         return dict(notice, rows=rows, detailed=True, terms_source="공급주택목록")
+    if "일반매입임대주택" in compact(title) and "청년" not in title:
+        # 예비입주자 공고는 집이 정해지지 않아, 원문의 자치구 × 가구 유형 모집 단위를 행으로 씁니다.
+        data, link = _fetch_notice_pdf(notice)
+        pages = _normalize_pages(_notice_pages(data))
+        rows = _unit_rows(notice, recruitment_units(pages), pages, api_rows)
+        if rows:
+            return dict(notice, rows=rows, detailed=True, terms_source="모집단위", pages=pages, pdf=link,
+                        pdf_sha256=sha256(data).hexdigest() if data else None)
     kind = next((v for v in ("행복주택","국민임대") if v in compact(kind) or v in compact(title)), kind)
     if kind in {"행복주택", "국민임대"}:
         data, link = _fetch_notice_pdf(notice)

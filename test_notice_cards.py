@@ -1,0 +1,142 @@
+"""공고 카드의 정보 보존과 독립적인 주택 선택 동작을 검사합니다."""
+import os
+os.environ["SALPYEOJIP_WARM_UP"] = "0"
+from datetime import date
+from pathlib import Path
+from unittest import TestCase
+
+from streamlit.testing.v1 import AppTest
+
+
+def card_data(kind="general"):
+    from eligibility import compare, PASS, OK
+    from general_purchase import recruitment_units
+    from housing import announcement_location_rows, _unit_rows
+    from search import matches, STATES
+    from test_general_purchase import notice as general_notice, profile
+
+    filters = dict(regions=["서울"], districts=[], states=STATES, deposit=None, rent=None, area=None, move=None)
+    location = dict(address="서울특별시 동대문구 장안벚꽃로 317", region="서울특별시 동대문구",
+                    start_date="2026.12.21", end_date="2026.12.23", deposit="2000000",
+                    monthly_rent="150000", area="19", household_count="1")
+    n = dict(notice_id="화면검사:"+kind, title="화면 검사 공고", provider="LH", housing_type="매입임대",
+             region="서울", notice_url="https://www.myhome.go.kr", locations=[location], move=None,
+             detailed=kind == "many", terms_source="공급주택목록" if kind == "many" else "마이홈")
+    if kind == "general":
+        n.update(general_notice(), detailed=True, terms_source="모집단위")
+        api_rows = announcement_location_rows(n)
+        n["rows"] = _unit_rows(n, recruitment_units(n["pages"]), n["pages"], api_rows)
+        p = profile(registered_district=None, general_prior_resident=None, household_assets=None,
+                    household_car=None, owns_car=None, recent_children=None, household_known=True)
+        review = compare(n, p)
+    else:
+        n["rows"] = announcement_location_rows(n)
+        n["rows"][0]["unit"] = "301"
+        if kind == "many":
+            n["rows"].append(dict(n["rows"][0], unit="302", exclusive_area="25", api_monthly_rent="90000"))
+        if kind == "lease":
+            n.update(terms_source="전세임대", lease=dict(support=(120000000, 1), deposit=(1000000, 1),
+                     rate=("연 1.2~2.2%", 2), over_60m_rate=(2.2, 2), count=(100, 1)), pages=[])
+            n["rows"][0].update(address="확인 필요", api_deposit="", api_monthly_rent="")
+        review = dict(status=PASS, rank=None, summary="입력한 조건으로 자격을 충족해요.",
+                      checks=[{"확인 항목":"무주택", "결과":OK, "공고 기준":"무주택", "내 조건":"무주택"}])
+    rows = matches(n, filters, date(2026, 12, 18), None, review=review)
+    return n, rows, review, filters
+
+
+def card_app(kind="general"):
+    return AppTest.from_string(f'''
+from pathlib import Path
+import streamlit as st
+from test_notice_cards import card_data
+root = Path.cwd()
+source = (root / "app.py").read_text().split("# 바꿀 자리: 화면 글")[0]
+scope = {{"__file__":str(root / "app.py"), "__name__":"공고카드검사"}}
+exec(compile(source, "app.py", "exec"), scope)
+scope["state"] = st.session_state
+n, rows, review, filters = card_data({kind!r})
+s = st.session_state
+s.setdefault("saved", {{}})
+s.setdefault("opened", set())
+s.filters = filters
+s.reviews = {{n["notice_id"]:review}}
+s.fixture_key = scope["serial"](n["notice_id"])
+st.html(root / "style.css")
+scope["listing"](n, rows, review)
+''', default_timeout=15).run()
+
+
+def markup(app):
+    return " ".join(h.proto.body for h in app.get("html") if not h.proto.body.startswith("<style>"))
+
+
+class NoticeCardTests(TestCase):
+    def test_general_keeps_limits_units_schedule_and_evidence(self):
+        app = card_app()
+        self.assertFalse(app.exception)
+        initial = markup(app)
+        for text in ["강동구", "강서구", "금천구", "서초구", "4개 모집 단위", "2억 4,500만 원", "4,542만 원"]:
+            self.assertIn(text, initial)
+        self.assertNotIn("기존 입주</dt>", initial)
+        # 지역명만 있는 모집단위를 개별 주택 주소로 보내지 않습니다.
+        self.assertFalse([b for b in app.button if b.key == "geo"+app.session_state.fixture_key])
+        self.assertTrue(any("계약 당일" in m.value for m in app.markdown))
+        app.button(key="open"+app.session_state.fixture_key).click().run()
+        self.assertFalse(app.exception)
+        html = markup(app) + " ".join(c.value for c in app.caption)
+        for text in ["85세대", "2026.12.21 ~ 2026.12.23", "40㎡ 이하", "시세 30% 수준", "4/8", "1/1", "기존 입주", "출생자녀", "20세대", "15세대", "30세대"]:
+            self.assertIn(text, html)
+        app.button(key="why"+app.session_state.fixture_key).click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(len(app.dataframe[0].value), 8)
+        self.assertTrue(any("추가 정보로 다시 비교" == b.label for b in app.button))
+
+    def test_single_bookmark_works_while_collapsed_and_uses_same_comparison(self):
+        app = card_app("single")
+        key = app.session_state.fixture_key
+        app.button(key="save"+key).click().run()
+        self.assertEqual(len(app.session_state.saved), 1)
+        self.assertEqual(app.session_state.opened, set())
+        self.assertEqual(app.button(key="save"+key).label, "비교에서 빼기")
+        app.button(key="save"+key).click().run()
+        self.assertEqual(app.session_state.saved, {})
+        app.button(key="geo"+key).click().run()
+        self.assertEqual(app.session_state.environment_choice, "서울특별시 동대문구 장안벚꽃로 317")
+        self.assertEqual(app.session_state.view, "입지 분석")
+
+    def test_house_list_is_independent_and_bookmark_does_not_pick_arbitrary_house(self):
+        app = card_app("many")
+        key = app.session_state.fixture_key
+        app.button(key="open"+key).click().run()
+        self.assertNotIn("302호", markup(app))
+        app.button(key="open"+key).click().run()
+        app.button(key="houses"+key).click().run()
+        self.assertFalse(app.exception)
+        self.assertIn("302호", markup(app))
+        self.assertEqual(app.session_state.opened, set())
+        self.assertFalse([b for b in app.button if b.label == "판단 근거"])
+        self.assertEqual(len([b for b in app.button if b.label == "비교에 담기"]), 2)
+        next(b for b in app.button if b.label == "비교에 담기").click().run()
+        self.assertEqual(len(app.session_state.saved), 1)
+        app.button(key="open"+key).click().run()
+        self.assertIn("302호", markup(app))
+        app.button(key="open"+key).click().run()
+        self.assertIn("302호", markup(app))
+        app.button(key="houses"+key).click().run()
+        app.button(key="choose"+key).click().run()
+        self.assertIn(key, app.session_state.house_opened)
+        self.assertNotIn(key, app.session_state.opened)
+        self.assertEqual(len(app.session_state.saved), 1)
+        app.button(key="houses"+key).click().run()
+        app.button(key="geo"+key).click().run()
+        self.assertIn(key, app.session_state.house_opened)
+        self.assertNotIn(key, app.session_state.opened)
+        self.assertFalse(app.exception)
+
+    def test_lease_still_has_limits_examples_and_sources(self):
+        app = card_app("lease")
+        app.button(key="open"+app.session_state.fixture_key).click().run()
+        self.assertFalse(app.exception)
+        text = markup(app) + " ".join(c.value for c in app.caption) + " ".join(m.value for m in app.markdown)
+        for value in ["수도권 기본 지원 한도", "12,000만 원", "공고상 기본 연이율", "PDF", "100호", "예시"]:
+            self.assertIn(value, text)

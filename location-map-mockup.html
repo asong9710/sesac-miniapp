@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>살펴집 · 입지 분석 지도 시안</title>
+<style>
+:root{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#202a26;background:#f3f6f4;--green:#236b52;--deep:#174e3b;--line:#dce4df;--muted:#75817a;--pale:#e8f2eb;--shadow:0 10px 24px #20392c18}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer;color:inherit}
+.top{height:66px;background:#fff;border-bottom:1px solid #e5ebe7;display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1360px)/2))}
+.brand{display:flex;align-items:center;gap:8px;font-weight:850;font-size:20px;letter-spacing:-.06em;color:#26332d}.house{font-size:23px;color:var(--green)}
+.nav{display:flex;gap:25px;font-size:13px;color:#6b776f}.nav b{color:var(--green);position:relative}.nav b:after{content:"";height:3px;border-radius:3px;background:var(--green);position:absolute;bottom:-24px;left:0;right:0}
+main{max-width:1360px;margin:0 auto;padding:25px 24px 40px}.heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:17px}h1{font-size:24px;letter-spacing:-.055em;margin:0}.sub{font-size:13px;color:var(--muted);margin:6px 0 0}.sample-note{font-size:11px;color:#68756d;padding:7px 9px;border-radius:7px;background:#e9efeb}
+.ai{background:#f8fbf9;border:1px solid #d9e8de;border-radius:12px;padding:14px 17px;margin-bottom:18px}.ai-title{font-size:12px;font-weight:800;color:var(--deep)}.ai p{font-size:13px;line-height:1.55;margin:6px 0 9px;color:#39463f}.chips{display:flex;gap:7px;flex-wrap:wrap}.chip{font-size:10px;font-weight:750;color:var(--deep);background:#e6f2eb;border-radius:99px;padding:5px 9px}.chip.amber{color:#785621;background:#fff2dc}
+.map-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 9px}.map-head strong,.other-head h2{font-size:15px;letter-spacing:-.03em}.map-rule{font-size:11px;color:#617068;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 10px}
+.map{height:510px;position:relative;overflow:hidden;border:1px solid #d1dbd5;border-radius:13px;background:#e8efea;box-shadow:0 2px 8px #243b2d0c}
+.map svg{width:100%;height:100%;display:block}.block{fill:#f8faf8;stroke:#dfe7e2;stroke-width:1.3}.block.alt{fill:#f2f6f3}.green{fill:#dcebd8;stroke:#cfe2ce;stroke-width:1}.river{fill:none;stroke:#d2e6e7;stroke-width:48}.river-line{fill:none;stroke:#c0dadd;stroke-width:1.5}.street{fill:none;stroke:#fff;stroke-width:15}.street-edge{fill:none;stroke:#dce4df;stroke-width:1.2}.artery{fill:none;stroke:#f1d991;stroke-width:23}.artery-core{fill:none;stroke:#fff2cc;stroke-width:13}.rail{fill:none;stroke:#fff;stroke-width:8}.rail-mark{fill:none;stroke:#bfcfcb;stroke-width:2.5;stroke-dasharray:7 5}.maptext{font-size:12px;fill:#74817a;font-weight:650}.smalltext{font-size:10px;fill:#89958e}
+.address{position:absolute;left:15px;top:15px;width:282px;border:1px solid #dce4df;border-radius:10px;padding:11px 13px;background:#ffffffed;box-shadow:var(--shadow)}.address small{display:block;font-size:10px;color:#849088;margin-bottom:5px}.address b{font-size:12px;color:var(--deep)}.address p{font-size:10px;color:#849088;margin:6px 0 0}
+.maptools{position:absolute;right:14px;top:14px;display:grid;border-radius:9px;overflow:hidden;border:1px solid #d5dfd9;box-shadow:var(--shadow)}.maptools button{background:#fff;border:0;width:36px;height:35px;font-size:18px}.maptools button+button{border-top:1px solid #e5ebe7}
+.pin{position:absolute;width:30px;height:35px;transform:translate(-50%,-100%);filter:drop-shadow(0 2px 2px #173b2b40)}.pin svg{width:100%;height:100%}.pin.house{left:45%;top:62%;width:38px;height:45px}.pin.store{left:31%;top:39%}.pin.park{left:59%;top:34%}.pin.school{left:73%;top:64%}.pin.pharmacy{left:53%;top:54%}.pin.metro{left:82%;top:32%}
+.tag{position:absolute;max-width:220px;padding:6px 8px;border:1px solid #dce4df;border-radius:7px;background:#fff;box-shadow:0 3px 10px #223c2d18;font-size:10px;line-height:1.35;color:#38453e;white-space:nowrap}.tag strong{color:#27362e}.tag.store{left:32%;top:40%}.tag.park{left:60%;top:34%}.tag.school{left:74%;top:64%}.tag.pharmacy{left:54%;top:54%}.tag.metro{left:83%;top:32%}
+.key{position:absolute;left:15px;bottom:14px;display:flex;gap:12px;padding:8px 10px;background:#ffffffed;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 8px #20392c12;font-size:10px;color:#58655d}.key span{white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#e88a2a}.dot.green{background:#69a35d}.dot.blue{background:#598fbe}.dot.red{background:#ca6c68}.dot.purple{background:#8b70a8}.dot.home{background:var(--green)}
+.other{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}.other-head{padding:16px 18px 13px;border-bottom:1px solid #e9eeeb;display:flex;justify-content:space-between;align-items:start;gap:12px}.other-head h2{margin:0}.other-head p{margin:5px 0 0;font-size:11px;color:#748078}.count{color:var(--green);font-size:11px;font-weight:750;white-space:nowrap}
+.filter{display:flex;gap:6px;flex-wrap:wrap;padding:11px 17px;border-bottom:1px solid #edf1ee}.filter button{border:1px solid #dce4df;border-radius:99px;background:white;padding:6px 10px;font-size:10px;color:#637068}.filter button[aria-pressed="true"]{border-color:var(--green);background:var(--pale);color:var(--deep);font-weight:800}
+.list{display:grid;grid-template-columns:1fr;padding:0 18px}.group{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:center;padding:9px 0;border-bottom:1px solid #edf1ee}.type{font-size:10px;color:#64736a;font-weight:750}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}.place{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.distance{font-size:10px;color:#78857d;margin-top:3px}.time{font-size:11px;color:var(--deep);font-weight:800;white-space:nowrap}.placeholder{color:#89948d;font-weight:550;font-style:italic}.pin-badge{display:inline-block;margin-left:5px;padding:3px 6px;border-radius:99px;background:#e8f2eb;color:#236b52;font-size:9px;font-weight:750}.placeholder-row{background:#fafcfb}
+.foot{padding:11px 18px 14px;color:#7d8981;font-size:10px;line-height:1.5}.hidden{display:none!important}
+@media(max-width:850px){.top{padding:0 15px}.nav{gap:11px;font-size:11px}main{padding:20px 14px 30px}.sample-note{display:none}.map{height:430px}}
+@media(max-width:540px){.top{height:58px}.brand{font-size:17px}.nav{gap:8px;font-size:10px}.nav b:after{bottom:-21px}main{padding:18px 10px 25px}h1{font-size:21px}.heading{margin-bottom:13px}.ai{padding:12px}.ai p{font-size:12px}.map-head{align-items:start;flex-direction:column;gap:7px}.map{height:390px}.address{left:9px;top:9px;width:245px;padding:9px}.key{left:8px;bottom:8px;gap:7px;padding:6px 7px;font-size:8px}.tag{font-size:8px;padding:4px 5px;max-width:150px}.maptools{right:8px;top:8px}.other-head{padding:13px}.filter{padding:9px 12px}.filter button{padding:6px 8px;font-size:9px}.list{grid-template-columns:1fr;padding:0 13px}.group{padding:10px 0}.foot{padding:10px 13px}}
+:focus-visible{outline:3px solid #78a98c;outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="house">⌂</span>살펴집</div><nav class="nav"><span>공고 탐색</span><b>입지 분석</b><span>주택 비교</span></nav></header>
+<main>
+  <div class="heading"><div><h1>주택 주변 입지 분석</h1><p class="sub">지도에서 주변 생활시설의 위치와 도보 시간을 살펴보세요.</p></div><span class="sample-note">레이아웃 검토용 HTML 시안</span></div>
+  <section class="ai"><span class="ai-title">AI 입지 분석</span><p>가까운 편의점·공원·학교까지의 접근성을 살펴보고, 주변 시설도 함께 비교해 보세요.</p><div class="chips"><span class="chip">미세먼지 좋음</span><span class="chip amber">초미세먼지 보통</span></div></section>
+  <div class="map-head"><strong>지도에 표시한 가까운 시설</strong><span class="map-rule">시설 유형별 가장 가까운 1곳을 핀으로 표시</span></div>
+  <section class="map" aria-label="유형별 최단 시설을 표시하는 지도 시안">
+    <svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="서울 동대문구 주변 지도 배치 시안">
+      <rect width="1200" height="560" fill="#e9f0eb"/>
+      <path class="river" d="M710 -30C670 95 765 170 714 280S680 465 748 600"/><path class="river-line" d="M710 -30C670 95 765 170 714 280S680 465 748 600"/>
+      <path class="block" d="M20 20h190v95H20zM225 20h155v95H225zM395 20h170v95H395zM40 135h150v95H40zM208 135h190v95H208zM420 135h205v95H420zM810 20h175v92H810zM1000 20h175v92h-175zM820 132h150v93H820zM986 132h190v93H986zM60 360h160v100H60zM240 360h155v100H240zM420 360h190v100H420zM800 360h170v100H800zM985 360h190v100H985zM40 480h190v70H40zM250 480h170v70H250zM435 480h180v70H435zM800 480h165v70H800zM985 480h190v70H985z"/>
+      <path class="block alt" d="M30 250h105v80H30zM430 250h170v80H430zM820 250h110v80H820zM1010 250h160v80h-160z"/>
+      <path class="green" d="M290 258h115v72H290zM936 260h124v70H936zM91 259h116v73H91z"/>
+      <path class="street" d="M0 115H1200M0 238H1200M0 350H1200M0 470H1200M120 0V560M300 0V560M470 0V560M600 0V560M830 0V560M1010 0V560M1145 0V560"/>
+      <path class="street-edge" d="M0 115H1200M0 238H1200M0 350H1200M0 470H1200M120 0V560M300 0V560M470 0V560M600 0V560M830 0V560M1010 0V560M1145 0V560"/>
+      <path class="artery" d="M-30 420C220 380 330 425 515 390S850 330 1230 375"/><path class="artery-core" d="M-30 420C220 380 330 425 515 390S850 330 1230 375"/>
+      <path class="rail" d="M0 305H1200"/><path class="rail-mark" d="M0 305H1200"/>
+      <g class="maptext"><text x="75" y="92">휘경동</text><text x="336" y="92">장안2동</text><text x="454" y="208">휘봉초등학교</text><text x="850" y="94">망우로</text><text x="876" y="337">상봉역</text><text x="464" y="455">휘경2동</text><text x="918" y="455">중랑구</text><text x="755" y="283">중랑천</text></g>
+      <g class="smalltext"><text x="136" y="200">주민센터</text><text x="512" y="130">근린생활시설</text><text x="1004" y="205">상가</text><text x="185" y="535">주택가</text></g>
+    </svg>
+    <div class="address"><small>분석할 주택</small><b>서울휘경행복주택 (시연용)　⌄</b><p>서울특별시 동대문구 장안벚꽃로 317</p></div>
+    <div class="maptools"><button aria-label="확대">＋</button><button aria-label="축소">−</button></div>
+    <div class="pin house"><svg viewBox="0 0 37 45" aria-label="선택 주택"><path d="M18.5 1C8.8 1 1 8.6 1 18c0 12 17.5 26 17.5 26S36 30 36 18C36 8.6 28.2 1 18.5 1Z" fill="#236b52" stroke="white" stroke-width="2"/><path d="m9 19 9.5-8 9.5 8h-2v9h-6v-6h-4v6h-5v-9z" fill="white"/></svg></div>
+    <div class="pin store" title="유형별 가장 가까운 편의점"><svg viewBox="0 0 26 32"><path d="M13 1C6.4 1 1 6.2 1 12.6 1 20.8 13 31 13 31s12-10.2 12-18.4C25 6.2 19.6 1 13 1Z" fill="#e68a2e" stroke="white" stroke-width="2"/><path d="M7 11h12v8H7zm-1-2h14l-1-3H7z" fill="white"/></svg></div>
+    <div class="tag store"><strong>가까운 편의점</strong> · CU 동일스위트점 · 53m</div>
+    <div class="pin park" title="유형별 가장 가까운 공원"><svg viewBox="0 0 28 34"><path d="M14 1C7 1 1 6.4 1 13 1 21.7 14 33 14 33S27 21.7 27 13C27 6.4 21 1 14 1Z" fill="#67a25e" stroke="white" stroke-width="2"/><path d="M14 7c-4 0-6 3-6 6 0 2.3 1.1 3.7 3 4.2V21h6v-3.8c2-.5 3-1.9 3-4.2 0-3-2-6-6-6zm-2 14h4v4h-4z" fill="white"/></svg></div>
+    <div class="tag park"><strong>가까운 공원</strong> · 휘봉어린이공원 · 56m</div>
+    <div class="pin school" title="유형별 가장 가까운 학교"><svg viewBox="0 0 27 33"><path d="M13.5 1C6.5 1 1 6.4 1 12.8 1 21.2 13.5 32 13.5 32S26 21.2 26 12.8C26 6.4 20.5 1 13.5 1Z" fill="#568fbe" stroke="white" stroke-width="2"/><path d="M7 12h13v9H7zm-1-2 7.5-4L21 10v1H6zm5 5h2v3h-2zm4 0h2v3h-2z" fill="white"/></svg></div>
+    <div class="tag school"><strong>가까운 학교</strong> · 서울휘봉초등학교 · 60m</div>
+    <div class="pin pharmacy" title="유형별 가장 가까운 약국"><svg viewBox="0 0 26 32"><path d="M13 1C6.4 1 1 6.2 1 12.6 1 20.8 13 31 13 31s12-10.2 12-18.4C25 6.2 19.6 1 13 1Z" fill="#ca6c68" stroke="white" stroke-width="2"/><path d="M11 6h4v5h5v4h-5v5h-4v-5H6v-4h5z" fill="white"/></svg></div>
+    <div class="tag pharmacy"><strong>가까운 약국</strong> · 감초당온누리약국 · 504m</div>
+    <div class="pin metro" title="유형별 가장 가까운 지하철역"><svg viewBox="0 0 25 32"><path d="M12.5 1C6 1 1 6.1 1 12.5 1 20.7 12.5 31 12.5 31S24 20.7 24 12.5C24 6.1 19 1 12.5 1Z" fill="#8b70a8" stroke="white" stroke-width="2"/><path d="M7 8h11v10H7zM9 20h7l2 3H7zm1-9h2v3h-2zm4 0h2v3h-2z" fill="white"/></svg></div>
+    <div class="tag metro"><strong>가까운 지하철</strong> · 중랑역 · 1,014m</div>
+    <div class="key"><span><i class="dot home"></i>선택 주택</span><span><i class="dot"></i>편의점</span><span><i class="dot green"></i>공원</span><span><i class="dot blue"></i>학교</span><span><i class="dot red"></i>약국</span><span><i class="dot purple"></i>지하철</span></div>
+  </section>
+  <section class="other">
+    <header class="other-head"><div><h2>주변 시설 거리순</h2><p>직선거리 반경 1km 이내 전체 시설 · 지도 핀에 표시된 최단 시설도 포함</p></div><span class="count">가까운 순</span></header>
+    <div class="filter" role="group" aria-label="주변 시설 종류 필터">
+      <button aria-pressed="true" data-filter="all">전체</button><button aria-pressed="false" data-filter="편의점">편의점</button><button aria-pressed="false" data-filter="약국">약국</button><button aria-pressed="false" data-filter="학교">학교</button><button aria-pressed="false" data-filter="공원">공원</button><button aria-pressed="false" data-filter="버스정류장">버스정류장</button>
+    </div>
+    <div class="list" id="facilityList">
+      <article class="group" data-group="편의점" data-distance="53"><span class="type">편의점</span><div class="row"><div><div class="place">CU 동일스위트점 <span class="pin-badge">지도 표시</span></div><div class="distance">직선거리 53m</div></div><span class="time">도보 약 1분</span></div></article>
+      <article class="group" data-group="공원" data-distance="56"><span class="type">공원</span><div class="row"><div><div class="place">휘봉어린이공원 <span class="pin-badge">지도 표시</span></div><div class="distance">직선거리 56m</div></div><span class="time">도보 약 1분</span></div></article>
+      <article class="group" data-group="학교" data-distance="60"><span class="type">학교</span><div class="row"><div><div class="place">서울휘봉초등학교 <span class="pin-badge">지도 표시</span></div><div class="distance">직선거리 60m</div></div><span class="time">도보 약 1분</span></div></article>
+      <article class="group" data-group="약국" data-distance="504"><span class="type">약국</span><div class="row"><div><div class="place">감초당온누리약국 <span class="pin-badge">지도 표시</span></div><div class="distance">직선거리 504m</div></div><span class="time">도보 약 8분</span></div></article>
+      <article class="group placeholder-row" data-group="편의점" data-placeholder><span class="type">편의점</span><div class="row"><div><div class="place placeholder">편의점 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+      <article class="group placeholder-row" data-group="약국" data-placeholder><span class="type">약국</span><div class="row"><div><div class="place placeholder">약국 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+      <article class="group placeholder-row" data-group="학교" data-placeholder><span class="type">학교</span><div class="row"><div><div class="place placeholder">학교 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+      <article class="group placeholder-row" data-group="공원" data-placeholder><span class="type">공원</span><div class="row"><div><div class="place placeholder">공원 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+      <article class="group placeholder-row" data-group="편의점" data-placeholder><span class="type">편의점</span><div class="row"><div><div class="place placeholder">편의점 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+      <article class="group placeholder-row" data-group="약국" data-placeholder><span class="type">약국</span><div class="row"><div><div class="place placeholder">약국 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+      <article class="group placeholder-row" data-group="버스정류장" data-placeholder><span class="type">버스정류장</span><div class="row"><div><div class="place placeholder">버스정류장 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+      <article class="group placeholder-row" data-group="공원" data-placeholder><span class="type">공원</span><div class="row"><div><div class="place placeholder">공원 이름 자리표시자</div><div class="distance">직선거리 표시 위치</div></div><span class="time placeholder">도보 예상</span></div></article>
+    </div>
+    <div class="foot">목록은 반경 1km 안의 시설 전체를 거리순으로 보여줍니다. 지도에 핀으로 표시된 유형별 최단 시설도 거리 범위 안이면 목록에 함께 표시합니다. 시안에 없는 추가 시설명과 거리는 실제 검색 결과를 사용합니다. 도보 시간은 직선거리로 환산한 예상치입니다.</div>
+  </section>
+</main>
+<script>
+const list=document.getElementById('facilityList');
+const rows=[...list.querySelectorAll('[data-distance]')].sort((a,b)=>Number(a.dataset.distance)-Number(b.dataset.distance));
+rows.forEach(row=>list.insertBefore(row,list.querySelector('[data-placeholder]')));
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
+  const group=button.closest('.filter');
+  group.querySelectorAll('[data-filter]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  const value=button.dataset.filter;
+  document.querySelectorAll('[data-group]').forEach(item=>item.classList.toggle('hidden',value!=='all'&&item.dataset.group!==value));
+}));
+</script>
+</body>
+</html>

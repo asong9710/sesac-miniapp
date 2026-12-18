@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1060" viewBox="0 0 1320 1060" role="img" aria-labelledby="title desc">
+  <title id="title">공고 검색 전체 흐름과 LangGraph 적용 구간</title>
+  <desc id="desc">입력, 마이홈 조회, 공고 로딩 뒤 초록색 LangGraph 구간에서 후보 선별, 원문 준비, 공고별 자격 비교, 결과 수집이 진행된다. 이후 앱에서 모집 단위별 보정과 카드 표시를 한다.</desc>
+  <defs>
+    <style>
+      text { font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; fill: #17222c; }
+      .title { font-size: 32px; font-weight: 800; }
+      .subtitle { font-size: 18px; fill: #596a75; }
+      .node-title { font-size: 23px; font-weight: 750; }
+      .node-sub { font-size: 17px; fill: #53646e; }
+      .tag { font-size: 16px; font-weight: 750; }
+      .graph-label { font-size: 18px; font-weight: 750; fill: #fff; }
+      .note-title { font-size: 20px; font-weight: 750; }
+      .note { font-size: 17px; fill: #53646e; }
+      .line { stroke: #80929a; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .green-line { stroke: #08765e; stroke-width: 3; fill: none; marker-end: url(#green-arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L10 5 L0 10 Z" fill="#80929a"/></marker>
+    <marker id="green-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L10 5 L0 10 Z" fill="#08765e"/></marker>
+  </defs>
+
+  <rect width="1320" height="1060" fill="#f4f6f7"/>
+  <text class="title" x="86" y="64">공고 검색 전체 흐름</text>
+  <text class="subtitle" x="86" y="94">초록색 구간이 이번에 app.py와 연결한 LangGraph입니다.</text>
+  <rect x="895" y="52" width="25" height="25" rx="6" fill="#dff3ea" stroke="#08765e" stroke-width="2"/>
+  <text class="tag" x="930" y="71">LangGraph 적용</text>
+  <rect x="1114" y="52" width="25" height="25" rx="6" fill="#ffffff" stroke="#cbd5d9" stroke-width="2"/>
+  <text class="tag" x="1149" y="71">앱 기존 흐름</text>
+
+  <rect x="135" y="125" width="615" height="68" rx="12" fill="#fff" stroke="#cbd5d9" stroke-width="2"/>
+  <text class="node-title" x="164" y="154">1 · 사용자 조건 입력</text>
+  <text class="node-sub" x="164" y="179">지역, 가구, 소득, 자산 등</text>
+
+  <path class="line" d="M443 193 V219"/>
+  <rect x="135" y="219" width="615" height="68" rx="12" fill="#fff" stroke="#cbd5d9" stroke-width="2"/>
+  <text class="node-title" x="164" y="248">2 · 마이홈 공고 조회</text>
+  <text class="node-sub" x="164" y="273">지역별 공고와 조회 오류 수집</text>
+
+  <path class="line" d="M443 287 V313"/>
+  <rect x="135" y="313" width="615" height="68" rx="12" fill="#fff" stroke="#cbd5d9" stroke-width="2"/>
+  <text class="node-title" x="164" y="342">3 · 공고·주택 정보 로딩</text>
+  <text class="node-sub" x="164" y="367">공고별 모집 단위와 임대조건 구성</text>
+
+  <rect x="86" y="407" width="713" height="404" rx="24" fill="#edf8f2" stroke="#08765e" stroke-width="2.5"/>
+  <rect x="110" y="390" width="226" height="37" rx="9" fill="#08765e"/>
+  <text class="graph-label" x="129" y="416">이번 LangGraph 적용 구간</text>
+  <path class="green-line" d="M443 381 V442"/>
+
+  <rect x="135" y="442" width="615" height="68" rx="12" fill="#fff" stroke="#70ad91" stroke-width="2"/>
+  <text class="node-title" x="164" y="471">4 · 검색 후보 선별</text>
+  <text class="node-sub" x="164" y="496">현재 검색 조건과 일치하는 공고만 선택</text>
+
+  <path class="green-line" d="M443 510 V532"/>
+  <rect x="135" y="532" width="615" height="68" rx="12" fill="#fff" stroke="#70ad91" stroke-width="2"/>
+  <text class="node-title" x="164" y="561">5 · 원문과 기준 준비</text>
+  <text class="node-sub" x="164" y="586">PDF 확보 · 청년매입임대 버전 검증</text>
+
+  <path class="green-line" d="M443 600 V622"/>
+  <rect x="135" y="622" width="615" height="68" rx="12" fill="#fff" stroke="#70ad91" stroke-width="2"/>
+  <text class="node-title" x="164" y="651">6 · 공고별 자격 비교</text>
+  <text class="node-sub" x="164" y="676">Send로 공고마다 compare() 실행 · 최대 3건 동시</text>
+
+  <path class="green-line" d="M443 690 V712"/>
+  <rect x="135" y="712" width="615" height="68" rx="12" fill="#fff" stroke="#70ad91" stroke-width="2"/>
+  <text class="node-title" x="164" y="741">7 · 비교 결과 수집</text>
+  <text class="node-sub" x="164" y="766">원래 공고 순서로 정렬해 state.reviews에 저장</text>
+
+  <path class="line" d="M443 811 V840"/>
+  <rect x="135" y="840" width="615" height="68" rx="12" fill="#fff" stroke="#cbd5d9" stroke-width="2"/>
+  <text class="node-title" x="164" y="869">8 · 모집 단위별 결과 보정</text>
+  <text class="node-sub" x="164" y="894">신청 자치구 등 주택 행별 조건 반영</text>
+
+  <path class="line" d="M443 908 V934"/>
+  <rect x="135" y="934" width="615" height="68" rx="12" fill="#fff" stroke="#cbd5d9" stroke-width="2"/>
+  <text class="node-title" x="164" y="963">9 · 검색 결과 카드 표시</text>
+  <text class="node-sub" x="164" y="988">상태, 확인 항목, 근거 링크, 상세 정보</text>
+
+  <rect x="856" y="434" width="375" height="165" rx="16" fill="#fff" stroke="#d5e2db" stroke-width="2"/>
+  <text class="note-title" x="882" y="468">후보가 없으면</text>
+  <text class="note" x="882" y="501">공고별 비교를 건너뛰고</text>
+  <text class="note" x="882" y="529">빈 결과를 수집합니다.</text>
+  <path d="M751 476 H828 V517 H856" fill="none" stroke="#70ad91" stroke-width="2.5" stroke-dasharray="7 6"/>
+
+  <rect x="856" y="628" width="375" height="165" rx="16" fill="#fff" stroke="#d5e2db" stroke-width="2"/>
+  <text class="note-title" x="882" y="662">추가 정보로 다시 비교</text>
+  <text class="note" x="882" y="695">사용자 조건을 보완하면</text>
+  <text class="note" x="882" y="723">같은 그래프를 다시 실행합니다.</text>
+  <text class="note" x="882" y="751">자동 검증 완료 때도 갱신합니다.</text>
+
+  <text x="86" y="1036" font-size="14" fill="#667680">코드 기준 · app.py / notice_search_graph.py · 2026.12.18</text>
+</svg>
