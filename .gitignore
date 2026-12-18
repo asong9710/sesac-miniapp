@@ -26,3 +26,9 @@ __pycache__/
 # 공고 청크 임베딩 저장 파일(다시 만들 수 있음)
 /data/notice_embeddings/
 /data/chroma/
+
+# Claude Code 로컬 설정(앱 실행 설정 등)
+/.claude/
+
+# 평가에 쓰는 LH 공고 PDF 원본(다시 받을 수 있고, 원문에 연락처가 있음)
+/data/notice_sources/
