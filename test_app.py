@@ -15,7 +15,7 @@ from streamlit.testing.v1 import AppTest
 from eligibility import PASS, REVIEW, MANUAL, FAIL, compare, solar_quotes, youth_result, youth_rules
 from housing import _extract_lh_supply_xlsx_rows, fetch_myhome_announcements, group_announcements, load_notice
 from notice_terms import happy_rows, lease_terms, national_rows, national_supply
-from search import age_on, area_label, matches, money, today
+from search import UNKNOWN, age_on, area_label, matches, money, today
 from surroundings import analyze, DEMO, DEMO_ADDRESS
 
 TITLE = "서울 청년 매입임대 예비입주자 모집"
@@ -283,6 +283,14 @@ def search(app, income="소득 없음", birth=date(1997, 3, 15), **choices):
         app.segmented_control(key=key).set_value(value)
     next(b for b in app.button if b.label == "지원 가능한 공고 찾기").click().run()
     return app
+
+
+def pick_amount(app, key, choice):
+    """판단 근거 창의 총자산·차량가액·소득 '기준 이하인지' 칸 하나를 고릅니다."""
+    import re
+    control = next(c for c in app.get("button_group")
+                   if c.key and re.fullmatch(rf"amount_[^_]+_{key}_[\d.]+_[\d.]+", c.key))
+    control.set_value(choice).run()
 
 
 def press(app, label):
@@ -560,6 +568,74 @@ class RecommendationTests(TestCase):
         self.assertEqual(r["targets"]["청년"]["status"], PASS)
         self.assertNotEqual(compare(dict(n, pages=n["pages"][:1]), self.profile)["status"], PASS)
 
+    def test_happy_newlywed_target_says_which_group(self):
+        # 신혼희망타운 행복주택처럼 청년·대학생 계층이 없으면 어떤 계층 공고인지 알려 줍니다.
+        n = dict(title="과천주암 C2블록 신혼희망타운 행복주택 입주자 모집공고", pages=[
+            "65세이상고령자및장애인등정보취약계층에한하여현장접수", "3-1.신혼부부·한부모가족계층■일반공급대상자"])
+        r = compare(n, self.profile)
+        self.assertEqual(r["status"], MANUAL)
+        self.assertIn("신혼부부·한부모가족 계층", r["summary"])
+        self.assertNotIn("고령자", r["summary"])
+
+    # 과천주암 C2블록 신혼희망타운 행복주택(2026.12.16 공고) PDF 5~6쪽 문구를 줄인 것입니다.
+    NEWLYWED_HAPPY = [
+        "공급일정",
+        "3-1. 신혼부부·한부모가족 계층 ■ 일반공급대상자 무주택세대구성원으로서 아래의 요건을 모두 갖춘 자"
+        " ➀-㉮ (신혼부부) 혼인중인 자 ➀-㉯ (예비신혼부부) 혼인을 계획 중이며 입주 전까지 혼인사실을 증명할 수 있을 것"
+        " ➀-㉰ (한부모가족) 6세이하 자녀를 둔 한부모인 자(태아포함) ② 혼인기간이 7년 이내일 것 또는 6세 이하 자녀를 둔 자"
+        " ③ 해당세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의 100퍼센트 이하(맞벌이 부부 120퍼센트 이하)일 것",
+        "④ 해당 세대가 보유하고 있는 총 자산가액 합산기준 34,500만원 이하이고, 총 자산 중 자동차가액이 4,542만원 이하 일 것"
+        " ⑤ 본인 또는 배우자 중 1인이 입주 전까지 주택청약종합저축 가입사실을 증명할 수 있을 것"
+        " 한부모가족 X 2인 0인 110% 345,000,000원 45,420,000원 1인 120% 379,000,000원 49,960,000원"
+        " 3인 이상 0인 100% 345,000,000원 45,420,000원 1인 110% 379,000,000원 49,960,000원 2인 이상 120% 413,000,000원 54,510,000원"
+        " 가구원 수 전년도 도시근로자 가구원수별 가구당 월평균 소득 100% 110% 120% 130% 140%"
+        " 2인 - 6,452,897원 이하 7,039,524원 이하 7,626,151원 이하 8,212,778원 이하"
+        " 3인 8,168,429원 이하 8,985,272원 이하 9,802,115원 이하 10,618,958원 이하 11,435,801원 이하"
+        " 4인 8,802,202원 이하 9,682,422원 이하 10,562,642원 이하 11,442,863원 이하 12,323,083원 이하"
+        " 5인 9,326,985원 이하 10,259,684원 이하 11,192,382원 이하 12,125,081원 이하 13,057,779원 이하"
+        " 6인 9,906,263원 이하 10,896,889원 이하 11,887,516원 이하 12,878,142원 이하 13,868,768원 이하"]
+    NEWLYWED_TITLE = "과천주암 C2블록 신혼희망타운 행복주택 입주자 모집공고"
+
+    def newlywed(self, **values):
+        base = dict(age=31, home="무주택", national="대한민국 국적", household=2, marriage="기혼",
+                    marriage_7years="예", children="없음", both_earn="예", monthly=700, assets=20000, car=1000, savings="예")
+        return compare(dict(title=self.NEWLYWED_TITLE, pages=self.NEWLYWED_HAPPY), dict(base, **values))
+
+    def test_happy_newlywed_couple_passes(self):
+        r = self.newlywed()
+        self.assertEqual((r["status"], r["best_target"]), (PASS, "신혼부부·한부모"))
+        self.assertTrue(r["summary"].startswith("신혼부부 기준 예비 비교 통과"))
+        income = next(c for c in r["checks"] if c["확인 항목"] == "신혼부부 세대 월평균소득")
+        self.assertEqual((income["공고 기준"], income["근거"]), ("762.6151만 원 이하 (2인 가구 130%)", "PDF 3쪽"))
+        # 맞벌이가 아니면 2인 110% 기준(645만 원)을 넘어 미충족입니다.
+        self.assertEqual(self.newlywed(both_earn="아니요")["status"], FAIL)
+
+    def test_happy_newlywed_needs_more_input(self):
+        # 맞벌이를 모르면 645만~763만 원 사이 소득은 확인 필요, 자산·청약저축이 비어도 확인 필요입니다.
+        self.assertEqual(self.newlywed(both_earn=UNKNOWN)["status"], REVIEW)
+        r = self.newlywed(assets=None, savings=UNKNOWN, monthly=(430, 540))
+        self.assertEqual(r["status"], REVIEW)
+        self.assertIn("세대 총자산", r["summary"])
+        # '4인 이상'은 7인 이상 가산까지 열려 있어 소득이 커도 미충족으로 단정하지 않습니다.
+        self.assertEqual(self.newlywed(household=4, monthly=1500)["status"], REVIEW)
+
+    def test_happy_newlywed_birth_bonus_and_failures(self):
+        # 2023.3.28. 이후 출생자녀 1명이면 3인 가구 110%·총자산 37,900만 원 기준을 씁니다.
+        r = self.newlywed(household=3, children="1명", recent_children="1명", both_earn="아니요", monthly=890, assets=36000)
+        self.assertEqual(r["status"], PASS)
+        self.assertEqual(self.newlywed(household=3, children="1명", recent_children="없음", both_earn="아니요",
+                                       monthly=890, assets=36000)["status"], FAIL)
+        # 결혼 계획이 없는 미혼 1인 가구는 세 경로 모두 해당하지 않습니다.
+        r = self.newlywed(household=1, marriage="미혼", marriage_7years=None, wedding="아니요")
+        self.assertEqual(r["status"], FAIL)
+        self.assertEqual(set(r["targets"]), {"신혼부부·한부모"})
+        # 예비신혼부부는 혼인으로 구성될 2인 세대 기준이고, 맞벌이 130%를 넘으면 미충족입니다.
+        self.assertEqual(self.newlywed(household=1, marriage="미혼", marriage_7years=None, wedding="예", monthly=700)["status"], PASS)
+        self.assertEqual(self.newlywed(household=1, marriage="미혼", marriage_7years=None, wedding="예", monthly=900)["status"], FAIL)
+        # 혼인 7년이 넘어도 6세 이하 자녀가 있으면 신청할 수 있어, 자녀가 있으면 확인 필요로 둡니다.
+        self.assertEqual(self.newlywed(marriage_7years="아니요")["status"], FAIL)
+        self.assertEqual(self.newlywed(marriage_7years="아니요", children="1명")["status"], REVIEW)
+
     def test_happy_target_section_continues_on_next_page(self):
         from search import row_review
         # 청년 계층 문단이 다음 쪽으로 이어져도 읽고, 대상 표시가 없는 마이홈 행에는 대표 대상 판정을 잇습니다.
@@ -644,9 +720,9 @@ class RecommendationTests(TestCase):
         self.assertEqual((profile["priority"], profile["children"], profile["newborn"]), ("해당", "1명", "예"))
         press(app, "자세히")
         press(app, "판단 근거")
-        self.assertNotIn("priority", [s.key for s in app.selectbox])
-        self.assertNotIn("national", [s.key for s in app.selectbox])
-        press(app, "추가 정보로 다시 비교")
+        asked = [g.key for g in app.get("button_group")]
+        self.assertNotIn("extra_priority", asked)
+        self.assertNotIn("extra_national", asked)
         self.assertFalse(app.exception)
         self.assertIn("지원 가능 0",app.segmented_control(key="status_filter").options)
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
@@ -669,11 +745,9 @@ class RecommendationTests(TestCase):
         # 추가 자격 정보는 확인 필요 공고의 판단 근거 창에서 받습니다.
         press(app, "자세히")
         press(app, "판단 근거")
-        for field in app.number_input:
-            if field.label in ["총자산 (만 원)", "차량가액 (만 원)"]:
-                field.set_value(0.0)
-        self.assertNotIn("national", [s.key for s in app.selectbox])
-        press(app, "추가 정보로 다시 비교")
+        # 검증 전 청년 매입임대는 판정하지 않으므로 금액 질문 없이 원문 확인으로 남습니다.
+        self.assertFalse([g for g in app.get("button_group") if g.key and g.key.startswith("amount_")])
+        self.assertNotIn("extra_national", [g.key for g in app.get("button_group")])
         self.assertFalse(app.exception)
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
         press(app, "조건 수정")
@@ -685,44 +759,54 @@ class RecommendationTests(TestCase):
 class OtherRentalScreenTests(TestCase):
     """장기전세·장애인 자립특화형 공고는 판단 근거 창에서 필요한 정보를 더 받아 다시 비교합니다."""
 
-    def test_independent_living_asks_disability_assets_and_car(self):
-        with mock.patch("housing.fetch_records", return_value=([dict(ROW, pblancNm=INDEPENDENT_TITLE)], None)), \
-                mock.patch("housing.fetch_notice_document", return_value=(INDEPENDENT, "")), \
+    def open_dialog(self, title, pages):
+        with mock.patch("housing.fetch_records", return_value=([dict(ROW, pblancNm=title)], None)), \
+                mock.patch("housing.fetch_notice_document", return_value=(pages, "")), \
                 mock.patch("dotenv.load_dotenv"):
             app = AppTest.from_file("app.py", default_timeout=15).run()
             search(app, home_choice="무주택", marriage_choice="미혼")
-            self.assertEqual(app.session_state.reviews["LH:1"]["status"], REVIEW)
             press(app, "자세히")
             press(app, "판단 근거")
-            self.assertIn("general_disability", [s.key for s in app.selectbox])
-            labels = [f.label for f in app.number_input]
-            self.assertIn("총자산 (만 원)", labels)
-            self.assertIn("차량가액 (만 원)", labels)
-            app.selectbox(key="general_disability").set_value("예")
-            if "national" in [s.key for s in app.selectbox]:  # 첫 화면에서 이미 고른 경우는 다시 묻지 않음
-                app.selectbox(key="national").set_value("대한민국 국적")
-            for field in app.number_input:
-                if field.label in ["총자산 (만 원)", "차량가액 (만 원)"]:
-                    field.set_value(0.0)
-            press(app, "추가 정보로 다시 비교")
-            self.assertFalse(app.exception)
-            self.assertEqual(app.session_state.reviews["LH:1"]["status"], PASS)
+        return app
 
-    def test_longterm_jeonse_asks_assets_and_car_only(self):
-        with mock.patch("housing.fetch_records", return_value=([dict(ROW, pblancNm=JEONSE_TITLE)], None)), \
-                mock.patch("housing.fetch_notice_document", return_value=(JEONSE, "")), \
-                mock.patch("dotenv.load_dotenv"):
+    def test_independent_living_asks_disability_and_amount_thresholds(self):
+        app = self.open_dialog(INDEPENDENT_TITLE, INDEPENDENT)
+        self.assertEqual(app.session_state.reviews["LH:1"]["status"], REVIEW)
+        # 추가 정보는 드롭다운 대신 버튼으로 고르고, 고르면 바로 다시 비교합니다.
+        self.assertNotIn("총자산 (만 원)", [f.label for f in app.number_input])
+        app.button_group(key="extra_general_disability").set_value("예").run()
+        if "extra_national" in [g.key for g in app.get("button_group")]:
+            app.button_group(key="extra_national").set_value("대한민국 국적").run()
+        pick_amount(app, "assets", "ok")
+        pick_amount(app, "car", "none")
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state.reviews["LH:1"]["status"], PASS)
+        self.assertEqual(app.session_state.extras["car"], 0)
+
+    def test_longterm_jeonse_amount_over_limit_fails(self):
+        app = self.open_dialog(JEONSE_TITLE, JEONSE)
+        self.assertNotIn("extra_general_disability", [g.key for g in app.get("button_group")])
+        pick_amount(app, "car", "over")
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state.reviews["LH:1"]["status"], FAIL)
+
+
+class MatchSortTests(TestCase):
+    """자격 우선 정렬은 같은 판정 안에서 조건 일치 비율이 높은 공고를 먼저 보여 주고, 카드에 그 개수를 보여 줍니다."""
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
+    def test_card_shows_match_count_and_sorts_by_it(self, pdf, env):
+        rows = [dict(ROW, pblancId="2", pblancNm=TITLE + " 나", mtRntchrg=""), dict(ROW, pblancId="1", pblancNm=TITLE + " 가")]
+        with mock.patch("housing.fetch_records", return_value=(rows, None)):
             app = AppTest.from_file("app.py", default_timeout=15).run()
+            app.number_input(key="rent").set_value(60.0)
             search(app, home_choice="무주택", marriage_choice="미혼")
-            press(app, "자세히")
-            press(app, "판단 근거")
-            self.assertNotIn("general_disability", [s.key for s in app.selectbox])
-            for field in app.number_input:
-                if field.label in ["총자산 (만 원)", "차량가액 (만 원)"]:
-                    field.set_value(0.0)
-            press(app, "추가 정보로 다시 비교")
-            self.assertFalse(app.exception)
-            self.assertNotEqual(app.session_state.reviews["LH:1"]["status"], REVIEW)
+        self.assertIn("조건 일치", "".join(h.proto.body for h in app.get("html")))
+        # 같은 판정이면 일치 개수가 많은 공고(월세가 확인된 '가')가 먼저 나옵니다.
+        titles = [h.proto.body for h in app.get("html") if "notice-title" in h.proto.body]
+        self.assertLess(titles.index(next(t for t in titles if TITLE + " 가" in t)),
+                        titles.index(next(t for t in titles if TITLE + " 나" in t)))
 
 
 class ProfileChoiceTests(TestCase):
