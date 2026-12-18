@@ -757,6 +757,43 @@ class RecommendationTests(TestCase):
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
 
 
+class FormChangeTests(TestCase):
+    """조건 수정에서 첫 화면 항목을 바꾸면, 판단 근거 창에서 같은 내용으로 받은 예전 답이 새 값을 덮지 않아야 합니다."""
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("housing.fetch_records", return_value=([ROW], None))
+    @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
+    def test_changed_household_drops_linked_dialog_answers(self, pdf, fetch, env):
+        app = AppTest.from_file("app.py", default_timeout=10).run()
+        search(app, household_choice="3인", home_choice="무주택")
+        # 판단 근거 창에서 인원 3인·무주택·자치구·총자산을 답해 둔 상태입니다.
+        app.session_state.extras = dict(family_members=3, general_members=3, family_home="모두 무주택",
+                                        registered_district="강동구", household_assets=(0, 30000))
+        app.session_state.amount_answers = dict(household_assets={(1, 2, 2): ("ok", (0, 30000))})
+        press(app, "조건 수정")
+        search(app, household_choice="4인 이상")
+        self.assertFalse(app.exception)
+        extras = app.session_state.extras
+        # 가구원 수와 짝인 인원 답만 지우고, 관계없는 답은 그대로 둡니다.
+        self.assertNotIn("family_members", extras)
+        self.assertNotIn("general_members", extras)
+        self.assertEqual(extras["family_home"], "모두 무주택")
+        self.assertEqual(extras["registered_district"], "강동구")
+        self.assertIn("household_assets", app.session_state.amount_answers)
+        self.assertEqual(app.session_state.base_profile["household"], 4)
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("housing.fetch_records", return_value=([ROW], None))
+    @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
+    def test_same_form_keeps_dialog_answers(self, pdf, fetch, env):
+        app = AppTest.from_file("app.py", default_timeout=10).run()
+        search(app, household_choice="3인", car_choice="있음")
+        app.session_state.extras = dict(family_members=3, car=(0, 2000))
+        press(app, "조건 수정")
+        search(app)
+        self.assertEqual(app.session_state.extras, dict(family_members=3, car=(0, 2000)))
+
+
 class OtherRentalScreenTests(TestCase):
     """장기전세·장애인 자립특화형 공고는 판단 근거 창에서 필요한 정보를 더 받아 다시 비교합니다."""
 

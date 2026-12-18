@@ -212,6 +212,8 @@ def search_form():
         newborn="예" if newborn and children != "없음" else "아니요" if children else UNKNOWN, children=children or UNKNOWN,
         marriage_label={"7년 이내": "혼인 7년 이내", "7년 넘음": "혼인 7년 넘음"}.get(marriage, marriage or UNKNOWN), priority_label=priority or "해당 없음",
         **(marriage_profile(marriage) or dict(marriage=UNKNOWN)), **priority_profile(priority))
+    forget_answers(dict(household=household, home=home, children=children, newborn=newborn, marriage=marriage,
+                        priority=priority, car=car, income=income, region=region))
     state.profile_note = " · ".join([f"만 {age}세", range_label(*INCOME_BRACKETS[income]),
                                      household + " 가구" if household else "가구원 수 미입력",
                                      f"주민등록 {region}" if region else "주민등록 지역 미입력"])
@@ -273,6 +275,37 @@ def ensure_docs(notices):
         verified = {id(notice): result for notice, result in zip(pending_youth, checked)}
         for notice, result in zip(youth, observed):
             notice["verification"] = verified.get(id(notice), result)
+
+
+# 첫 화면 항목과, 판단 근거 창에서 같은 내용을 더 자세히 받은 답의 짝입니다.
+# 첫 화면에서 항목을 바꾸면 짝이 되는 창 답을 지워 새 값이 비교에 쓰이게 합니다.
+FORM_LINKS = {
+    "household": ("general_members", "family_members", "household_monthly"),
+    "home": ("family_home",),
+    "children": ("children", "recent_children", "general_members", "family_members"),
+    "newborn": ("recent_children",),
+    "marriage": ("wedding", "marriage_7years", "both_earn"),
+    "priority": ("priority", "general_priority", "family_benefit"),
+    "car": ("car", "household_car", "family_car"),
+    "income": ("household_monthly", "family_monthly"),
+    "region": ("registered_district",),
+}
+
+
+def forget_answers(form):
+    """조건 수정으로 바뀐 첫 화면 항목과 짝인 판단 근거 창 답을 지웁니다. 지운 키를 돌려줍니다."""
+    previous, state.form_answers = state.get("form_answers"), form
+    if not previous:
+        return set()
+    keys = {key for name, value in form.items() if previous.get(name) != value for key in FORM_LINKS.get(name, ())}
+    if not keys:
+        return keys
+    state.extras = {k: v for k, v in state.get("extras", {}).items() if k not in keys}
+    state.amount_answers = {k: v for k, v in state.get("amount_answers", {}).items() if k not in keys}
+    # 버튼에 남은 예전 선택도 비워 다음에 창을 열면 새 값 기준으로 다시 보이게 합니다.
+    for name in [n for n in state if str(n).startswith(("amount_", "extra_")) and n != "amount_answers"]:
+        del state[name]
+    return keys
 
 
 def current_profile():
