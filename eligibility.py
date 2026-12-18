@@ -131,9 +131,26 @@ def range_label(low, high):
     return f"월 {low:g}만 원 초과" if high is None else f"월 {low:g}만~{high:g}만 원"
 
 
+def amount_label(value):
+    """총자산·차량가액 입력을 보여 줍니다. 구간 답 (하한, 상한)은 만 원 단위이고 하한 0은 '이하'입니다."""
+    if not isinstance(value, tuple):
+        return money(round(value * 10000, 4) if value is not None else None)
+    low, high = value
+    if high is None:
+        return money(low * 10000) + " 초과"
+    if not low:
+        return money(high * 10000) + " 이하"
+    return f"{money(low * 10000)} 초과 {money(high * 10000)} 이하"
+
+
+def tag(item, key, low, high):
+    """판단 근거 창이 '기준 이하인지' 묻는 질문을 만들 수 있도록 입력 키와 기준 금액(원)을 붙여 둡니다."""
+    return dict(item, _key=key, _limit=(low, high))
+
+
 def ceiling(page, profile, key, label, limit, source=None):
     value = profile.get(key)
-    # 소득을 구간으로 받으면 구간 전체가 기준 이하일 때만 충족, 구간 전체가 넘을 때만 미충족입니다.
+    # 소득·자산을 구간으로 받으면 구간 전체가 기준 이하일 때만 충족, 구간 전체가 넘을 때만 미충족입니다.
     if isinstance(value, tuple):
         low, high = value
         expected = money(limit) + " 이하" if limit else "검증 인원별 기준 확인"
@@ -141,14 +158,15 @@ def ceiling(page, profile, key, label, limit, source=None):
             result = None
         elif high is not None and high * 10000 <= limit:
             result = True
-        elif low * 10000 >= limit:
+        elif (low or 0) * 10000 >= limit:
             result = False
         else:
             result = None
-        return check(page, label, range_label(low, high), expected, result, source)
+        shown = range_label(low, high) if key.endswith("monthly") else amount_label(value)
+        return tag(check(page, label, shown, expected, result, source), key, limit, limit)
     amount = round(value * 10000, 4) if value is not None else None
-    return check(page, label, money(amount), money(limit) + " 이하" if limit else "검증 인원별 기준 확인",
-                 amount <= limit if limit and amount is not None else None, source)
+    return tag(check(page, label, money(amount), money(limit) + " 이하" if limit else "검증 인원별 기준 확인",
+                     amount <= limit if limit and amount is not None else None, source), key, limit, limit)
 
 
 def verified_notice_source(notice):
@@ -618,6 +636,120 @@ def won(value):
     return int(value.replace(",", ""))
 
 
+NEWLYWED = "신혼부부·한부모"
+NEWLYWED_MARKER = "신혼부부·한부모가족계층■일반공급대상자"
+COUNTS = {"없음": 0, "1명": 1, "2명 이상": 2}
+
+
+def span(page, profile, key, label, low, high, expected):
+    """기준 금액이 입력 안 한 조건(맞벌이·출생자녀·가구원 수)에 따라 low~high 로 갈릴 때 비교합니다.
+
+    low 이하면 충족, high 초과면 미충족, 그 사이거나 high 가 정해지지 않으면 확인 필요입니다.
+    """
+    first = ceiling(page, profile, key, label, low)
+    result = first["결과"]
+    if low != high and result == NO:
+        result = NO if high is not None and ceiling(page, profile, key, label, high)["결과"] == NO else CHECK
+    # 판단 근거 창의 '기준 이하인지' 질문이 이하·사이·초과 구간을 만들 수 있도록 두 기준을 함께 붙입니다.
+    return tag(dict(first, **{"공고 기준": expected, "결과": result}), key, low, low if high is None else high)
+
+
+def newlywed_type(page, p, route):
+    """신혼부부·예비신혼부부·한부모가족 중 어느 경로에 해당하는지 기존 혼인·자녀 입력으로 비교합니다."""
+    marriage, wedding = p.get("marriage"), p.get("wedding")
+    recent, children = p.get("marriage_7years"), p.get("children")
+    known = lambda v: v not in (None, UNKNOWN)
+    if route == "신혼부부":
+        # ② 혼인 7년 이내 또는 6세 이하 자녀(태아 포함)를 둔 자. 6세 이하 여부는 입력이 없어 확인 필요로 둡니다.
+        ok = (None if not known(marriage) else False if marriage != "기혼" else True if recent == "예"
+              else False if children == "없음" else None)
+        value = "기혼 " + {"예": "7년 이내", "아니요": "7년 넘음"}.get(recent, "기간 모름") if marriage == "기혼" else marriage
+        return check(page, "신혼부부 (혼인 중·7년 이내 또는 6세 이하 자녀)", value,
+                     "혼인 중이고 혼인 7년 이내 또는 6세 이하 자녀(태아 포함)", ok)
+    if route == "예비신혼부부":
+        ok = (False if marriage == "기혼" else None if not known(marriage) or not known(wedding)
+              else wedding == "예")
+        value = "결혼 예정" if marriage == "미혼" and wedding == "예" else marriage
+        return check(page, "예비신혼부부 (입주 전 혼인)", value, "입주 전까지 혼인사실 증명", ok)
+    # 한부모가족: 6세 이하 자녀(태아 포함)를 둔 한부모. 한부모 여부·자녀 나이는 입력이 없어 충족으로 보지 않습니다.
+    ok = False if marriage == "기혼" or wedding == "예" or children == "없음" else None
+    return check(page, "한부모가족 (6세 이하 자녀)", f"혼인 {marriage or UNKNOWN} · 미성년 자녀 {children or UNKNOWN}",
+                 "6세 이하 자녀(태아 포함)를 둔 한부모", ok)
+
+
+def happy_newlywed_result(pages, p):
+    """행복주택 신혼부부·한부모가족 계층: 경로별 유형, 가구원 수·맞벌이·출생자녀 가산 소득, 총자산·자동차를 비교합니다."""
+    rule_page, body = page_of(pages, NEWLYWED_MARKER)
+    if not body:
+        return None
+    section = (body + "".join(pages[rule_page:rule_page + 1])).split(NEWLYWED_MARKER, 1)[1]
+    assets = re.search(r"총자산가액합산기준([\d,]+)만원이하이고,총자산중자동차가액이([\d,]+)만원이하", section)
+    if not assets or not all(x in section for x in (
+            "혼인중인자", "혼인기간이7년이내", "6세이하자녀를둔한부모", "100퍼센트이하(맞벌이부부120퍼센트이하)",
+            "주택청약종합저축")):
+        return None
+    income, limits, table_page = {}, {}, None
+    for page, text in enumerate(pages, 1):
+        head = "가구당월평균소득100%110%120%130%140%"
+        if head not in text:
+            continue
+        for n, *cells in re.findall(r"(\d)인(-|[\d,]+원이하)([\d,]+)원이하([\d,]+)원이하([\d,]+)원이하([\d,]+)원이하",
+                                    text.split(head, 1)[1]):
+            income[int(n)] = {pct: won(v.removesuffix("원이하")) for pct, v in zip(range(100, 150, 10), cells) if v != "-"}
+        for kids, _, asset, car in re.findall(r"(\d)인(?:이상)?(\d{3})%(\d{3},\d{3},\d{3})원(\d{2},\d{3},\d{3})원", text):
+            limits.setdefault(int(kids), (won(asset), won(car)))
+        table_page = page
+        break
+    base = (won(assets[1]) * 10000, won(assets[2]) * 10000)
+    if not table_page or sorted(income) != [2, 3, 4, 5, 6] or sorted(limits) != [0, 1, 2] or limits[0] != base:
+        return None
+
+    # 입력하지 않은 조건은 가능한 값을 모두 놓고 가장 낮은·높은 기준을 구합니다.
+    n = p.get("household") if p.get("household_known", True) else None
+    sizes = [max(n, 2)] if n in (1, 2, 3) else [4, 5, 6] if n == 4 else [2, 3, 4, 5, 6]
+    open_ended = n not in (1, 2, 3)  # '4인 이상' 또는 미입력은 7인 이상 가산까지 열려 있어 미충족으로 단정하지 않습니다.
+    kids = ([0] if p.get("children") == "없음" else [COUNTS[p["recent_children"]]]
+            if p.get("recent_children") in COUNTS else [0, 1, 2])
+    earn = {"예": [True], "아니요": [False]}.get(p.get("both_earn"), [False, True])
+    monthly_key = "household_monthly" if p.get("household_monthly") is not None else "monthly"
+    # 총자산·차량가액은 이 공고 추가 입력(assets·car)을 먼저 쓰고, 없으면 다른 공고에서 받은 세대 합산 값을 씁니다.
+    asset_key = "assets" if p.get("assets") is not None or p.get("household_assets") is None else "household_assets"
+    car_key = "car" if p.get("car") is not None or p.get("household_car") is None else "household_car"
+
+    def money_checks(route):
+        # 자녀 가산은 가구원 수 안에서만 셉니다(예: 부부 2인 가구는 자녀 0명). 원문 가산표도 그렇게 나뉩니다.
+        adults = 1 if route == "한부모가족" else 2
+        pairs = [(size, (110 if size == 2 else 100) + 20 * (both and adults == 2) + 10 * min(k, size - adults))
+                 for size in sizes for both in earn for k in kids]
+        amounts = [income[size][pct] for size, pct in pairs]
+        low, high = min(amounts), None if open_ended else max(amounts)
+        if low == high:
+            labels = sorted({f"{size}인 가구 {pct}%" for size, pct in pairs if income[size][pct] == low})
+            expected = f"{money(low)} 이하 ({', '.join(labels)})"
+        else:
+            expected = (f"{money(low)} 이하 (맞벌이·출생자녀·가구원 수에 따라 최대 "
+                        f"{money(high) if high else '가구원 수별 기준'})")
+        return [span(table_page, p, monthly_key, f"{route} 세대 월평균소득", low, high, expected)]
+
+    # 총자산·자동차 기준은 출생자녀 수로만 달라져 세 경로가 같습니다.
+    asset_low, asset_high = limits[min(kids)], limits[max(kids)]
+    note = lambda lo, hi: f"{money(lo)} 이하" + ("" if lo == hi else f" (출생자녀 수에 따라 최대 {money(hi)})")
+
+    savings_page = rule_page if "주택청약종합저축" in body else rule_page + 1
+    common = [choice(rule_page, p, "home", "세대 무주택 (무주택세대구성원)", "무주택"),
+              choice(savings_page, p, "savings", "입주 전 청약저축 가입 가능", "예"),
+              span(table_page, p, asset_key, "세대 총자산", asset_low[0], asset_high[0], note(asset_low[0], asset_high[0])),
+              span(table_page, p, car_key, "자동차가액", asset_low[1], asset_high[1], note(asset_low[1], asset_high[1]))]
+    routes = {route: [newlywed_type(rule_page, p, route), *money_checks(route)]
+              for route in ("신혼부부", "예비신혼부부", "한부모가족")}
+    result = decide(common, routes)
+    best = result["rank"]
+    result.update(rank=None, excluded=[])
+    if best:
+        result["summary"] = f"{best} 기준 " + result["summary"].removeprefix(f"{best}순위 ")
+    return result
+
+
 def happy_result(pages, p):
     targets = {}
     for page, body in enumerate(pages, 1):
@@ -655,12 +787,23 @@ def happy_result(pages, p):
                            ceiling(page,p,"assets","본인 총자산",won(limit[1])*10000),
                            choice(page,p,"owns_car","산정 대상 자동차 보유","아니요")]
             targets[target] = decide(common)
+    newlywed = happy_newlywed_result(pages, p)
+    if newlywed:
+        targets[NEWLYWED] = newlywed
     if targets:
         # 판정이 같으면 확인할 항목이 적은 대상을, 그래도 같으면 청년 계층을 대표로 씁니다.
         name = min(targets, key=lambda t: (STATUSES.index(targets[t]["status"]),
                                            sum(c.get("결과") != "충족" for c in targets[t].get("checks", [])),
-                                           ("청년", "대학생").index(t)))
+                                           ("청년", "대학생", NEWLYWED).index(t)))
         return dict(targets[name], targets=targets, best_target=name)
+    # 청년·대학생 계층 문단이 없으면 신혼부부·한부모·고령자 등 다른 계층 공고입니다. 어떤 계층인지 알려 줍니다.
+    # '65세이상고령자' 같은 안내 문구는 빼고, '신혼부부·한부모가족계층'처럼 '계층' 바로 앞에 나온 이름만 셉니다.
+    names = "신혼부부|한부모가족|고령자|주거급여수급자|산업단지근로자"
+    heads = "·".join(m[1] for b in pages for m in re.finditer(rf"((?:{names})(?:[·․ㆍ](?:{names}))*)계층", b))
+    groups = [g for g in names.split("|") if g in heads]
+    if groups and not any(t + "계층" in b for b in pages for t in ("청년", "대학생")):
+        return manual(f"행복주택은 청년·대학생, 신혼부부·한부모가족 계층 기준표를 자동으로 비교해요. 이 공고는 "
+                      f"{'·'.join(groups)} 계층 대상인데 기준을 읽지 못했어요. 공식 공고의 신청 자격을 확인하세요.")
 
 
 def national_result(pages, p):
@@ -698,9 +841,16 @@ def bounded(page, profile, key, label, low, high):
     if low == high:
         return ceiling(page, profile, key, label, low)
     value = profile.get(key)
-    amount = value * 10000 if isinstance(value, (int, float)) else None
-    ok = None if amount is None else True if amount <= low else False if amount > high else None
-    return check(page, label, money(amount), f"{money(low)} 이하 (원문 본문·표 금액이 달라 최대 {money(high)})", ok)
+    if isinstance(value, tuple):
+        # '기준 이하인지'로 받은 답: 구간 전체가 낮은 값 이하면 충족, 구간 전체가 높은 값을 넘으면 미충족입니다.
+        floor, top = value
+        ok = (True if top is not None and top * 10000 <= low else
+              False if (floor or 0) * 10000 >= high else None)
+    else:
+        amount = value * 10000 if isinstance(value, (int, float)) else None
+        ok = None if amount is None else True if amount <= low else False if amount > high else None
+    return tag(check(page, label, amount_label(value) if value is not None else UNKNOWN,
+                     f"{money(low)} 이하 (원문 본문·표 금액이 달라 최대 {money(high)})", ok), key, low, high)
 
 
 def single_only(p):
@@ -849,7 +999,7 @@ def compare(notice, profile):
     else:
         result = family_result(title,pages,profile)
     if not result:
-        result = manual("이 유형 또는 자격 기준표 형식을 읽지 못했습니다. 공식 공고를 확인하세요.")
+        result = manual("아직 자동 비교 규칙이 없는 공고 유형이거나, 기준표 형식을 읽지 못했어요. 공식 공고의 신청 자격을 확인하세요.")
     if "청년매입임대" in title and profile.get("priority") == "해당 없음" and not rules:
         result["excluded"] = [1]
     return dict(result, gender=profile.get("gender"), priority=profile.get("priority"), earned=profile.get("earned"),

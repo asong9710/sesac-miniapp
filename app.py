@@ -17,7 +17,8 @@ from dotenv import load_dotenv
 import streamlit as st
 
 from eligibility import (FAIL, PASS, REVIEW, STATUSES, MANUAL, CHECK, NO, OK, MARRIAGES, PRIORITIES, result_for_row,
-                         application_notes, compare, marriage_profile, priority_profile, range_label, solar_quotes)
+                         application_notes, compare, marriage_profile, priority_profile, range_label,
+                         solar_quotes)
 from general_purchase import extract_general_purchase
 from housing import fetch_myhome_announcements, fetch_notice_document, load_notice
 from notice_terms import lease_example
@@ -120,20 +121,20 @@ def search_form():
         left, right = st.columns(2, gap="medium")
         with left.container(border=True, key="card_profile"):
             st.markdown("#### :material/person: 나의 신청 조건")
-            # 1순위 조건이 공급 순위를 가장 크게 가르므로 맨 앞(생년월일 왼쪽)에 둡니다.
+            # 꼭 넣어야 하는 생년월일과 월평균 소득을 맨 앞 줄에 둡니다.
             a, b = st.columns(2)
-            priority = a.selectbox("1순위 조건", PRIORITIES, key="priority_choice", persist_state="session",
-                                   help="해당하는 것 하나를 고르세요. 수급자는 생계·의료·주거급여를 받는 가구예요(교육급여만 받으면 제외). "
-                                        "최종 확인은 증명서로 해요.")
-            birth = b.date_input("생년월일", value=None, min_value=date(1930, 1, 1), max_value=today(),
+            birth = a.date_input("생년월일", value=None, min_value=date(1930, 1, 1), max_value=today(),
                                   key="birth", persist_state="session", format="YYYY.MM.DD",
                                   help="오늘 기준 만 나이로 계산해 비교해요. 공고마다 기준일이 다를 수 있어요.")
-            household = st.segmented_control("가구원 수", HOUSEHOLDS, key="household_choice", persist_state="session", width="stretch")
-            a, b = st.columns(2, vertical_alignment="bottom")
-            home = a.segmented_control("주택 소유", ["무주택", "보유"], key="home_choice", persist_state="session", width="stretch")
             income = b.selectbox("월평균 소득 (세전)", list(INCOME_BRACKETS), index=None, placeholder="구간 선택",
                                  key="income_range", persist_state="session",
                                  help="공고 기준 금액이 고른 구간 안에 있으면 '확인 필요'로 알려드려요.")
+            household = st.segmented_control("가구원 수", HOUSEHOLDS, key="household_choice", persist_state="session", width="stretch")
+            a, b = st.columns(2, vertical_alignment="bottom")
+            home = a.segmented_control("주택 소유", ["무주택", "보유"], key="home_choice", persist_state="session", width="stretch")
+            priority = b.selectbox("1순위 조건", PRIORITIES, key="priority_choice", persist_state="session",
+                                   help="해당하는 것 하나를 고르세요. 수급자는 생계·의료·주거급여를 받는 가구예요(교육급여만 받으면 제외). "
+                                        "최종 확인은 증명서로 해요.")
             # 혼인·자녀·신생아는 신혼·다자녀 공고를 함께 가르므로 붙여 둡니다.
             marriage = st.segmented_control("혼인 여부 · 혼인 기간", MARRIAGES, key="marriage_choice", persist_state="session", width="stretch",
                                             help="7년 이내·넘음은 혼인신고일부터 센 기간이에요.")
@@ -323,11 +324,17 @@ def answered(*keys):
     return any(profile.get(k) not in (None, UNKNOWN) for k in keys)
 
 
-def extras_form(notice):
-    """확인 필요 공고의 판단 근거 창에서, 공고 유형에 따라 더 필요한 자격 정보를 받아 다시 비교합니다."""
+def extras_form(notice, skip=()):
+    """확인 필요 공고의 판단 근거 창에서, 공고 유형에 따라 더 필요한 자격 정보를 받아 다시 비교합니다.
+
+    skip 의 총자산·차량가액은 위쪽 '내 상황 고르기'에서 기준 이하인지로 묻기 때문에 금액 칸을 빼 둡니다.
+    """
     notices = [notice]
     titles = notice["title"].replace(" ", "")
     happy = "행복주택" in titles
+    # 신혼희망타운 행복주택은 신혼부부·한부모가족 계층만 모집해 청년·대학생 항목 대신 세대 기준 항목을 묻습니다.
+    happy_family = happy and "신혼" in titles
+    happy_youth = happy and not happy_family
     youth = "청년매입임대" in titles
     dorm = "기숙사형" in titles
     family_types = "신혼" in titles or "다자녀" in titles
@@ -338,10 +345,16 @@ def extras_form(notice):
     if not (family_types or happy or youth or dorm or general_purchase or jeonse or independent
             or "국민임대" in titles or "청년전세임대" in titles):
         return
-    st.markdown("**추가 정보로 더 정확하게 확인하기**")
-    st.caption("이 공고 유형에 필요한 항목이에요. 입력한 값은 다른 공고 비교에도 함께 쓰여요. 모르는 항목은 비워도 됩니다.")
-    with st.form("eligibility", border=True):
+    holder = st.empty()
+    box = holder.container()
+    box.markdown("**추가 정보로 더 정확하게 확인하기**")
+    box.caption("이 공고 유형에 필요한 항목이에요. 입력한 값은 다른 공고 비교에도 함께 쓰여요. 모르는 항목은 비워도 됩니다.")
+    with box, st.form("eligibility", border=True):
         extra = {}
+
+        def amount(column, key, label):
+            if key not in skip:
+                extra[key] = info_num(column, label)
         if family_types or "국민임대" in titles:
             a, b = st.columns(2)
             if not answered("children"):
@@ -361,13 +374,13 @@ def extras_form(notice):
                 key="family_members", persist_state="session")
             a, b = st.columns(2)
             extra["household_monthly"] = info_num(a, "세대구성원 합산 월평균소득 (만 원)")
-            extra["household_assets"] = info_num(b, "세대구성원 합산 총자산 (만 원)")
+            amount(b, "household_assets", "세대구성원 합산 총자산 (만 원)")
             a, b = st.columns(2)
             extra["recent_children"] = a.selectbox("자산 기준에 적용할 출생자녀 수",
                 [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session",
                 help="2023.3.28. 이후 출생·입양 자녀(태아 포함)가 있어야 완화됩니다. 그 경우 이전 출생한 기존 미성년 자녀도 최대 2명까지 포함할 수 있습니다. 세대별 주민등록표 요건을 원문에서 확인하세요.")
             if "다자녀" in titles or "Ⅱ" not in titles and "II" not in titles:
-                extra["household_car"] = info_num(b, "세대구성원 자동차가액 (만 원)")
+                amount(b, "household_car", "세대구성원 자동차가액 (만 원)")
             if "신혼" in titles:
                 a, b = st.columns(2)
                 if not answered("marriage_7years", "wedding"):
@@ -398,12 +411,12 @@ def extras_form(notice):
                     key="general_members", persist_state="session")
                 extra["household_monthly"] = info_num(b, "세대구성원 합산 월평균소득 (만 원)")
                 a, b = st.columns(2)
-                extra["household_assets"] = info_num(a, "세대구성원 합산 총자산 (만 원)")
-                extra["household_car"] = info_num(b, "세대구성원 최고 자동차가액 (만 원)")
+                amount(a, "household_assets", "세대구성원 합산 총자산 (만 원)")
+                amount(b, "household_car", "세대구성원 최고 자동차가액 (만 원)")
                 extra["recent_children"] = st.selectbox("자산 기준에 적용할 출생자녀 수",
                     [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session",
                     help="2023.3.28. 이후 출생·입양 자녀(태아 포함)가 있어야 완화됩니다. 해당하면 이전 출생 기존 미성년 자녀도 최대 2명까지 인정될 수 있습니다.")
-        if youth or dorm or happy or "청년전세임대" in titles:
+        if youth or dorm or happy_youth or "청년전세임대" in titles:
             a, b, c = st.columns(3)
             extra["alternative"] = a.selectbox("학업·졸업 상태", [UNKNOWN, "대학생", "대학원생", "취업준비생", "졸업 2년 이내", "해당 없음"],
                 help="입학·복학 예정 포함. 취업준비생은 고교·대학 졸업 또는 중퇴 후 2년 이내 미취업자입니다. 인정 학교는 공고를 확인하세요.",
@@ -416,10 +429,25 @@ def extras_form(notice):
             extra["priority"] = st.selectbox("생계·의료·주거급여 수급 가구, 차상위계층 또는 지원대상 한부모가족인가요?",
                 [UNKNOWN, "해당", "해당 없음"], key="priority", persist_state="session",
                 help="교육급여만 받는 경우는 제외합니다. 부모님 자격을 적용하는 경우 등본 및 연령 요건을 확인하세요.")
-        if happy:
+        if happy_youth:
             a, b = st.columns(2)
             for column, key, label in [(a, "savings", "입주 전 청약저축 가입 가능"), (b, "earned", "현재 근로·사업소득이 있나요?")]:
                 extra[key] = column.selectbox(label, [UNKNOWN, "예", "아니요"], key=key, persist_state="session")
+        if happy_family:
+            st.caption("신혼부부·한부모가족 계층은 소득·자산을 세대 전체로 봐요. 예비신혼부부는 혼인으로 구성될 세대 기준이에요.")
+            a, b = st.columns(2)
+            if not answered("marriage_7years", "wedding"):
+                extra["marriage_7years"] = a.selectbox("혼인신고 후 7년 이내인가요?",
+                    [UNKNOWN, "예", "아니요"], key="marriage_7years", persist_state="session")
+            extra["savings"] = b.selectbox("입주 전 청약저축 가입 가능 (본인 또는 배우자)", [UNKNOWN, "예", "아니요"],
+                key="savings", persist_state="session", help="한부모가족은 본인만 해당해요.")
+            a, b = st.columns(2)
+            extra["both_earn"] = a.selectbox("부부 모두 근로·사업소득이 있나요? (맞벌이)",
+                [UNKNOWN, "예", "아니요"], key="both_earn", persist_state="session")
+            extra["recent_children"] = b.selectbox("2023.3.28. 이후 출산한 자녀 수 (태아·입양 포함)",
+                [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session",
+                help="해당하면 기존 미성년 자녀도 합쳐 최대 2명까지 소득·자산 기준이 10%씩 올라가요.")
+            extra["household_monthly"] = info_num(st, "세대구성원 합산 월평균소득 (만 원)")
         if independent:
             st.caption("장애인 경로는 「장애인복지법」상 장애인등록을 한 사람이 대상이에요. 통과해도 서류·면접 심사가 남아요.")
             a, b = st.columns(2)
@@ -428,21 +456,23 @@ def extras_form(notice):
             if not answered("national"):
                 extra["national"] = b.selectbox("국적", [UNKNOWN, "대한민국 국적", "외국 국적"], key="national",
                                                 persist_state="session")
-        if jeonse or independent:
-            st.caption("총자산과 차량가액은 세대구성원 전원 기준이에요. 차량가액은 가장 비싼 차 한 대 기준으로 넣어 주세요.")
         if youth or dorm or happy or jeonse or independent or "국민임대" in titles:
             a, b = st.columns(2)
             if not dorm or youth or happy or "국민임대" in titles:
-                extra["assets"] = info_num(a, "총자산 (만 원)")
-                extra["car"] = info_num(b, "차량가액 (만 원)")
-        if youth or dorm or happy:
+                amount(a, "assets", "총자산 (만 원)")
+                amount(b, "car", "차량가액 (만 원)")
+        if youth or dorm or happy_youth:
             with st.popover("부모와 소득을 합산하는 경우만 입력"):
                 extra["members"] = st.number_input("소득을 합산할 인원 (본인 포함)", 1, 10, None, key="members", persist_state="session")
                 extra["family_monthly"] = info_num(st, "합산 월평균소득 (만 원)")
                 if youth:
-                    extra["family_assets"] = info_num(st, "합산 총자산 (만 원)")
-                    extra["family_car"] = info_num(st, "심사 대상 차량가액 (만 원)")
+                    amount(st, "family_assets", "합산 총자산 (만 원)")
+                    amount(st, "family_car", "심사 대상 차량가액 (만 원)")
         submit = st.form_submit_button("추가 정보로 다시 비교", type="primary")
+    if not extra:
+        # 물을 칸이 모두 위쪽 선택으로 옮겨 갔으면 빈 입력 상자를 지웁니다.
+        holder.empty()
+        return
     if submit:
         state.extras = dict(state.get("extras", {}), **extra)
         run_reviews()
@@ -593,14 +623,36 @@ def due_markup(row):
     return f'<div class="due{" urgent" if left <= 3 else ""}"><b>D-{left}</b>{show_date(end)} 마감</div>'
 
 
-def match_markup(review, row):
-    """신청 자격은 비교한 항목, 희망 조건은 검색 조건 일치 여부로 막대를 그립니다."""
+def match_items(review, row):
+    """신청 자격은 비교한 항목, 희망 조건은 검색 조건 일치 여부를 충족·확인·미충족 목록으로 돌려줍니다."""
     order = {OK: 0, CHECK: 1, NO: 2}
     required = sorted((c["결과"] for c in review.get("checks", [])), key=order.get)
     f = state.filters
     wanted = [name for name, on in [("지역", True), ("보증금", f["deposit"] is not None), ("월세", f["rent"] is not None),
                                     ("면적", f["area"] is not None), ("입주 시기", bool(f["move"]))] if on]
     prefs = [OK] * max(0, len(wanted) - len(row["missing"])) + [CHECK] * len(row["missing"])
+    return required, prefs
+
+
+def match_rate(review, row):
+    """신청 자격과 희망 조건을 합쳐 충족한 항목의 비율입니다. 같은 판정 안에서 이 값이 높은 공고를 먼저 보여 줍니다."""
+    items = sum(match_items(review, row), [])
+    return sum(i == OK for i in items) / len(items) if items else 0
+
+
+def match_badge(review, row):
+    """접힌 카드에서도 정렬 기준이 보이도록 조건 일치 개수를 짧게 보여 줍니다."""
+    items = sum(match_items(review, row), [])
+    if not items:
+        return ""
+    passed = sum(i == OK for i in items)
+    return (f'<span class="match-count" title="신청 자격과 희망 조건 {len(items)}개 중 {passed}개가 맞아요. '
+            f'같은 판정 안에서는 많이 맞는 공고가 먼저 나와요.">조건 일치 <b>{round(passed / len(items) * 100)}%</b></span>')
+
+
+def match_markup(review, row):
+    """신청 자격은 비교한 항목, 희망 조건은 검색 조건 일치 여부로 막대를 그립니다."""
+    required, prefs = match_items(review, row)
     tone = {OK: "pass", CHECK: "unknown", NO: "fail"}
     def bar(label, items):
         if not items:
@@ -704,18 +756,185 @@ def house_cards(notice, rows, review, key):
 
 def close_evidence():
     state.pop("evidence_key", None)
+    state.pop("amount_editing", None)
+
+
+# ── 판단 근거 창: 총자산·차량가액은 금액 대신 '기준 이하인지'를 고릅니다 ──────────
+
+AMOUNT_QUESTIONS = {
+    "assets": ("총자산", "총자산은 어느 쪽인가요?",
+               "부동산(토지·건물), 자동차, 금융자산(예금·주식 등)을 더하고 부채를 뺀 금액이에요. 공고에 따라 세대구성원 전원을 합해요."),
+    "car": ("차량가액", "보유한 차 중 가장 비싼 차의 가액은 어느 쪽인가요?",
+            "보험개발원 차량기준가액이나 자동차등록증의 과세표준액을 봐요. 오래된 차는 대부분 기준보다 훨씬 낮아요."),
+    "household_assets": ("세대 합산 총자산", "세대구성원 합산 총자산은 어느 쪽인가요?",
+                         "함께 입주할 세대구성원 전원의 부동산·자동차·금융자산에서 부채를 뺀 금액이에요."),
+    "household_car": ("세대 자동차가액", "세대구성원이 가진 차 중 가장 비싼 차의 가액은 어느 쪽인가요?",
+                      "보험개발원 차량기준가액이나 자동차등록증의 과세표준액을 봐요."),
+    "family_assets": ("부모 합산 총자산", "본인과 부모의 합산 총자산은 어느 쪽인가요?",
+                      "본인과 부모의 부동산·자동차·금융자산에서 부채를 뺀 금액이에요."),
+    "family_car": ("심사 대상 차량가액", "심사 대상 차 중 가장 비싼 차의 가액은 어느 쪽인가요?",
+                   "보험개발원 차량기준가액이나 자동차등록증의 과세표준액을 봐요."),
+}
+AMOUNT_NOTES = {"mid": "본문과 표의 기준이 달라 앱이 판정하지 않아요. 원문에서 어느 기준이 적용되는지 확인하세요.",
+                "over": "이 공고의 기준을 넘어요. 다른 공고는 기준이 다를 수 있어요."}
+VERDICTS = {PASS: ("good", "신청 가능성 있음"), REVIEW: ("warn", "추가 입력 필요"),
+            MANUAL: ("check", "원문 확인 필요"), FAIL: ("bad", "조건 미충족")}
+
+
+def eok(won):
+    """3억 3,700만 원처럼 억 단위로 읽기 쉽게 씁니다."""
+    man = round(won / 10000)
+    big, rest = divmod(man, 10000)
+    if not big:
+        return f"{rest:,}만 원"
+    return f"{big}억 {rest:,}만 원" if rest else f"{big}억 원"
+
+
+def answer_label(key, value):
+    """접힌 줄에 고른 답을 '4억 1,700만 원 이하'처럼 보여 줍니다."""
+    if value == 0 and key.endswith("car"):
+        return "차 없음"
+    if isinstance(value, tuple):
+        low, high = value
+        if high is None:
+            return f"{eok(low * 10000)} 초과"
+        return f"{eok(high * 10000)} 이하" if not low else f"{eok(low * 10000)}~{eok(high * 10000)}"
+    return eok(value * 10000) if value is not None else UNKNOWN
+
+
+def amount_choices(key, limits):
+    """기준 금액(원)으로 고를 칸을 만듭니다. 원문 금액이 둘이면 '사이' 칸을 더합니다."""
+    low, high = limits[0], limits[-1]
+    choices = {"none": ("차 없음", (0, 0))} if key.endswith("car") else {}
+    choices["ok"] = (f"이하 · {eok(low)}까지", (0, low / 10000))
+    if high > low:
+        choices["mid"] = (f"사이 · {eok(low)}~{eok(high)}", (low / 10000, high / 10000))
+    choices["over"] = (f"초과 · {eok(high)} 넘음", (high / 10000, None))
+    return choices
+
+
+def amount_questions(review):
+    """판단 근거 창에서 물을 총자산·차량가액 항목을 입력 키별 기준 금액으로 묶습니다."""
+    asked = state.get("amount_answers", {})
+    groups = {}
+    for c in review.get("checks", []):
+        key, limit = c.get("_key"), c.get("_limit")
+        if key in AMOUNT_QUESTIONS and limit and limit[0] and (c["결과"] != OK or key in asked):
+            groups.setdefault(key, set()).update(limit)
+    return {key: sorted(limits) for key, limits in groups.items()}
+
+
+def amount_value(answers):
+    """여러 공고에서 고른 답을 겹쳐 가장 좁은 구간(만 원)으로 만듭니다. '차 없음'은 0입니다."""
+    if not answers:
+        return None
+    if "none" in [choice for choice, _ in answers.values()]:
+        return 0
+    low, high = 0, None
+    for _, (floor, top) in answers.values():
+        low = max(low, floor)
+        high = top if high is None else high if top is None else min(high, top)
+    return (low, high)
+
+
+def set_amount(key, limits, choice):
+    """고른 답을 저장하고 모든 공고를 다시 비교합니다. 앞서 고른 답과 맞지 않으면 새 답을 따릅니다."""
+    answers = dict(state.get("amount_answers", {}).get(key, {}))
+    pair = (limits[0], limits[-1])
+    answers.pop(pair, None)
+    if choice in amount_choices(key, limits):
+        floor, top = amount_choices(key, limits)[choice][1]
+        answers = {p: (c, (f, t)) for p, (c, (f, t)) in answers.items()
+                   if (t is None or t > floor or (t == floor == 0)) and (top is None or f < top or top == f == 0)}
+        answers[pair] = (choice, (floor, top))
+    state.amount_answers = dict(state.get("amount_answers", {}), **{key: answers})
+    state.extras = dict(state.get("extras", {}), **{key: amount_value(answers)})
+    state.pop("amount_editing", None)
+    run_reviews()
+
+
+def amount_question(notice_key, key, limits, checks):
+    """총자산·차량가액 한 항목: 판단되면 한 줄로 접고, 아니면 구간 칸을 보여 줍니다."""
+    title, question, help_text = AMOUNT_QUESTIONS[key]
+    mine = [c for c in checks if c.get("_key") == key]
+    page = mine[0]["근거"] if mine else ""
+    value = current_profile().get(key)
+    settled = mine and all(c["결과"] == OK for c in mine)
+    if settled and state.get("amount_editing") != key:
+        with st.container(horizontal=True, vertical_alignment="center", key=f"amount_done_{key}"):
+            st.html(f'<div class="ev-done"><span class="ev-tick">✓</span><b>{escape(title)}</b>'
+                    f'<span>{escape(answer_label(key, value))}</span></div>')
+            st.button("바꾸기", key=f"amount_edit_{notice_key}_{key}", type="tertiary",
+                      on_click=state.update, kwargs=dict(amount_editing=key))
+        return
+    choices = amount_choices(key, limits)
+    picked = state.get("amount_answers", {}).get(key, {}).get((limits[0], limits[-1]), (None,))[0]
+    widget = f"amount_{notice_key}_{key}_{limits[0]}_{limits[-1]}"
+    with st.container(border=True, key=f"amount_ask_{key}"):
+        st.html(f'<div class="ev-ask"><b>{escape(title)}</b><span>{escape(page)}</span></div>'
+                f'<p class="ev-question">{escape(question)}</p>')
+        if widget not in state:
+            state[widget] = picked if picked in choices else None
+        st.segmented_control(title, list(choices), format_func=lambda c: choices[c][0], key=widget, width="stretch",
+                             label_visibility="collapsed", help=help_text,
+                             on_change=lambda: set_amount(key, limits, state[widget]))
+        with st.container(horizontal=True, vertical_alignment="center"):
+            note = AMOUNT_NOTES.get(picked) or ("확인 필요로 남겨 둘게요." if picked is None and value is None else "")
+            st.caption(note)
+            st.button("잘 모르겠어요", key=f"amount_idk_{notice_key}_{key}", type="tertiary",
+                      on_click=lambda: (state.pop(widget, None), set_amount(key, limits, None)))
+
+
+def verdict_markup(review, row):
+    """판정 라벨, 조건 일치율 고리, 한 줄 제목과 요약을 그립니다."""
+    tone, label = VERDICTS[review["status"]]
+    items = sum(match_items(review, row), [])
+    percent = round(sum(i == OK for i in items) / len(items) * 100) if items else 0
+    waiting = sum(c["결과"] == CHECK for c in review.get("checks", []))
+    title = {PASS: "비교한 조건이 모두 맞아요", FAIL: "맞지 않는 조건이 있어요",
+             MANUAL: "앱이 판정하지 않고 원문 확인으로 안내해요",
+             REVIEW: f"{waiting}가지만 더 알려 주시면 판단할 수 있어요" if waiting else "더 알려 줄 정보가 있어요"}[review["status"]]
+    color = "var(--fail)" if review["status"] == FAIL else "var(--pass)"
+    return (f'<div class="ev-verdict {tone}"><div class="ev-ring" style="--p:{percent};--c:{color}"><span>{percent}%</span></div>'
+            f'<div><span class="ev-label">{label}</span><h4>{escape(title)}</h4>'
+            f'<p>{escape(review.get("summary") or "")}</p></div></div>')
+
+
+def check_rows(checks):
+    return "".join(f'<div><b>{escape(c["확인 항목"])}</b><span>{escape(str(c["공고 기준"]))} · 내 조건 {escape(str(c["내 조건"]))}</span>'
+                   f'<i>{escape(c["근거"])}</i></div>' for c in checks)
 
 
 # 창 안에서 버튼을 눌러 화면을 다시 그려도 창이 닫히지 않도록 열린 공고를 기억합니다.
 @st.dialog("판단 근거", width="large", on_dismiss=close_evidence)
 def evidence(notice, review, row, key):
-    st.markdown(f"**{notice['title']}**")
-    if review.get("summary"):
-        st.write(review["summary"])
+    # 창 안에서 답을 고르면 창만 다시 그려지므로, 저장된 최신 비교 결과를 다시 읽습니다.
+    if state.get("reviews", {}).get(notice["notice_id"]):
+        review = result_for_row(row, state.reviews[notice["notice_id"]])
     ensure_docs([notice])
     pages = notice["pages"]
-    if review.get("checks"):
-        st.dataframe(review["checks"], hide_index=True, width="stretch")
+    checks = review.get("checks", [])
+    st.html(f'<div class="ev-head"><span>{escape(str(notice.get("provider", "")))} · {escape(str(notice.get("housing_type", "")))}</span>'
+            f'<h3>{escape(notice["title"])}</h3></div>' + verdict_markup(review, row))
+    questions = amount_questions(review)
+    if questions:
+        done = sum(all(c["결과"] == OK for c in checks if c.get("_key") == k) for k in questions)
+        st.html(f'<div class="ev-section"><b>내 상황 고르기</b><span>{len(questions)}개 중 {done}개 판단됨</span></div>'
+                '<p class="ev-hint">정확한 금액은 몰라도 괜찮아요. 공고 기준 금액 이하인지만 골라 주세요. '
+                '고른 답은 기준이 같거나 더 높은 다른 공고에도 쓰여요.</p>')
+        for k, limits in questions.items():
+            amount_question(key, k, limits, checks)
+    rest = [c for c in checks if c.get("_key") not in questions]
+    failed = [c for c in rest if c["결과"] == NO]
+    pending = [c for c in rest if c["결과"] == CHECK]
+    if failed:
+        st.html('<div class="ev-section"><b>맞지 않는 조건</b></div><div class="ev-rows bad">' + check_rows(failed) + "</div>")
+    if pending:
+        st.html('<div class="ev-section"><b>더 확인할 조건</b></div><div class="ev-rows warn">' + check_rows(pending) + "</div>")
+    matched = [c for c in checks if c["결과"] == OK and c.get("_key") not in questions]
+    if matched:
+        with st.expander(f"이미 맞는 조건 {len(matched)}", icon=":material/check_circle:"):
+            st.html('<div class="ev-rows">' + check_rows(matched) + "</div>")
     if review.get("verified_limits"):
         st.caption("2·3순위 소득·자산 상한은 공고 PDF의 검증된 표와 대조했습니다. 2순위 부모 검증 범위는 추가 확인이 필요합니다.")
         st.link_button("검증된 기준표 원문 보기", review["verified_table_url"], key="verified"+key)
@@ -724,45 +943,46 @@ def evidence(notice, review, row, key):
         st.link_button("소득·자산 기준표 원문 보기", review["criteria_source_url"], key="criteria"+key)
     if review.get("replacement_notice_url"):
         st.link_button("정정공고 보기", review["replacement_notice_url"], key="replacement"+key)
-    st.caption("나이는 오늘 기준 만 나이로 비교했어요. 공고의 기준일이 다르면 다시 확인하세요.")
-    if notice.get("pdf"):
-        st.link_button("모집공고 PDF 열기", notice["pdf"], key="pdf"+key)
-    if any(pages):
-        if st.button("Solar로 자격 근거 문장 찾기", key="ai"+key, help="공고문 일부만 전송하며 내 입력값은 보내지 않습니다."):
-            try:
-                if os.getenv("UPSTAGE_API_KEY"):
-                    with st.spinner("공고 안에서 자격 근거를 찾는 중이에요. 처음 보는 공고는 시간이 더 걸려요."):
-                        source, notice["quote_method"] = eligibility_source(notice, pages)
-                        notice["quotes"] = solar_quotes(pages, SYSTEM_PROMPT, source)
-                else:
-                    notice["quotes"] = []
-            except Exception:
-                notice["quotes"] = []
-        if "quotes" in notice and not notice["quotes"]:
-            st.info("근거 문장을 찾지 못했습니다. 원문과 주택 정보는 계속 볼 수 있습니다.")
-        if notice.get("quotes") and notice.get("quote_method"):
-            st.caption(f"근거를 고른 방식: {QUOTE_METHODS.get(notice['quote_method'], notice['quote_method'])}")
-        for line in notice.get("quotes", []):
-            st.text(line)
-    else:
-        st.caption("공고문 자동 분석을 지원하지 않거나 원문을 읽지 못했습니다.")
     if review.get("status") in GROUPS["확인 필요"]:
-        extras_form(notice)
-    st.markdown("**신청 일정과 준비 서류**")
-    st.caption("모집공고 기준 일정입니다. 신청 전에 공급기관의 변경 공지도 확인하세요.")
-    notes, docs = application_notes(pages)
-    if day(notice.get("winner_date")):
-        notes["마이홈 발표일"] = show_date(day(notice["winner_date"]))
-    for label, value in notes.items():
-        st.write(f"{label}　{value}")
-    if not notes:
-        st.caption("접수 마감 시간과 발표일은 공식 공고문에서 확인하세요.")
-    if docs:
-        st.caption("공고문에 언급된 서류입니다. 본인 순위에 필요한 서류만 확인하고 체크하세요.")
-        for name, page in docs.items():
-            st.checkbox(f"{name} · PDF {page}쪽", key=serial(key, name), persist_state="session")
-    else:
-        st.caption("제출 서류 및 입주 일정은 원문 확인이 필요합니다.")
+        extras_form(notice, skip=set(questions))
+    with st.expander("원문 근거", icon=":material/description:"):
+        st.caption("나이는 오늘 기준 만 나이로 비교했어요. 공고의 기준일이 다르면 다시 확인하세요.")
+        if notice.get("pdf"):
+            st.link_button("모집공고 PDF 열기", notice["pdf"], key="pdf"+key, icon=":material/open_in_new:")
+        if any(pages):
+            if st.button("Solar로 자격 근거 문장 찾기", key="ai"+key, help="공고문 일부만 전송하며 내 입력값은 보내지 않습니다."):
+                try:
+                    if os.getenv("UPSTAGE_API_KEY"):
+                        with st.spinner("공고 안에서 자격 근거를 찾는 중이에요. 처음 보는 공고는 시간이 더 걸려요."):
+                            source, notice["quote_method"] = eligibility_source(notice, pages)
+                            notice["quotes"] = solar_quotes(pages, SYSTEM_PROMPT, source)
+                    else:
+                        notice["quotes"] = []
+                except Exception:
+                    notice["quotes"] = []
+            if "quotes" in notice and not notice["quotes"]:
+                st.info("근거 문장을 찾지 못했습니다. 원문과 주택 정보는 계속 볼 수 있습니다.")
+            if notice.get("quotes") and notice.get("quote_method"):
+                st.caption(f"근거를 고른 방식: {QUOTE_METHODS.get(notice['quote_method'], notice['quote_method'])}")
+            for line in notice.get("quotes", []):
+                st.text(line)
+        else:
+            st.caption("공고문 자동 분석을 지원하지 않거나 원문을 읽지 못했습니다.")
+    with st.expander("신청 일정과 준비 서류", icon=":material/event_note:"):
+        st.caption("모집공고 기준 일정입니다. 신청 전에 공급기관의 변경 공지도 확인하세요.")
+        notes, docs = application_notes(pages)
+        if day(notice.get("winner_date")):
+            notes["마이홈 발표일"] = show_date(day(notice["winner_date"]))
+        for label, value in notes.items():
+            st.write(f"{label}　{value}")
+        if not notes:
+            st.caption("접수 마감 시간과 발표일은 공식 공고문에서 확인하세요.")
+        if docs:
+            st.caption("공고문에 언급된 서류입니다. 본인 순위에 필요한 서류만 확인하고 체크하세요.")
+            for name, page in docs.items():
+                st.checkbox(f"{name} · PDF {page}쪽", key=serial(key, name), persist_state="session")
+        else:
+            st.caption("제출 서류 및 입주 일정은 원문 확인이 필요합니다.")
 
 
 def listing_metadata(notice, row, rows):
@@ -863,7 +1083,8 @@ def listing(notice, rows, review):
             elif notice.get("verification", {}).get("status") == "superseded":
                 badge = "정정공고 확인"
             main.html(f"""<div class="notice-meta"><span class="badge {TONES[status]}">{badge}</span>
-                <span class="org">{escape(str(notice['provider']))} · {escape(str(notice['housing_type']))}</span></div>
+                <span class="org">{escape(str(notice['provider']))} · {escape(str(notice['housing_type']))}</span>
+                {match_badge(review, row) if state.reviews else ""}</div>
                 <h3 class="notice-title">{escape(notice['title'])}</h3>
                 {listing_metadata(notice, row, rows)}{listing_comment(review)}""")
             with side, st.container(key=f"notice_side_{key}"):
@@ -960,7 +1181,8 @@ def results():
         group = st.segmented_control("자격 결과", list(names), format_func=names.get, default="전체", required=True,
                                      key="status_filter", label_visibility="collapsed")
         st.selectbox("공고 정렬", SORTS, key="order", label_visibility="collapsed",
-                     format_func=lambda s: "자격 우선" if s == SORTS[0] else s, width=170)
+                     format_func=lambda s: "자격·조건 일치 우선" if s == SORTS[0] else s, width=190,
+                     help="자격 우선: 판정(지원 가능 → 확인 필요 → 판단 불가 → 미충족) 순서로 묶고, 그 안에서 조건 일치 비율이 높은 공고를 먼저 보여 줘요.")
     st.caption(state.profile_note + " · 공고마다 가장 적합한 주택을 기준으로 한 번만 집계합니다. 최종 자격은 공급기관이 심사합니다.")
     if group != "전체":
         active = [(n, [row for row in rows if row["review"]["status"] in GROUPS[group]], r)
@@ -969,7 +1191,8 @@ def results():
         _, rows, review = item
         rank = STATUSES.index(review["status"])
         if order == SORTS[0]:
-            return (rank, bool(rows[0]["missing"]), STATES.index(rows[0]["state"]), sort_key(rows[0], order))
+            return (rank, -match_rate(review, rows[0]), bool(rows[0]["missing"]), STATES.index(rows[0]["state"]),
+                    sort_key(rows[0], order))
         return sort_key(rows[0], order)
     active.sort(key=sort)
     if not active:

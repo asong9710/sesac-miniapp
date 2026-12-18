@@ -88,7 +88,13 @@ class NoticeCardTests(TestCase):
             self.assertIn(text, html)
         app.button(key="why"+app.session_state.fixture_key).click().run()
         self.assertFalse(app.exception)
-        self.assertEqual(len(app.dataframe[0].value), 8)
+        # 판단 근거 창은 표 대신 판정 요약과 항목 목록으로 8개 비교 항목을 모두 보여 줍니다.
+        shown = markup(app)
+        self.assertIn("ev-verdict", shown)
+        review = next(iter(app.session_state.reviews.values()))
+        self.assertEqual(len(review["checks"]), 8)
+        for c in review["checks"]:
+            self.assertTrue(c["확인 항목"] in shown or c.get("_key"), c["확인 항목"])
         self.assertTrue(any("추가 정보로 다시 비교" == b.label for b in app.button))
 
     def test_single_bookmark_works_while_collapsed_and_uses_same_comparison(self):
