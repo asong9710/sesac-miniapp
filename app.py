@@ -60,6 +60,7 @@ STATE_CHOICES = {"접수 중·예정": STATES[:3], "최근 2주 마감 포함": 
 CLOSED_DAYS = 14
 QUOTE_METHODS = {SEARCHED: "공고 안 자격 기준 검색", INDEXED: "공고를 처음 색인한 뒤 자격 기준 검색",
                  EXCERPT: "공고 앞쪽에서 자격 단어가 나온 쪽 발췌"}
+ALL_DISTRICTS = [*DISTRICTS["서울"], *DISTRICTS["경기"], "서울·경기 밖"]
 GROUPS = {"지원 가능": (PASS,), "확인 필요": (REVIEW, MANUAL), "지원 불가": (FAIL,)}
 TONES = {PASS: "pass", REVIEW: "unknown", MANUAL: "unknown", FAIL: "fail"}
 BADGES = {PASS: "지원 가능", REVIEW: "추가 입력 필요", MANUAL: "원문 확인", FAIL: "지원 불가"}
@@ -142,9 +143,13 @@ def search_form():
                                             width="stretch", help="다자녀 공고는 미성년 자녀가 2명 이상이어야 해요. 임신 중인 태아도 한 명으로 세요.")
             newborn = st.checkbox("2년 안에 태어났거나 임신 중인 자녀가 있어요", key="newborn_check", persist_state="session",
                                   help="신혼·신생아 공고의 신생아 가구 기준이에요. 기준일은 공고마다 다를 수 있어요.")
-            with st.expander("차량 보유·주민등록 지역 추가", icon=":material/add:"):
-                car = st.segmented_control("자산 산정 대상 자동차 보유", ["없음", "있음"], key="car_choice", persist_state="session", width="stretch")
-                region = st.selectbox("현재 주민등록 지역 (참고용)", [UNKNOWN, "서울", "경기", "그 외"], key="region", persist_state="session")
+            # 아래 두 항목은 선택이에요. 넣어 두면 판단 근거 창에서 다시 묻지 않아요.
+            a, b = st.columns(2, vertical_alignment="bottom")
+            region = a.selectbox("주민등록 시·군·구 (선택)", ALL_DISTRICTS, index=None, placeholder="모르면 비워 두세요",
+                                 key="home_district", persist_state="session",
+                                 help="주민등록 자치구에 사는 사람만 받는 공고(일반 매입임대 등)를 비교할 때 써요.")
+            car = b.segmented_control("자동차 보유 (선택)", ["없음", "있음"], key="car_choice", persist_state="session", width="stretch",
+                                      help="'없음'이면 판단 근거 창의 차량가액 질문을 '차 없음'으로 채워요.")
         with right.container(border=True, key="card_wish"):
             st.markdown("#### :material/home: 원하는 집")
             regions = st.pills("희망 지역", ["서울", "경기"], selection_mode="multi", default=["서울"],
@@ -200,6 +205,7 @@ def search_form():
         age=age, birth=birth, monthly=INCOME_BRACKETS[income],
         household=4 if household == "4인 이상" else int(household[0]) if household else 1, household_known=bool(household),
         home=pick(home, {"무주택": "무주택", "보유": "주택 보유"}), owns_car=pick(car, {"없음": "아니요", "있음": "예"}),
+        registered_district=region or UNKNOWN, **(dict(car=0) if car == "없음" else {}),
         # 자녀 '없음'이면 신생아 체크칸은 화면에서 막히고, 미리 체크해 둔 값도 쓰지 않습니다.
         # 국적은 대한민국으로 보고 충족 처리합니다(외국인 신청 불가 공고의 확인 항목에서 빠짐).
         national="대한민국 국적",
@@ -208,7 +214,7 @@ def search_form():
         **(marriage_profile(marriage) or dict(marriage=UNKNOWN)), **priority_profile(priority))
     state.profile_note = " · ".join([f"만 {age}세", range_label(*INCOME_BRACKETS[income]),
                                      household + " 가구" if household else "가구원 수 미입력",
-                                     f"주민등록 지역 {region}"])
+                                     f"주민등록 {region}" if region else "주민등록 지역 미입력"])
     state.household_label = household + " 가구" if household else "가구원 수 미입력"
     state.update(listings=loaded, filters=filters, issues=issues, searched=now, editing=False, opened=set(), house_opened=set())
     run_reviews()
@@ -326,7 +332,37 @@ def answered(*keys):
     return any(profile.get(k) not in (None, UNKNOWN) for k in keys)
 
 
-OTHER_DISTRICT = "목록에 없는 곳 (신청 불가)"
+OTHER_DISTRICT = "다른 시·군·구"
+
+
+def district_pick(notice_districts):
+    """주민등록 시·군·구를 묻습니다. 공고의 자치구는 버튼으로, 그 밖은 전체 목록에서 실제 이름을 골라 저장합니다.
+
+    '목록에 없음' 같은 값 대신 실제 이름을 저장해야 다른 공고(예: 성동구를 모집하는 공고)에도 맞게 쓰여요.
+    """
+    label = "현재 주민등록 시·군·구"
+    current = current_profile().get("registered_district")
+    if current in ALL_DISTRICTS and state.get("extra_editing") != "registered_district":
+        with st.container(horizontal=True, vertical_alignment="center", key="extra_done_registered_district"):
+            st.html(f'<div class="ev-done"><span class="ev-tick">✓</span><b>{label}</b><span>{escape(current)}</span></div>')
+            st.button("바꾸기", key="extra_edit_registered_district", type="tertiary",
+                      on_click=state.update, kwargs=dict(extra_editing="registered_district"))
+        return current
+    with st.container(border=True, key="extra_ask_registered_district"):
+        st.html(f'<div class="ev-ask"><b>{label}</b></div>')
+        choices = [*notice_districts, OTHER_DISTRICT]
+        if "extra_district_button" not in state:
+            state.extra_district_button = (current if current in notice_districts else
+                                           OTHER_DISTRICT if current in ALL_DISTRICTS else None)
+        picked = st.pills(label, choices, key="extra_district_button", label_visibility="collapsed", width="stretch",
+                          on_change=lambda: state.extra_district_button != OTHER_DISTRICT
+                          and set_extra("registered_district", "extra_district_button"))
+        if picked == OTHER_DISTRICT:
+            others = [d for d in ALL_DISTRICTS if d not in notice_districts]
+            st.selectbox("다른 시·군·구", others, index=others.index(current) if current in others else None,
+                         placeholder="주민등록 시·군·구를 고르세요", key="extra_district_other",
+                         on_change=set_extra, args=("registered_district", "extra_district_other"))
+    return current or UNKNOWN
 
 
 def set_extra(key, widget):
@@ -414,9 +450,7 @@ def extras_form(notice):
         rules = extract_general_purchase(notice)
         if rules:
             st.caption("이 공고는 신청하려는 주택의 자치구와 주민등록 자치구가 같아야 합니다. 소득·자산은 세대구성원 전체 기준입니다.")
-            extra["registered_district"] = pick(st, "현재 주민등록 자치구",
-                [UNKNOWN, *rules["districts"], OTHER_DISTRICT], key="registered_district", persist_state="session",
-                    help="이 공고는 목록의 자치구 주민만 그 자치구 주택에 신청할 수 있어요. 다른 지역 주민이면 '목록에 없는 곳'을 고르세요.")
+            extra["registered_district"] = district_pick(rules["districts"])
             extra["general_prior_resident"] = pick(st, "일반 매입임대주택에 이미 입주 중인가요?",
                 [UNKNOWN, "아니요", "예"], key="general_prior_resident", persist_state="session")
             extra["family_home"] = pick(st, "세대구성원 모두 무주택인가요?",
@@ -747,8 +781,9 @@ def house_cards(notice, rows, review, key):
 
 
 def close_evidence():
-    state.pop("evidence_key", None)
-    state.pop("amount_editing", None)
+    # 공고마다 자치구 목록이 달라서, 창을 닫으면 자치구 버튼 상태를 비웁니다.
+    for name in ("evidence_key", "amount_editing", "extra_editing", "extra_district_button", "extra_district_other"):
+        state.pop(name, None)
 
 
 # ── 판단 근거 창: 총자산·차량가액은 금액 대신 '기준 이하인지'를 고릅니다 ──────────
@@ -1100,6 +1135,11 @@ def listing(notice, rows, review):
                     st.button("접기" if opened else "자세히", key="open"+key, on_click=toggle_card, args=(key,),
                               icon=":material/expand_less:" if opened else ":material/expand_more:", width="stretch")
                     listing_location(notice, row, key, many)
+                if state.reviews:
+                    # 자세히를 펼치지 않아도 카드에서 바로 판단 근거 창을 엽니다.
+                    st.button("판단 근거" + (" · 추가 입력" if status in GROUPS["확인 필요"] else ""), key="why"+key,
+                              icon=":material/fact_check:", width="stretch",
+                              on_click=state.update, kwargs=dict(evidence_key=key))
                 if many:
                     house_opened = key in state.get("house_opened", set())
                     st.button("주택 목록 접기" if house_opened else f"주택 목록 {len(houses(rows))}호", key="houses"+key,
@@ -1144,7 +1184,6 @@ def listing_details(notice, row, rows, review, key):
             st.caption(f"희망 월세 이내 · 한도에서 {money(state.filters['rent']-row['rent'])} 여유")
         if not review.get("rank") and row["ranks"] and state.reviews:
             st.caption("신청 순위가 미확정입니다. 선택한 임대조건이 적용되는지 원문을 확인하세요.")
-        st.button("판단 근거", key="why"+key, icon=":material/info:", on_click=state.update, kwargs=dict(evidence_key=key))
 
 
 def results():

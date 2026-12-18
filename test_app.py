@@ -294,7 +294,8 @@ def pick_amount(app, key, choice):
 
 
 def press(app, label):
-    next(b for b in app.button if b.label == label).click().run()
+    # '판단 근거 · 추가 입력'처럼 상태 꼬리가 붙은 버튼도 같은 버튼으로 찾습니다.
+    next(b for b in app.button if b.label == label or b.label.startswith(label + " · ")).click().run()
     return app
 
 

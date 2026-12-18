@@ -95,12 +95,13 @@ class NoticeCardTests(TestCase):
         self.assertEqual(len(review["checks"]), 8)
         for c in review["checks"]:
             self.assertTrue(c["확인 항목"] in shown or c.get("_key"), c["확인 항목"])
-        # 주민등록 자치구는 공고의 자치구와 '목록에 없는 곳'을 버튼으로 고릅니다.
-        district = app.button_group(key="extra_registered_district")
-        self.assertIn("목록에 없는 곳 (신청 불가)", district.options)
-        district.set_value("목록에 없는 곳 (신청 불가)").run()
+        # 공고 자치구 밖이면 '다른 시·군·구'를 눌러 실제 이름을 고릅니다. 그래야 다른 공고에도 맞게 쓰여요.
+        district = app.button_group(key="extra_district_button")
+        self.assertIn("다른 시·군·구", district.options)
+        district.set_value("다른 시·군·구").run()
+        app.selectbox(key="extra_district_other").set_value("성동구").run()
         self.assertFalse(app.exception)
-        self.assertEqual(app.session_state.extras["registered_district"], "목록에 없는 곳 (신청 불가)")
+        self.assertEqual(app.session_state.extras["registered_district"], "성동구")
 
     def test_single_bookmark_works_while_collapsed_and_uses_same_comparison(self):
         app = card_app("single")
@@ -125,7 +126,8 @@ class NoticeCardTests(TestCase):
         self.assertFalse(app.exception)
         self.assertIn("302호", markup(app))
         self.assertEqual(app.session_state.opened, set())
-        self.assertFalse([b for b in app.button if b.label == "판단 근거"])
+        # 판단 근거는 자세히를 펼치지 않아도 카드에 하나만 있고, 주택 목록에는 따로 붙지 않습니다.
+        self.assertEqual(len([b for b in app.button if b.label.startswith("판단 근거")]), 1)
         self.assertEqual(len([b for b in app.button if b.label == "비교에 담기"]), 2)
         next(b for b in app.button if b.label == "비교에 담기").click().run()
         self.assertEqual(len(app.session_state.saved), 1)
