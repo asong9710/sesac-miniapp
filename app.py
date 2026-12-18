@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 import streamlit as st
 
 from eligibility import (FAIL, PASS, REVIEW, STATUSES, MANUAL, CHECK, NO, OK, MARRIAGES, PRIORITIES, result_for_row,
-                         application_notes, compare, marriage_profile, priority_profile, range_label,
+                         application_notes, compare, form_prefill, marriage_profile, priority_profile, range_label,
                          solar_quotes)
 from general_purchase import extract_general_purchase
 from housing import fetch_myhome_announcements, fetch_notice_document, load_notice
@@ -132,7 +132,8 @@ def search_form():
                                  help="공고 기준 금액이 고른 구간 안에 있으면 '확인 필요'로 알려드려요.")
             household = st.segmented_control("가구원 수", HOUSEHOLDS, key="household_choice", persist_state="session", width="stretch")
             a, b = st.columns(2, vertical_alignment="bottom")
-            home = a.segmented_control("주택 소유", ["무주택", "보유"], key="home_choice", persist_state="session", width="stretch")
+            home = a.segmented_control("주택 소유 (세대 전원)", ["무주택", "보유"], key="home_choice", persist_state="session", width="stretch",
+                                       help="함께 사는 세대구성원 중 한 명이라도 집이 있으면 '보유'를 고르세요.")
             priority = b.selectbox("1순위 조건", PRIORITIES, key="priority_choice", persist_state="session",
                                    help="해당하는 것 하나를 고르세요. 수급자는 생계·의료·주거급여를 받는 가구예요(교육급여만 받으면 제외). "
                                         "최종 확인은 증명서로 해요.")
@@ -148,8 +149,8 @@ def search_form():
             region = a.selectbox("주민등록 시·군·구 (선택)", ALL_DISTRICTS, index=None, placeholder="모르면 비워 두세요",
                                  key="home_district", persist_state="session",
                                  help="주민등록 자치구에 사는 사람만 받는 공고(일반 매입임대 등)를 비교할 때 써요.")
-            car = b.segmented_control("자동차 보유 (선택)", ["없음", "있음"], key="car_choice", persist_state="session", width="stretch",
-                                      help="'없음'이면 판단 근거 창의 차량가액 질문을 '차 없음'으로 채워요.")
+            car = b.segmented_control("자동차 보유 (세대 전원, 선택)", ["없음", "있음"], key="car_choice", persist_state="session", width="stretch",
+                                      help="세대구성원 누구도 차가 없으면 '없음'이에요. 판단 근거 창의 차량가액 질문을 '차 없음'으로 채워요.")
         with right.container(border=True, key="card_wish"):
             st.markdown("#### :material/home: 원하는 집")
             regions = st.pills("희망 지역", ["서울", "경기"], selection_mode="multi", default=["서울"],
@@ -205,13 +206,14 @@ def search_form():
         age=age, birth=birth, monthly=INCOME_BRACKETS[income],
         household=4 if household == "4인 이상" else int(household[0]) if household else 1, household_known=bool(household),
         home=pick(home, {"무주택": "무주택", "보유": "주택 보유"}), owns_car=pick(car, {"없음": "아니요", "있음": "예"}),
-        registered_district=region or UNKNOWN, **(dict(car=0) if car == "없음" else {}),
+        registered_district=region or UNKNOWN,
         # 자녀 '없음'이면 신생아 체크칸은 화면에서 막히고, 미리 체크해 둔 값도 쓰지 않습니다.
         # 국적은 대한민국으로 보고 충족 처리합니다(외국인 신청 불가 공고의 확인 항목에서 빠짐).
         national="대한민국 국적",
         newborn="예" if newborn and children != "없음" else "아니요" if children else UNKNOWN, children=children or UNKNOWN,
         marriage_label={"7년 이내": "혼인 7년 이내", "7년 넘음": "혼인 7년 넘음"}.get(marriage, marriage or UNKNOWN), priority_label=priority or "해당 없음",
-        **(marriage_profile(marriage) or dict(marriage=UNKNOWN)), **priority_profile(priority))
+        **(marriage_profile(marriage) or dict(marriage=UNKNOWN)), **priority_profile(priority),
+        **form_prefill(household, home, car, INCOME_BRACKETS[income], children))
     forget_answers(dict(household=household, home=home, children=children, newborn=newborn, marriage=marriage,
                         priority=priority, car=car, income=income, region=region))
     state.profile_note = " · ".join([f"만 {age}세", range_label(*INCOME_BRACKETS[income]),
@@ -290,6 +292,23 @@ FORM_LINKS = {
     "income": ("household_monthly", "family_monthly"),
     "region": ("registered_district",),
 }
+
+
+def form_hint(key):
+    """첫 화면 값 중 창 질문과 비슷하지만 그대로 옮길 수 없는 값을 힌트 문장으로 돌려줍니다."""
+    value = state.get("base_profile", {}).get(key)
+    if value in (None, UNKNOWN, "없음"):
+        return None
+    if key == "children":
+        return f"첫 화면에서 미성년 자녀 {value}을 골랐어요. 여기서는 2023.3.28. 이후 출생·입양 자녀(태아 포함)만 세요."
+    if key == "priority_label" and value != "해당 없음":
+        return f"첫 화면에서 '{value}'를 골랐어요. 이 공고는 생계·의료급여 수급인지 따로 봐요(주거급여만 받으면 해당 없음)."
+    return None
+
+
+def from_form(key):
+    """창 답이 아니라 첫 화면 값으로 채워진 항목인지 봅니다."""
+    return key not in state.get("extras", {}) and key in state.get("base_profile", {})
 
 
 def forget_answers(form):
@@ -406,14 +425,18 @@ def set_extra(key, widget):
     run_reviews()
 
 
-def pick(column, label, options, key, help=None, persist_state=None, format_func=str):
-    """추가 정보 한 항목을 버튼으로 고릅니다. 고른 항목은 ✓ 한 줄로 접고 '바꾸기'로 다시 엽니다."""
+def pick(column, label, options, key, help=None, persist_state=None, format_func=str, hint=None):
+    """추가 정보 한 항목을 버튼으로 고릅니다. 고른 항목은 ✓ 한 줄로 접고 '바꾸기'로 다시 엽니다.
+
+    hint 는 첫 화면에서 받은 비슷한 값이에요. 그대로 옮길 수 없는 항목에서 무엇을 골랐는지 떠올리게 합니다.
+    """
     choices = [o for o in options if o != UNKNOWN]
     current = current_profile().get(key)
     if current in choices and state.get("extra_editing") != key:
+        source = '<span class="ev-from">첫 화면에서 입력</span>' if from_form(key) else ""
         with column.container(horizontal=True, vertical_alignment="center", key=f"extra_done_{key}"):
             st.html(f'<div class="ev-done"><span class="ev-tick">✓</span><b>{escape(label)}</b>'
-                    f'<span>{escape(format_func(current))}</span></div>')
+                    f'<span>{escape(format_func(current))}</span>{source}</div>')
             st.button("바꾸기", key=f"extra_edit_{key}", type="tertiary",
                       on_click=state.update, kwargs=dict(extra_editing=key))
         return current
@@ -421,15 +444,20 @@ def pick(column, label, options, key, help=None, persist_state=None, format_func
     if widget not in state:
         state[widget] = current if current in choices else None
     with column.container(border=True, key=f"extra_ask_{key}"):
-        st.html(f'<div class="ev-ask"><b>{escape(label)}</b></div>')
+        st.html(f'<div class="ev-ask"><b>{escape(label)}</b></div>'
+                + (f'<p class="ev-hint">{escape(hint)}</p>' if hint else ""))
         st.pills(label, choices, key=widget, format_func=format_func, help=help, label_visibility="collapsed",
                  width="stretch", on_change=set_extra, args=(key, widget))
     return state.get(widget) or UNKNOWN
 
 
 def count(column, label, low, high, value=None, key=None, persist_state=None):
-    """소득 검증 인원처럼 작은 수는 '2인·3인…' 버튼으로 고릅니다."""
-    return pick(column, label, list(range(low, high + 1)), key=key, format_func=lambda n: f"{n}인")
+    """소득 검증 인원처럼 작은 수는 '2인·3인…' 버튼으로 고릅니다. 첫 화면에서 '4인 이상'이면 4인부터 보여요."""
+    base = state.get("base_profile", {})
+    hint = None
+    if base.get("household_known") and base.get("household") == 4:
+        low, hint = max(low, 4), "첫 화면에서 가구원 수 '4인 이상'을 골랐어요. 태아도 한 명으로 세요."
+    return pick(column, label, list(range(low, high + 1)), key=key, format_func=lambda n: f"{n}인", hint=hint)
 
 
 def extras_form(notice):
@@ -471,7 +499,7 @@ def extras_form(notice):
         extra["family_members"] = count(st, "소득 검증 인원 (태아 포함)", 2, 8, None,
             key="family_members", persist_state="session")
         extra["recent_children"] = pick(st, "자산 기준에 적용할 출생자녀 수",
-            [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session",
+            [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session", hint=form_hint("children"),
             help="2023.3.28. 이후 출생·입양 자녀(태아 포함)가 있어야 완화됩니다. 그 경우 이전 출생한 기존 미성년 자녀도 최대 2명까지 포함할 수 있습니다. 세대별 주민등록표 요건을 원문에서 확인하세요.")
         if "신혼" in titles:
             if not answered("marriage_7years", "wedding"):
@@ -490,14 +518,14 @@ def extras_form(notice):
                 [UNKNOWN, "모두 무주택", "주택 보유"], key="family_home", persist_state="session")
             extra["general_priority"] = pick(st, "1순위 복지 자격",
                 [UNKNOWN, "해당 없음", "생계·의료급여 수급", "지원대상 한부모가족", "주거지원 시급가구", "저소득 고령자"],
-                key="general_priority", persist_state="session",
+                key="general_priority", persist_state="session", hint=form_hint("priority_label"),
                 help="주거지원 시급가구와 저소득 고령자는 추가 증빙 조건이 있어 별도 확인이 필요합니다.")
             extra["general_disability"] = pick(st, "장애인등록증 대상자인가요?",
                 [UNKNOWN, "예", "아니요"], key="general_disability", persist_state="session")
             extra["general_members"] = count(st, "소득 검증 인원 (태아 포함)", 1, 7, None,
                 key="general_members", persist_state="session")
             extra["recent_children"] = pick(st, "자산 기준에 적용할 출생자녀 수",
-                [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session",
+                [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session", hint=form_hint("children"),
                 help="2023.3.28. 이후 출생·입양 자녀(태아 포함)가 있어야 완화됩니다. 해당하면 이전 출생 기존 미성년 자녀도 최대 2명까지 인정될 수 있습니다.")
     if youth or dorm or happy_youth or "청년전세임대" in titles:
         extra["alternative"] = pick(st, "학업·졸업 상태", [UNKNOWN, "대학생", "대학원생", "취업준비생", "졸업 2년 이내", "해당 없음"],
@@ -524,7 +552,7 @@ def extras_form(notice):
         extra["both_earn"] = pick(st, "부부 모두 근로·사업소득이 있나요? (맞벌이)",
             [UNKNOWN, "예", "아니요"], key="both_earn", persist_state="session")
         extra["recent_children"] = pick(st, "2023.3.28. 이후 출산한 자녀 수 (태아·입양 포함)",
-            [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session",
+            [UNKNOWN, "없음", "1명", "2명 이상"], key="recent_children", persist_state="session", hint=form_hint("children"),
             help="해당하면 기존 미성년 자녀도 합쳐 최대 2명까지 소득·자산 기준이 10%씩 올라가요.")
     if independent:
         st.caption("장애인 경로는 「장애인복지법」상 장애인등록을 한 사람이 대상이에요. 통과해도 서류·면접 심사가 남아요.")

@@ -794,6 +794,30 @@ class FormChangeTests(TestCase):
         self.assertEqual(app.session_state.extras, dict(family_members=3, car=(0, 2000)))
 
 
+class FormPrefillTests(TestCase):
+    """첫 화면에서 받은 값은 판단 근거 창에서 다시 묻지 않도록 미리 채웁니다."""
+
+    def test_prefill_maps_form_answers(self):
+        from eligibility import form_prefill
+        self.assertEqual(form_prefill("3인", "무주택", "없음", (320, 360), "1명"),
+                         dict(general_members=3, family_members=3, family_home="모두 무주택", car=0, household_car=0))
+        # 1인 가구는 본인 소득이 곧 세대 합산 소득이고, 자녀가 없으면 출생자녀도 없음이에요.
+        self.assertEqual(form_prefill("1인", "보유", None, (0, 0), "없음"),
+                         dict(general_members=1, family_home="주택 보유", household_monthly=(0, 0), recent_children="없음"))
+        # '4인 이상'·미입력은 정확한 인원을 몰라 채우지 않습니다.
+        self.assertEqual(form_prefill("4인 이상", None, "있음", (250, 320), None), {})
+
+    @mock.patch("dotenv.load_dotenv")
+    @mock.patch("housing.fetch_records", return_value=([ROW], None))
+    @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
+    def test_search_puts_prefill_in_profile(self, pdf, fetch, env):
+        app = AppTest.from_file("app.py", default_timeout=10).run()
+        search(app, household_choice="3인", home_choice="무주택", car_choice="없음")
+        profile = app.session_state.base_profile
+        self.assertEqual((profile["family_members"], profile["family_home"], profile["household_car"]), (3, "모두 무주택", 0))
+        self.assertFalse(app.exception)
+
+
 class OtherRentalScreenTests(TestCase):
     """장기전세·장애인 자립특화형 공고는 판단 근거 창에서 필요한 정보를 더 받아 다시 비교합니다."""
 

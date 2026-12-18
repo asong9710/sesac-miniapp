@@ -370,6 +370,8 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 [class*="st-key-amount_done_"],[class*="st-key-extra_done_"]{border:1px solid var(--line);border-radius:var(--r-md);padding:4px 8px 4px 14px}
 .ev-done{display:flex;align-items:center;gap:10px;font-size:var(--t-md)}
 .ev-done span:last-child{color:var(--muted)}
+.ev-done span.ev-from{margin-left:2px;padding:1px 7px;border-radius:999px;background:#eef6f1;color:#2f6b4f;font-size:11px;font-weight:600}
+.ev-done b+span{color:var(--muted)}
 .ev-tick{width:20px;height:20px;border-radius:50%;background:var(--pass);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:800}
 .ev-rows{border:1px solid var(--line);border-radius:var(--r-sm)}
 .ev-rows.bad{border-color:#f3c3c0;background:#fffafa}.ev-rows.warn{border-color:#f1d3a6;background:#fffaf2}

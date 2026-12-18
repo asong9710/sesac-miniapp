@@ -27,6 +27,26 @@ def marriage_profile(choice):
             "7년 넘음": dict(marriage="기혼", marriage_7years="아니요")}.get(choice, {})
 
 
+def form_prefill(household, home, car, monthly, children):
+    """첫 화면 값으로 판단 근거 창에서 같은 내용을 묻는 항목을 미리 채웁니다. 창에서 '바꾸기'로 고칠 수 있어요."""
+    values = {}
+    if household in ("1인", "2인", "3인"):
+        # '4인 이상'은 정확한 인원을 몰라 창에서 4인부터 고르게 합니다.
+        values["general_members"] = int(household[0])
+        if household != "1인":
+            values["family_members"] = int(household[0])
+    if home:
+        values["family_home"] = "모두 무주택" if home == "무주택" else "주택 보유"
+    if car == "없음":
+        values.update(car=0, household_car=0)
+    if household == "1인":
+        # 혼자 사는 세대는 본인 소득이 곧 세대 합산 소득이에요.
+        values["household_monthly"] = monthly
+    if children == "없음":
+        values["recent_children"] = "없음"
+    return values
+
+
 def priority_profile(choice):
     """1순위 조건 선택을 비교에 쓰는 값으로 바꿉니다.
 
