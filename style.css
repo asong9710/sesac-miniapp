@@ -383,3 +383,7 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 /* 판단 근거 팝업은 앱 배경색(초록빛 회색) 대신 흰 바탕으로 둡니다. */
 [data-testid="stDialog"] [role="dialog"] {background:var(--surface)}
 [data-testid="stDialog"] > div:has(> [role="dialog"]) {background:var(--surface)}
+
+/* 필수 입력(생년월일·월평균 소득): 노란색으로 표시하고 라벨에 '필수'를 붙입니다. */
+.st-key-birth [data-baseweb="input"],.st-key-income_range [data-baseweb="select"]>div{background:#fff8db!important;border-color:#f0c94a!important}
+.st-key-birth label p::after,.st-key-income_range label p::after{content:"필수";margin-left:6px;padding:1px 6px;border-radius:999px;background:#fde68a;color:#7a5600;font-size:11px;font-weight:700;vertical-align:1px}

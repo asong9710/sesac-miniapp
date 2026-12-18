@@ -92,8 +92,8 @@ class GeneralPurchaseTest(unittest.TestCase):
         self.assertIn("합산 월평균소득", result["summary"])
 
     def test_district_outside_list_and_threshold_answers(self):
-        # 공고의 9개 자치구 밖 주민은 신청할 수 없습니다.
-        self.assertEqual(compare(self.notice, profile(registered_district="목록에 없는 곳 (신청 불가)"))["status"], FAIL)
+        # 공고의 9개 자치구 밖 주민(예: 성동구)은 이 공고에 신청할 수 없습니다.
+        self.assertEqual(compare(self.notice, profile(registered_district="성동구"))["status"], FAIL)
         # 출생자녀 수를 모를 때도 '기준 이하인지' 구간 답으로 자산을 비교합니다(기본 상한 이하면 충족).
         result = compare(self.notice, profile(recent_children=None, household_assets=(0, 10_000), household_car=(0, 1_000)))
         assets = next(c for c in result["checks"] if c["확인 항목"] == "세대구성원 합산 총자산")
