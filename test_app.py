@@ -1221,7 +1221,8 @@ class KakaoMapTests(TestCase):
         self.assertFalse(app.exception)
         self.assertTrue(app.session_state.kakao_failed)
         self.assertTrue(app.get("iframe"))
-        self.assertTrue(any("카카오맵을 불러오지 못해" in c.value for c in app.caption))
+        self.assertTrue(any("공개 지도로 보여 드려요" in c.value for c in app.caption))
+        self.assertFalse(any("개발자 콘솔" in c.value for c in app.caption))
 
 
 class KakaoRestTests(TestCase):
