@@ -154,6 +154,8 @@ root = Path.cwd()
 scope = {"__file__":str(root / "app.py"), "__name__":"분리표시검사"}
 exec(compile((root / "app.py").read_text().split("# 바꿀 자리: 화면 글")[0], "app.py", "exec"), scope)
 scope["state"] = st.session_state
+# 카드 입지 칸은 시험에서 주변을 실제로 조회하지 않게 막아 둬요.
+scope["analyze"] = lambda address, point=None: dict(error="시험에서는 조회하지 않아요")
 n, rows, review, filters = card_data("single")
 n["rows"][0]["api_monthly_rent"] = ""
 filters["rent"] = 200000

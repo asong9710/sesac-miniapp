@@ -54,6 +54,8 @@ source = (root / "app.py").read_text().split("# 바꿀 자리: 화면 글")[0]
 scope = {{"__file__":str(root / "app.py"), "__name__":"공고카드검사"}}
 exec(compile(source, "app.py", "exec"), scope)
 scope["state"] = st.session_state
+# 카드 입지 칸은 시험에서 주변을 실제로 조회하지 않게 막아 둬요.
+scope["analyze"] = lambda address, point=None: dict(error="시험에서는 조회하지 않아요")
 n, rows, review, filters = card_data({kind!r})
 for raw, updates in zip(n["rows"], {row_overrides or []!r}):
     raw.update(updates)
@@ -121,9 +123,14 @@ class NoticeCardTests(TestCase):
         self.assertEqual(app.button(key="save"+key).label, "비교 중")
         app.button(key="save"+key).click().run()
         self.assertEqual(app.session_state.saved, {})
+        # 집이 하나인 공고는 자세히의 입지 칸에서 입지 분석 탭으로 가요.
+        self.assertFalse([b for b in app.button if b.key == "geo"+key])
+        app.button(key="open"+key).click().run()
         app.button(key="geo"+key).click().run()
+        # 지도 크게 보기는 탭을 옮기지 않고 그 주소의 입지 분석을 팝업으로 띄워요.
         self.assertEqual(app.session_state.environment_choice, "서울특별시 동대문구 장안벚꽃로 317")
-        self.assertEqual(app.session_state.view, "입지 분석")
+        self.assertEqual(app.session_state.area_popup, "서울특별시 동대문구 장안벚꽃로 317")
+        self.assertNotIn("view", app.session_state)
 
     def test_house_list_is_independent_and_bookmark_does_not_pick_arbitrary_house(self):
         app = card_app("many")
@@ -162,3 +169,55 @@ class NoticeCardTests(TestCase):
         text = markup(app) + " ".join(c.value for c in app.caption) + " ".join(m.value for m in app.markdown)
         for value in ["수도권 기본 지원 한도", "12,000만 원", "공고상 기본 연이율", "PDF", "100호", "예시"]:
             self.assertIn(value, text)
+
+
+AREA = dict(source="kakao", facility_radius=1000, point=(37.58, 127.07), air={},
+            nearby={"편의점": [dict(name="편의점", meters=60)], "버스정류장": [dict(name="정류장", meters=70)],
+                    "전철역": [dict(name="역", meters=900)]},
+            analysis=("무난 · 걸어서 장 보기 편하지만 지하철은 조금 멀어요", True), analysis_version=4)
+
+
+class CardAreaTests(TestCase):
+    def test_opened_card_shows_area_section_and_summary_line(self):
+        app = card_app("single")
+        key = app.session_state.fixture_key
+        self.assertNotIn("AI 입지", markup(app))
+        app.session_state.geo = {"서울특별시 동대문구 장안벚꽃로 317": dict(AREA)}
+        app.button(key="open"+key).click().run()
+        self.assertFalse(app.exception)
+        html = markup(app)
+        # 판정 배지와 이유, AI 의견이라는 표시를 함께 보여 줘요.
+        self.assertIn('<span class="verdict v1">무난</span>걸어서 장 보기 편하지만', html)
+        self.assertIn("AI 의견 · 참고용", html)
+        self.assertIn("생활 편의", html)
+        self.assertIn("편의점 1분", html)
+        self.assertEqual(app.button(key="geo"+key).label, "지도 크게 보기")
+        # 접어도 한 번 본 입지 한 줄은 요약에 남아요.
+        app.button(key="open"+key).click().run()
+        self.assertIn("AI 입지", markup(app))
+
+    def test_failed_lookup_explains_and_lease_has_no_area(self):
+        app = card_app("single")
+        key = app.session_state.fixture_key
+        app.button(key="open"+key).click().run()
+        self.assertTrue(any("주변 시설을 불러오지 못했어요" in c.value for c in app.caption))
+        lease = card_app("lease")
+        lease.button(key="open"+lease.session_state.fixture_key).click().run()
+        self.assertNotIn("detail-heading\">입지", markup(lease))
+        self.assertFalse(any("주변 시설" in c.value for c in lease.caption))
+
+
+class CardSectionTests(TestCase):
+    def test_details_are_named_sections_and_stored_area_shows_before_opening(self):
+        app = card_app("single")
+        key = app.session_state.fixture_key
+        # 동기화가 미리 만든 입지가 있으면 자세히를 펼치기 전부터 요약에 한 줄이 보여요.
+        app.session_state.geo = {"서울특별시 동대문구 장안벚꽃로 317": dict(AREA)}
+        app.run()
+        self.assertIn("AI 입지", markup(app))
+        app.button(key="open"+key).click().run()
+        self.assertFalse(app.exception)
+        html = markup(app)
+        self.assertLess(html.index('detail-heading">자격'), html.index('detail-heading">임대조건'))
+        self.assertLess(html.index('detail-heading">임대조건'), html.index('detail-heading">입지'))
+        self.assertFalse(app.get("deck_gl_json_chart"))  # 지도는 지도 크게 보기(입지 분석 탭)에서만 봐요.
