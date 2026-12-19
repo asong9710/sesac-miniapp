@@ -186,3 +186,24 @@ scope["results"]()
         data = ui.dataframe.call_args.args[0]
         saved = next(item for item in data if item["비교 항목"] == "저장 당시 자격")
         self.assertEqual(saved["주택 1"], "지원 가능")
+
+
+class ResultQualityTests(TestCase):
+    """결과 품질 단계: 정렬 기준과 공급 대상 태그."""
+    setUpClass = classmethod(MatchPresentationTests.setUpClass.__func__)
+    setUp = MatchPresentationTests.setUp
+
+    def test_sort_uses_the_same_percent_as_the_card(self):
+        # 희망 조건(접수 중 공고)만 보면 둘 다 100%라 같지만, 카드의 조건 일치 %는 자격 항목까지 합쳐 달라요.
+        low = review(REVIEW, [CHECK, CHECK, CHECK, CHECK, OK])
+        high = review(REVIEW, [OK, OK, OK, CHECK, OK])
+        self.assertEqual(self.scope["match_rate"](low, self.row), self.scope["match_rate"](high, self.row))
+        self.assertGreater(self.scope["match_percent"](high, self.row)[0], self.scope["match_percent"](low, self.row)[0])
+        self.assertIn(f'조건 일치 <b>{self.scope["match_percent"](high, self.row)[0]}%</b>',
+                      self.scope["card_match_badge"](high, self.row))
+
+    def test_target_label_marks_notices_for_specific_households(self):
+        label = self.scope["target_label"]
+        self.assertEqual(label(dict(title="2026년 신혼·신생아 전세임대Ⅱ 입주자 수시모집 공고")), "신혼·신생아 대상")
+        self.assertEqual(label(dict(title="2026 다자녀 전세임대 입주자 수시모집 공고")), "다자녀 대상")
+        self.assertEqual(label(dict(title="[서울지역본부] 일반 매입임대주택 예비입주자 모집공고")), "")
