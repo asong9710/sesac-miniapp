@@ -17,15 +17,15 @@ from dotenv import load_dotenv
 import streamlit as st
 
 from eligibility import (FAIL, PASS, REVIEW, STATUSES, MANUAL, CHECK, NO, OK, MARRIAGES, PRIORITIES, result_for_row,
-                         application_notes, compare, form_prefill, marriage_profile, priority_profile, range_label,
-                         solar_quotes)
+                         application_notes, compare, finish_review, form_prefill, marriage_profile, priority_profile,
+                         range_label, screen_source, solar_quotes, type_result)
 from general_purchase import extract_general_purchase
 from housing import fetch_myhome_announcements, fetch_notice_document, load_notice
 from notice_listing import stored_listings
 from notice_pg import PgStore, database_url
 from notice_terms import lease_example
 from notice_registry import observe, verify_candidate_now, version_state
-from notice_search_graph import build_search_graph
+from notice_search_graph import SearchSteps, build_search_graph
 from quote_source import EXCERPT, INDEXED, SEARCHED, eligibility_source, warm_up
 from search import (DISTRICTS, SORTS, STATES, UNKNOWN, age_on, area_label,
                     SEOUL, day, matches, money, show_date, sort_key, today)
@@ -193,23 +193,6 @@ def search_form():
                    states=STATE_CHOICES[states], state_choice=states,
                    deposit=deposit*10000 if deposit is not None else None,
                    rent=rent*10000 if rent is not None else None, area=area)
-    oldest = now if "마감" not in filters["states"] else now - timedelta(days=CLOSED_DAYS)
-    open_until = lambda n: any((day(loc["end_date"]) or now) >= oldest for loc in n["locations"])
-    stored = stored_notices(tuple(regions), now)
-    if stored:
-        loaded, synced = stored
-        loaded, issues = [n for n in loaded if open_until(n)], []
-    else:
-        with st.spinner("마이홈 공고와 주택별 임대조건을 확인하고 있어요."):
-            notices, issues = fetch_myhome_announcements(regions)
-            notices = [n for n in notices if open_until(n)]
-            with ThreadPoolExecutor(max_workers=3) as pool:
-                loaded = list(pool.map(load_notice, notices))
-        synced = None
-    if filters["move"]:
-        ensure_docs(loaded)
-        for n in loaded:
-            n["move"] = application_notes(n["pages"])[0].get("입주 예정", "")
     pick = lambda value, mapping: mapping.get(value, UNKNOWN)
     state.base_profile = dict(
         age=age, birth=birth, monthly=INCOME_BRACKETS[income],
@@ -229,9 +212,12 @@ def search_form():
                                      household + " 가구" if household else "가구원 수 미입력",
                                      f"주민등록 {region}" if region else "주민등록 지역 미입력"])
     state.household_label = household + " 가구" if household else "가구원 수 미입력"
-    state.update(listings=loaded, filters=filters, issues=issues, searched=now, synced=synced,
-                 editing=False, opened=set(), house_opened=set())
-    run_reviews()
+    # 공고 가져오기(저장본 또는 마이홈 직접 조회)부터 공고별 자격 비교까지 그래프 한 번으로 돌립니다.
+    with st.spinner("공고를 불러와 내 조건과 비교하고 있어요."):
+        result = search_graph().invoke(dict(regions=list(regions), filters=filters, today=now, profile=current_profile()),
+                                       config={"max_concurrency": 3})
+    state.update(listings=result["notices"], filters=filters, issues=result.get("issues", []), searched=now,
+                 synced=result.get("synced"), reviews=result["reviews"], editing=False, opened=set(), house_opened=set())
     state.general_purchase_review_version = 2
     for name in ("status_filter", "page", "evidence_key"):
         state.pop(name, None)
@@ -269,7 +255,7 @@ def info_num(column, label, value=None):
     return column.number_input(label, key=serial(label), persist_state="session", min_value=0.0, value=value, step=1.0, format="%.4f", placeholder="모르면 비워 두세요")
 
 
-@st.cache_data(ttl=600, show_spinner="저장된 공고를 불러오고 있어요.")
+@st.cache_data(ttl=600, show_spinner=False)
 def cached_listings(regions, now):
     """저장본을 10분 캐시합니다. 저장본이 없으면 예외를 내서, 못 읽은 결과는 캐시에 남기지 않습니다."""
     found = stored_listings(PgStore(), regions, now)
@@ -301,8 +287,14 @@ def stored_pages(notices):
             n["pages"] = pages[n["notice_id"]]
 
 
-def ensure_docs(notices):
-    if state.get("synced"):
+def ensure_docs(notices, from_store=None):
+    """원문과 청년매입임대 검증을 준비합니다. from_store 면 저장소의 원문을 먼저 씁니다.
+
+    그래프 노드는 Streamlit 세션 밖(작업 스레드)에서 돌 수 있어 from_store 를 넘겨받고, 그 밖에서는 세션 값을 씁니다.
+    """
+    if from_store is None:
+        from_store = bool(st.session_state.get("synced"))
+    if from_store:
         stored_pages([n for n in notices if "pages" not in n])
     pending = [n for n in notices if "pages" not in n]
     if pending:
@@ -377,18 +369,38 @@ def current_profile():
     return dict(state.get("base_profile", {}), **extras)
 
 
+def open_enough(notice, filters, now):
+    """접수 상태 조건: 마감 공고는 '최근 2주 마감 포함'일 때만 남깁니다."""
+    oldest = now if "마감" not in filters["states"] else now - timedelta(days=CLOSED_DAYS)
+    return any((day(loc["end_date"]) or now) >= oldest for loc in notice["locations"])
+
+
+def read_move_dates(notices, from_store):
+    ensure_docs(notices, from_store)
+    for n in notices:
+        n["move"] = application_notes(n["pages"])[0].get("입주 예정", "")
+
+
+def search_graph():
+    """검색·재비교 그래프(notice_search_graph)에 노드가 부를 앱 함수를 잇습니다.
+
+    테스트가 함수를 바꿔 끼울 수 있게 캐시하지 않고 부를 때마다 만듭니다(1ms 안팎).
+    """
+    return build_search_graph(SearchSteps(
+        load_stored=stored_notices, fetch_live=fetch_myhome_announcements, load_detail=load_notice,
+        keep=open_enough, read_move=read_move_dates,
+        select=lambda notice, filters, now: bool(matches(notice, filters, now, SORTS[0])),
+        prepare=ensure_docs, screen=screen_source, type_result=type_result, finish=finish_review))
+
+
 def run_reviews():
+    """받아 둔 공고로 그래프의 재비교 길(START → select_candidates)을 돌립니다."""
     if "listings" not in state:
         return
-    graph = build_search_graph(
-        lambda notice, filters, now: bool(matches(notice, filters, now, SORTS[0])),
-        ensure_docs,
-        compare,
-    )
     with st.spinner("검색된 공고의 기준과 내 조건을 비교하고 있어요."):
-        result = graph.invoke(dict(notices=state.listings, filters=state.filters,
-                                   today=today(), profile=current_profile()),
-                              config={"max_concurrency": 3})
+        result = search_graph().invoke(dict(notices=state.listings, filters=state.filters, today=today(),
+                                            profile=current_profile(), synced=state.get("synced")),
+                                       config={"max_concurrency": 3})
     state.reviews = result["reviews"]
 
 
