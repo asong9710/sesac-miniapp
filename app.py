@@ -131,6 +131,10 @@ def recently_open(row, now):
 
 # ── 공고 탐색: 입력 ─────────────────────────────────────────────
 
+def form_section(title, note):
+    st.html(f'<p class="form-sec">{title}<span> · {note}</span></p>')
+
+
 def search_form():
     browser_inputs(state, dict(income_range=list(INCOME_BRACKETS), household_choice=HOUSEHOLDS,
                               home_choice=["무주택", "보유"], priority_choice=PRIORITIES,
@@ -141,10 +145,9 @@ def search_form():
         condition_summary()
         return
     with st.container(key="search", border=False):
-        left, right = st.columns(2, gap="medium")
-        with left.container(border=True, key="card_profile"):
-            st.markdown("#### :material/person: 나의 신청 조건")
-            # 꼭 넣어야 하는 생년월일과 월평균 소득을 맨 앞 줄에 둡니다.
+        # 한 장짜리 폼: 맨 위 한 줄(필수 두 칸 + 희망 지역)만 채워도 찾을 수 있고, 나머지는 펼친 채 두 묶음으로 나눕니다.
+        with st.container(border=True, key="card_profile"):
+            st.markdown("#### :material/person: 내 조건과 원하는 집")
             a, b = st.columns(2)
             birth = a.date_input("생년월일", value=None, min_value=date(1930, 1, 1), max_value=today(),
                                   key="birth", persist_state="session", format="YYYY.MM.DD",
@@ -152,13 +155,17 @@ def search_form():
             income = b.selectbox("월평균 소득 (세전)", list(INCOME_BRACKETS), index=None, placeholder="구간 선택",
                                  key="income_range", persist_state="session",
                                  help="공고 기준 금액이 고른 구간 안에 있으면 '확인 필요'로 알려드려요.")
-            household = st.segmented_control("가구원 수", HOUSEHOLDS, key="household_choice", persist_state="session", width="stretch")
             a, b = st.columns(2, vertical_alignment="bottom")
-            home = a.segmented_control("주택 소유 (세대 전원)", ["무주택", "보유"], key="home_choice", persist_state="session", width="stretch",
+            regions = a.pills("희망 지역", ["서울", "경기"], selection_mode="multi", default=["서울"],
+                              key="regions", persist_state="session", width="stretch")
+            districts = b.multiselect("시·군·구", DISTRICTS["서울"] + DISTRICTS["경기"], placeholder="전체 지역 · 여러 곳 선택 가능",
+                                      key="districts", persist_state="session")
+
+            form_section("가구와 자산", "입력할수록 확인 필요가 줄어요")
+            a, b = st.columns(2, vertical_alignment="bottom")
+            household = a.segmented_control("가구원 수", HOUSEHOLDS, key="household_choice", persist_state="session", width="stretch")
+            home = b.segmented_control("주택 소유 (세대 전원)", ["무주택", "보유"], key="home_choice", persist_state="session", width="stretch",
                                        help="함께 사는 세대구성원 중 한 명이라도 집이 있으면 '보유'를 고르세요.")
-            priority = b.selectbox("1순위 조건", PRIORITIES, key="priority_choice", persist_state="session",
-                                   help="해당하는 것 하나를 고르세요. 수급자는 생계·의료·주거급여를 받는 가구예요(교육급여만 받으면 제외). "
-                                        "최종 확인은 증명서로 해요.")
             # 혼인·자녀·신생아는 신혼·다자녀 공고를 함께 가르므로 붙여 둡니다.
             marriage = st.segmented_control("혼인 여부 · 혼인 기간", MARRIAGES, key="marriage_choice", persist_state="session", width="stretch",
                                             help="7년 이내·넘음은 혼인신고일부터 센 기간이에요.")
@@ -166,7 +173,7 @@ def search_form():
                                             width="stretch", help="다자녀 공고는 미성년 자녀가 2명 이상이어야 해요. 임신 중인 태아도 한 명으로 세요.")
             newborn = st.checkbox("2년 안에 태어났거나 임신 중인 자녀가 있어요", key="newborn_check", persist_state="session",
                                   help="신혼·신생아 공고의 신생아 가구 기준이에요. 기준일은 공고마다 다를 수 있어요.")
-            # 아래 두 항목은 선택이에요. 넣어 두면 판단 근거 창에서 다시 묻지 않아요.
+            # 주민등록과 자동차는 선택이에요. 넣어 두면 판단 근거 창에서 다시 묻지 않아요.
             a, b = st.columns(2, vertical_alignment="bottom")
             province = a.selectbox("주민등록 시·도 (선택)", ["서울", "경기", "서울·경기 밖"], index=None,
                                    format_func=lambda v: {"서울": "서울특별시", "경기": "경기도"}.get(v, v),
@@ -174,20 +181,20 @@ def search_form():
             district_options = DISTRICTS.get(province, [])
             if state.get("home_district") not in district_options:
                 state.home_district = None
-            region = a.selectbox("주민등록 시·군·구 (선택)", district_options, index=None, placeholder="시·군·구 선택",
+            region = b.selectbox("주민등록 시·군·구 (선택)", district_options, index=None, placeholder="시·군·구 선택",
                                  key="home_district", persist_state="session",
                                  disabled=not district_options,
                                  help="주민등록 자치구에 사는 사람만 받는 공고(일반 매입임대 등)를 비교할 때 써요.")
             if province == "서울·경기 밖":
                 region = "서울·경기 밖"
+            a, b = st.columns(2, vertical_alignment="bottom")
+            priority = a.selectbox("1순위 조건", PRIORITIES, key="priority_choice", persist_state="session",
+                                   help="해당하는 것 하나를 고르세요. 수급자는 생계·의료·주거급여를 받는 가구예요(교육급여만 받으면 제외). "
+                                        "최종 확인은 증명서로 해요.")
             car = b.segmented_control("자동차 보유 (세대 전원, 선택)", ["없음", "있음"], key="car_choice", persist_state="session", width="stretch",
                                       help="세대구성원 누구도 차가 없으면 '없음'이에요. 판단 근거 창의 차량가액 질문을 '차 없음'으로 채워요.")
-        with right.container(border=True, key="card_wish"):
-            st.markdown("#### :material/home: 원하는 집")
-            regions = st.pills("희망 지역", ["서울", "경기"], selection_mode="multi", default=["서울"],
-                               key="regions", persist_state="session", width="stretch")
-            districts = st.multiselect("시·군·구", DISTRICTS["서울"] + DISTRICTS["경기"], placeholder="전체 지역 · 여러 곳 선택 가능",
-                                       key="districts", persist_state="session")
+
+            form_section("원하는 집", "비우면 제한 없이 찾아요")
             a, b = st.columns(2)
             deposit = a.number_input("최대 보증금 (만 원)", min_value=0, value=None, step=100, placeholder="제한 없음", key="deposit", persist_state="session")
             rent = b.number_input("최대 월세 (만 원)", min_value=0.0, value=None, step=1.0, placeholder="제한 없음", key="rent", persist_state="session")
