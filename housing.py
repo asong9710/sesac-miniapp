@@ -791,6 +791,10 @@ def _normalize_pages(pages):
 
 def fetch_notice_document(announcement):
     """PDF 파일 기준 쪽 번호와 실제 다운로드한 파일의 해시를 보존합니다."""
+    from saved_documents import load_stored_document
+    stored = load_stored_document(announcement)
+    if stored:
+        return stored
     data, link = _fetch_notice_pdf(announcement)
     return _normalize_pages(_notice_pages(data)), link, sha256(data).hexdigest() if data else None
 
@@ -866,19 +870,23 @@ def _unit_rows(notice, units, pages, api_rows):
 
 
 def load_notice(notice):
+    from saved_documents import load_stored_document
+    stored = load_stored_document(notice)
+    if stored:
+        pages, link, digest = stored
+        notice = dict(notice, pages=pages, pdf=link, pdf_sha256=digest)
     kind = notice.get("housing_type", "")
     api_rows = announcement_location_rows(notice)
     title = notice.get("title", "")
     if "전세임대" in compact(kind) or ("전세임대" in compact(title) and "매입" not in title):
-        data, link = _fetch_notice_pdf(notice)
-        pages = _normalize_pages(_notice_pages(data))
+        pages, link, digest = stored or fetch_notice_document(notice)
         terms = lease_terms(pages)
         for row in api_rows:
             row.update(address="확인 필요", household_count="확인 필요", exclusive_area="확인 필요",
                        api_deposit="", api_monthly_rent="")
         return dict(notice, rows=api_rows, detailed=False, terms_source="전세임대",
                     lease=terms, pages=pages, pdf=link,
-                    pdf_sha256=sha256(data).hexdigest() if data else None,
+                    pdf_sha256=digest,
                     terms_status="확인" if terms else "원문 확인" if any(pages) else "원문 미확보")
 
     rows = fetch_lh_unit_rows(notice)
@@ -886,22 +894,29 @@ def load_notice(notice):
         return dict(notice, rows=rows, detailed=True, terms_source="공급주택목록")
     if "일반매입임대주택" in compact(title) and "청년" not in title:
         # 예비입주자 공고는 집이 정해지지 않아, 원문의 자치구 × 가구 유형 모집 단위를 행으로 씁니다.
-        data, link = _fetch_notice_pdf(notice)
-        pages = _normalize_pages(_notice_pages(data))
+        pages, link, digest = stored or fetch_notice_document(notice)
         rows = _unit_rows(notice, recruitment_units(pages), pages, api_rows)
         if rows:
             return dict(notice, rows=rows, detailed=True, terms_source="모집단위", pages=pages, pdf=link,
-                        pdf_sha256=sha256(data).hexdigest() if data else None)
+                        pdf_sha256=digest)
     kind = next((v for v in ("행복주택","국민임대") if v in compact(kind) or v in compact(title)), kind)
     if kind in {"행복주택", "국민임대"}:
+        # 주택형·금액 표의 좌표 분석은 기존 PDF 기능을 유지합니다.
         data, link = _fetch_notice_pdf(notice)
         raw_pages = _notice_pages(data)
         try:
             terms = pdf_housing_types(data, kind) if data else []
         except Exception:
             terms = []
+        digest = sha256(data).hexdigest() if data else None
+        pages = _normalize_pages(raw_pages)
+        if stored and (not data or digest == stored[2]):
+            pages, link, digest = stored
+        elif data:
+            notice.pop("document_source", None)
+            notice.pop("stored_pdf_key", None)
         return dict(notice, rows=_type_rows(notice, terms, raw_pages, api_rows) if terms else api_rows,
                     detailed=False, terms_source="주택형" if terms else "마이홈",
                     terms_status="확인" if terms else "원문 확인" if any(raw_pages) else "원문 미확보",
-                    pages=_normalize_pages(raw_pages), pdf=link)
+                    pages=pages, pdf=link, pdf_sha256=digest)
     return dict(notice, rows=api_rows, detailed=False, terms_source="마이홈")

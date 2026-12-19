@@ -140,7 +140,7 @@ def matches(notice, filters, now, order, rank=None, review=None):
                 prices.setdefault(price_key(item),set()).add((item["deposit"],item["rent"]))
     move_unknown = False
     if filters.get("move"):
-        when = re.fullmatch(r"(20\d{2})년(\d{1,2})월(?:예정)? \(PDF \d+쪽\)", notice.get("move", ""))
+        when = re.fullmatch(r"(20\d{2})년(\d{1,2})월(?:예정)? \(PDF \d+(?:~\d+)?쪽\)", notice.get("move", ""))
         if not when or "예비" in notice["title"]:
             move_unknown = True
         else:

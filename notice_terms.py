@@ -4,6 +4,7 @@ from io import BytesIO
 import re
 
 import pdfplumber
+from saved_documents import page_label
 
 
 def compact(value):
@@ -21,7 +22,7 @@ def lease_terms(pages):
     """서로 다른 공고의 기준을 섞지 않고, 현재 읽은 원문에서만 채웁니다."""
     terms = {}
     for number, page in enumerate(pages, 1):
-        body = compact(page)
+        body = compact(page.replace("|", " ") if hasattr(pages, "ranges") else page)
         if "전세보증금지원한도액" in body and "수도권(서울,경기,인천)" in body:
             support = re.search(r"단독형1인([\d,]+(?:백만원|만원|원))/호", body)
             if support:
@@ -52,6 +53,8 @@ def lease_terms(pages):
         count = re.search(r"공급호수[:：]([\d,]+)호", body)
         if number <= 2 and count:
             terms.setdefault("count", (int(count[1].replace(",", "")), number))
+    if hasattr(pages, "ranges"):
+        return {key: (value, page_label(pages, page)) for key, (value, page) in terms.items()}
     return terms
 
 

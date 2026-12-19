@@ -44,7 +44,7 @@ def card_data(kind="general"):
     return n, rows, review, filters
 
 
-def card_app(kind="general"):
+def card_app(kind="general", status=None):
     return AppTest.from_string(f'''
 from pathlib import Path
 import streamlit as st
@@ -55,14 +55,18 @@ scope = {{"__file__":str(root / "app.py"), "__name__":"공고카드검사"}}
 exec(compile(source, "app.py", "exec"), scope)
 scope["state"] = st.session_state
 n, rows, review, filters = card_data({kind!r})
+if {status!r} is not None:
+    review = dict(review, status={status!r})
 s = st.session_state
 s.setdefault("saved", {{}})
 s.setdefault("opened", set())
 s.filters = filters
 s.reviews = {{n["notice_id"]:review}}
+s.listings = [n]
 s.fixture_key = scope["serial"](n["notice_id"])
 st.html(root / "style.css")
 scope["listing"](n, rows, review)
+scope["show_open_evidence"]()
 ''', default_timeout=15).run()
 
 

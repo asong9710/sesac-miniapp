@@ -10,6 +10,7 @@ from notice_index import SOURCES
 from notice_rules import DEFAULT_RULES
 from solar import chat
 from search import UNKNOWN, age_on, money, PASS, REVIEW, MANUAL, FAIL, STATUSES, row_review
+from saved_documents import page_label, review_sources
 
 OK, NO, CHECK = "충족", "미충족", "확인 필요"
 
@@ -133,6 +134,8 @@ def check(page, label, value, expected, result, source=None):
     location = f"PDF {page}쪽"
     if source:
         location = f"PDF {source['pdf_page']}쪽 · 인쇄 {source['printed_page']}쪽"
+        if source.get("pdf_page_end", source["pdf_page"]) > source["pdf_page"]:
+            location = f"PDF {source['pdf_page']}~{source['pdf_page_end']}쪽"
         if source.get("side") not in (None, "전체"):
             location += f" {source['side']}"
     return {"확인 항목": label, "내 조건": str(value) if value is not None else UNKNOWN,
@@ -1041,6 +1044,7 @@ def finish_review(notice, profile, result, rules=None):
     """판정에 화면이 쓰는 내 조건 값(성별·순위·가구원 수 등)을 붙입니다."""
     if "청년매입임대" in compact(notice["title"]) and profile.get("priority") == "해당 없음" and not rules:
         result["excluded"] = [1]
+    result = review_sources(result, notice.get("pages", []))
     return dict(result, gender=profile.get("gender"), priority=profile.get("priority"), earned=profile.get("earned"),
                 household=profile.get("household") if profile.get("household_known") else None)
 
@@ -1067,11 +1071,12 @@ def result_for_row(row, review):
             result = dict(result, checks=checks, status=FAIL if row_district else REVIEW,
                           summary=(f"신청 자치구 주민등록 미충족 (입력 {district}, 공급 {row_district}, {location['근거']})"
                                    if row_district else "공급 자치구를 확인하지 못했습니다. 원문을 확인하세요."))
-    if result["status"] == PASS:
-        if row.get("needs_gender"):
-            return dict(result, status=REVIEW, summary="이 주택은 성별 제한이 있습니다. 입주자 성별을 입력하세요.")
-        if row["missing"] or row["state"] not in ("접수 중", "접수 예정"):
-            return dict(result, status=MANUAL, summary="자격 예비 비교는 통과했지만 희망 조건 또는 접수 일정을 확인해야 합니다.")
+    if result["status"] == PASS and row.get("needs_gender"):
+        result = dict(result, status=REVIEW, summary="이 주택은 성별 제한이 있습니다. 입주자 성별을 입력하세요.")
+    # 성별·주민등록 등 필수 자격을 먼저 보존합니다. 예산이나 일정의 미확인은 별개입니다.
+    result = dict(result, qualification_status=result["status"], qualification_summary=result.get("summary", ""))
+    if result["status"] == PASS and (row["missing"] or row["state"] not in ("접수 중", "접수 예정")):
+        return dict(result, status=MANUAL, summary="자격 예비 비교는 통과했지만 희망 조건 또는 접수 일정을 확인해야 합니다.")
     return result
 
 
@@ -1089,11 +1094,11 @@ def application_notes(pages):
         }.items():
             match = re.search(pattern, text)
             if match:
-                notes.setdefault(label, f"{match[1].replace('~', ' ~ ')} (PDF {page}쪽)")
+                notes.setdefault(label, f"{match[1].replace('~', ' ~ ')} (PDF {page_label(pages, page)}쪽)")
         if "제출서류" in text or "공통서류" in text:
             for doc in ["주민등록표등본", "주민등록표초본", "가족관계증명서", "개인정보수집", "금융정보", "자산보유사실확인서", "재학증명서"]:
                 if doc in text:
-                    docs.setdefault({"금융정보": "금융정보 제공 동의 관련 서류", "개인정보수집": "개인정보 수집 동의 관련 서류"}.get(doc, doc), page)
+                    docs.setdefault({"금융정보": "금융정보 제공 동의 관련 서류", "개인정보수집": "개인정보 수집 동의 관련 서류"}.get(doc, doc), page_label(pages, page) if hasattr(pages, "ranges") else page)
     return notes, docs
 
 
@@ -1103,7 +1108,7 @@ def excerpt(pages):
         match = re.search(r"(입주|신청)\s*자격|소득\s*기준|입주\s*순위", page)
         if match:
             part = page[max(0, match.start()-30):match.start()+2100]
-            selected[str(i)] = re.sub(r"\d{2,4}[-)]\s*\d{3,4}-\d{4}", "[생략]", part)
+            selected[page_label(pages, i)] = re.sub(r"\d{2,4}[-)]\s*\d{3,4}-\d{4}", "[생략]", part)
         if len(selected) == 4:
             break
     return selected

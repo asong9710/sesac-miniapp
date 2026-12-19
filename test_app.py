@@ -854,7 +854,7 @@ class OtherRentalScreenTests(TestCase):
 
 
 class MatchSortTests(TestCase):
-    """자격 우선 정렬은 같은 판정 안에서 조건 일치 비율이 높은 공고를 먼저 보여 주고, 카드에 그 개수를 보여 줍니다."""
+    """자격 우선 정렬은 같은 판정 안에서 희망 조건이 더 맞는 공고를 먼저 보여 줍니다."""
 
     @mock.patch("dotenv.load_dotenv")
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
