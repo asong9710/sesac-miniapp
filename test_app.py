@@ -1453,10 +1453,15 @@ class HeadlineTests(TestCase):
         with mock.patch("neighborhood_view.st.html") as html, mock.patch("neighborhood_view.st.container") as row:
             render_summary(self.result())
         body = html.call_args_list[0].args[0]
-        self.assertIn('<div class="as-head">역 앞이라 편하지만 소음은 각오해야 해요</div>', body)
+        # AI 답에 판정이 없으면 규칙 판정(소음 주의 → 고민 필요)을 배지로 붙여요.
+        self.assertIn('<div class="as-head"><span class="verdict v2">고민 필요</span> 역 앞이라 편하지만 소음은 각오해야 해요</div>', body)
+        self.assertIn("AI 입지 의견 · 참고용", body)
         self.assertNotIn('class="area-ai"', body)
         # 소음 주의 태그는 주의 색으로 칠합니다(공기 다음 두 번째 알약).
-        self.assertIn("button:nth-of-type(2){background:var(--warn-bg)", html.call_args_list[1].args[0])
+        styles = " ".join(c.args[0] for c in html.call_args_list if "nth-of-type" in c.args[0])
+        self.assertIn("button:nth-of-type(2){background:var(--warn-bg)", styles)
+        # 가구를 고르지 않아 판정 아래에 이 집의 강점 한 줄이 붙어요.
+        self.assertTrue(any("이 집의 강점" in c.args[0] for c in html.call_args_list))
         self.assertEqual(row.return_value.pills.call_args.args[1], ["공기", "소음"])
 
 

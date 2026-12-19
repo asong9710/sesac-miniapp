@@ -18,6 +18,7 @@ from langchain_core.documents import Document
 
 TABLE = "notice_chunks"
 LISTINGS = "notice_listings"  # 검색 화면이 읽는 공고·주택별 행(동기화가 채움)
+AREAS = "notice_areas"  # 공고 주소별 입지 분석과 한 줄 평가(동기화가 채움)
 DIMENSIONS = 384
 SCHEMA = f"""
 create extension if not exists vector;
@@ -44,6 +45,11 @@ create table if not exists {LISTINGS} (
     notice jsonb not null,
     pages jsonb,
     synced_at timestamptz not null default now()
+);
+create table if not exists {AREAS} (
+    address text primary key,
+    area jsonb not null,
+    made_at timestamptz not null default now()
 );
 """
 OPERATORS = {"$ne": "<>", "$lt": "<", "$gt": ">", "$lte": "<=", "$gte": ">="}
@@ -233,6 +239,30 @@ class PgStore:
         with self.connection() as conn:
             rows = conn.execute(f"select notice_id, pages from {LISTINGS} where notice_id = any(%s) "
                                 "and pages is not null", [list(notice_ids)]).fetchall()
+        return {r[0]: r[1] for r in rows}
+
+
+    # 공고 주소별 입지 분석입니다. 동기화가 만들고, 검색 화면이 카드 요약의 입지 한 줄로 읽습니다.
+    def area_times(self):
+        """{주소: 만든 시각}."""
+        with self.connection() as conn:
+            rows = conn.execute(f"select address, made_at from {AREAS}").fetchall()
+        return {r[0]: r[1] for r in rows}
+
+    def save_area(self, address, area):
+        with self.connection() as conn:
+            conn.execute(f"insert into {AREAS} (address, area, made_at) values (%s, %s::jsonb, now()) "
+                         "on conflict (address) do update set area = excluded.area, made_at = excluded.made_at",
+                         [address, json.dumps(clean(area), ensure_ascii=False)])
+
+    def keep_areas(self, addresses):
+        with self.connection() as conn:
+            return conn.execute(f"delete from {AREAS} where not (address = any(%s))", [list(addresses)]).rowcount
+
+    def load_areas(self):
+        """{주소: 입지 결과}."""
+        with self.connection() as conn:
+            rows = conn.execute(f"select address, area from {AREAS}").fetchall()
         return {r[0]: r[1] for r in rows}
 
 
