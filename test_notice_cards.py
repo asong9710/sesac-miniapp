@@ -87,8 +87,9 @@ class NoticeCardTests(TestCase):
             self.assertIn(text, initial)
         self.assertNotIn("기존 입주</dt>", initial)
         # 지역명만 있는 모집단위를 개별 주택 주소로 보내지 않습니다.
+        # 주소가 없는 공고에는 눌러도 안내만 뜨는 입지 분석 버튼을 두지 않아요.
         self.assertFalse([b for b in app.button if b.key == "geo"+app.session_state.fixture_key])
-        self.assertTrue(any("계약 당일" in m.value for m in app.markdown))
+        self.assertFalse(app.get("popover"))
         app.button(key="open"+app.session_state.fixture_key).click().run()
         self.assertFalse(app.exception)
         html = markup(app) + " ".join(c.value for c in app.caption)
@@ -117,7 +118,7 @@ class NoticeCardTests(TestCase):
         app.button(key="save"+key).click().run()
         self.assertEqual(len(app.session_state.saved), 1)
         self.assertEqual(app.session_state.opened, set())
-        self.assertEqual(app.button(key="save"+key).label, "비교에서 빼기")
+        self.assertEqual(app.button(key="save"+key).label, "비교 중")
         app.button(key="save"+key).click().run()
         self.assertEqual(app.session_state.saved, {})
         app.button(key="geo"+key).click().run()

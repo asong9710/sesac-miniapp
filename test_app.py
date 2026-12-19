@@ -458,7 +458,7 @@ class ScreenTests(TestCase):
         press(app, "판단 근거")
         self.assertFalse(app.exception)
         self.assertEqual(len(app.dataframe), 0)
-        press(app, "주택 비교에 담기")
+        press(app, "비교")
         app.segmented_control(key="view").set_value("주택 비교").run()
         self.assertFalse(app.exception)
         self.assertEqual(len(app.dataframe), 1)
@@ -481,7 +481,8 @@ class ScreenTests(TestCase):
         chat.assert_called_once()
         self.assertFalse(app.exception)
         self.assertEqual(len(app.dataframe), 0)
-        self.assertTrue(app.link_button)
+        # 지원 가능이 아닌 공고는 원문을 버튼 대신 카드 안 글자 링크로 보여 줘요.
+        self.assertIn("공고 원문", " ".join(h.proto.body for h in app.get("html")))
         self.assertTrue(any("계속" in m.value for m in app.info))
 
     @mock.patch("dotenv.load_dotenv")

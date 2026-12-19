@@ -72,6 +72,14 @@ TONES = {PASS: "pass", REVIEW: "unknown", MANUAL: "unknown", FAIL: "fail"}
 # 필터·카드·주택 비교 탭이 같은 이름을 씁니다. 확인 필요의 이유는 배지 옆 작은 글씨(REASONS)로 나눕니다.
 BADGES = {PASS: "지원 가능", REVIEW: "확인 필요", MANUAL: "확인 필요", FAIL: "지원 불가"}
 REASONS = {REVIEW: "추가 입력 필요", MANUAL: "원문 확인"}
+
+
+def status_reason(review):
+    """배지 옆 작은 글씨. 카드·주택 비교 탭이 같은 이유를 보여 주도록 한 곳에서 정합니다."""
+    status = qualification_status(review)
+    if status == REVIEW and review.get("general_districts"):
+        return "지원 전 확인"
+    return REASONS.get(status, "")
 LOGO = """<svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><defs>
 <filter id="felt-texture" x="-10%" y="-10%" width="120%" height="120%">
 <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" seed="4" result="noise"/>
@@ -900,16 +908,34 @@ def match_badge(review, row):
             + (f' · {unknown}개 미확인' if unknown else '') + '</span>')
 
 
+def match_percent(review, row):
+    """카드의 조건 일치 %: 신청 자격 검토 항목과 희망 조건을 합쳐 충족한 비율입니다. 항목이 없으면 None."""
+    items = sum(match_items(review, row), [])
+    if not items:
+        return None
+    passed = sum(item == OK for item in items)
+    return round(passed / len(items) * 100), passed, len(items)
+
+
+# 공고 제목에서 공급 대상이 따로 정해진 공고를 알아봅니다. 해당 없는 사람이 건너뛸 수 있게 카드에 회색 태그로 보여 줘요.
+TARGETS = (("신혼", "신혼·신생아 대상"), ("신생아", "신혼·신생아 대상"), ("다자녀", "다자녀 대상"),
+           ("고령자", "고령자 대상"), ("대학생", "대학생 대상"))
+
+
+def target_label(notice):
+    title = str(notice.get("title", ""))
+    return next((label for word, label in TARGETS if word in title), "")
+
+
 def card_match_badge(review, row):
     """지원 가능·확인 필요 공고의 요약에 비교 항목 충족 비율을 표시합니다."""
     if qualification_status(review) not in (PASS, REVIEW, MANUAL):
         return ""
-    items = sum(match_items(review, row), [])
-    if not items:
+    match = match_percent(review, row)
+    if not match:
         return ""
-    passed = sum(item == OK for item in items)
-    percent = round(passed / len(items) * 100)
-    return (f'<span class="match-count" title="신청 자격 검토 항목과 희망 조건 {len(items)}개 중 {passed}개 충족. '
+    percent, passed, total = match
+    return (f'<span class="match-count" title="신청 자격 검토 항목과 희망 조건 {total}개 중 {passed}개 충족. '
             f'신청 가능성이나 당첨 확률을 뜻하지 않아요.">조건 일치 <b>{percent}%</b></span>')
 
 
@@ -953,15 +979,19 @@ def comparison_id(notice, row):
     return serial(notice["notice_id"], row["row_id"], row["plan"], row["place"], row["start"], row["end"])
 
 
-def save(notice, row, key, short=False, corner=False):
-    """집(행)마다 따로 담습니다. 같은 공고의 여러 집을 함께 담아 비교할 수 있어요."""
+def save(notice, row, key, short=False, compact=False):
+    """집(행)마다 따로 담습니다. 같은 공고의 여러 집을 함께 담아 비교할 수 있어요.
+    compact 는 공고 카드의 체크 버튼입니다. 담겼는지 글자와 체크 표시로 바로 보여요."""
     ident = comparison_id(notice, row)
     saved = ident in state.saved
-    label = ("담음" if saved else "비교에 담기") if short else ("비교에서 빼기" if saved else "주택 비교에 담기")
-    hint = (("비교에서 빼기" if saved else "주택 비교에 담기") if corner
-            else "비교에서 빼려면 다시 누르세요." if short and saved else None)
-    if st.button(label, key="save"+key, help=hint,
-                 icon=":material/bookmark:" if saved else ":material/bookmark_border:"):
+    if compact:
+        label, hint = ("비교 중", "비교에서 빼기") if saved else ("비교", "주택 비교에 담기")
+        icon = ":material/check_box:" if saved else ":material/check_box_outline_blank:"
+    else:
+        label = ("담음" if saved else "비교에 담기") if short else ("비교에서 빼기" if saved else "주택 비교에 담기")
+        hint = "비교에서 빼려면 다시 누르세요." if short and saved else None
+        icon = ":material/bookmark:" if saved else ":material/bookmark_border:"
+    if st.button(label, key="save"+key, help=hint, icon=icon, width="stretch" if compact else "content"):
         if saved:
             state.saved.pop(ident)
         else:
@@ -1336,6 +1366,7 @@ def toggle_house_list(key):
 
 
 def listing_location(notice, row, key, many):
+    """주소가 있는 공고에만 입지 분석 버튼을 둡니다. 주소가 없으면 눌러도 안내만 떠서 버튼을 빼요."""
     address = clean_address(row)
     if many:
         st.button("입지 분석", key="geo"+key, icon=":material/location_on:", width="stretch",
@@ -1343,14 +1374,6 @@ def listing_location(notice, row, key, many):
     elif address and notice.get("terms_source") not in ("전세임대", "모집단위"):
         st.button("입지 분석", key="geo"+key, on_click=open_environment, args=(address,),
                   icon=":material/location_on:", width="stretch")
-    else:
-        with st.popover("입지 분석", icon=":material/location_on:", width="stretch"):
-            if notice.get("terms_source") == "모집단위":
-                st.write("주택은 계약 당일 정해져요. 개별 주택 주소가 정해지면 입지 분석에서 조회할 수 있어요.")
-            elif notice.get("terms_source") == "전세임대":
-                st.write("당첨 후 직접 고른 집의 주소를 입지 분석에서 조회해 주세요.")
-            else:
-                st.write("이 공고의 개별 주택 주소를 확인하지 못했어요. 주소를 알면 입지 분석에서 조회할 수 있어요.")
 
 
 def listing(notice, rows, review):
@@ -1366,46 +1389,52 @@ def listing(notice, rows, review):
     with st.container(key=f"listing_{'closed' if closed else TONES[status]}_{key}"):
         any_saved = (any(item[0] == notice["notice_id"] for item in state.saved.values()) if many
                      else comparison_id(notice, row) in state.saved)
-        with st.container(key=f"notice_bookmark_{'saved' if any_saved else 'empty'}_{key}"):
-            if many:
-                st.button("비교할 주택 선택", key="choose"+key,
-                          icon=":material/bookmark:" if any_saved else ":material/bookmark_border:",
-                          help="여러 주택이 있어요. 펼친 목록에서 비교할 집을 골라 주세요.",
-                          on_click=show_house_choices, args=(key, "주택 비교"))
-            else:
-                save(notice, row, key, corner=True)
+        url_ok = public_url(notice["notice_url"])
+        # 지원 가능 공고만 원문 보기가 주 버튼이고, 나머지는 다음 할 일(판단 근거)이 주 버튼, 원문은 글자 링크예요.
+        source_button = bool(url_ok) and status == PASS and not closed
         with st.container(key=f"notice_header_{key}"):
             main, side = st.columns([5, 1.4], vertical_alignment="top")
             badge = BADGES[status] if state.reviews else "자격 검토 전"
-            reason = REASONS.get(status, "") if state.reviews else ""
-            if status == REVIEW and review.get("general_districts"):
-                reason = "지원 전 확인"
+            reason = status_reason(review) if state.reviews else ""
             if notice.get("verification", {}).get("status") == "pending":
                 badge, reason = "기준 검증 대기", ""
             elif notice.get("verification", {}).get("status") == "superseded":
                 badge, reason = "정정공고 확인", ""
             reason_markup = f'<span class="badge-reason">{reason}</span>' if reason else ""
+            target = target_label(notice) if status != FAIL else ""
+            target_markup = f'<span class="target-tag">{escape(target)}</span>' if target else ""
+            source_link = (f'<p class="notice-source"><a href="{escape(notice["notice_url"])}" target="_blank" rel="noopener noreferrer">'
+                           '공고 원문<span aria-hidden="true"> ↗</span></a></p>' if url_ok and not source_button else "")
             main.html(f"""<div class="notice-meta"><span class="qualification"><span class="assessment-label">신청 자격</span><span class="badge {TONES[status]}">{badge}</span>{reason_markup}</span>
                 <span class="org">{escape(str(notice['provider']))} · {escape(str(notice['housing_type']))}</span>
-                {card_match_badge(review, row) if state.reviews else ""}</div>
+                {card_match_badge(review, row) if state.reviews else ""}{target_markup}</div>
                 <h3 class="notice-title">{escape(notice['title'])}</h3>
-                {listing_metadata(notice, row, rows)}{listing_comment(review)}""")
+                {listing_metadata(notice, row, rows)}{source_link}{listing_comment(review)}""")
             with side, st.container(key=f"notice_side_{key}"):
                 st.html(due_markup(row))
-                if public_url(notice["notice_url"]):
+                if source_button:
                     st.link_button("공고 보기", notice["notice_url"], key="official"+key, icon=":material/open_in_new:",
-                                   icon_position="right", type="primary" if status != FAIL and not closed else "secondary", width="stretch")
-                else:
+                                   icon_position="right", type="primary", width="stretch")
+                elif not url_ok:
                     st.caption("공식 링크 확인 필요")
+                if state.reviews:
+                    # 자세히를 펼치지 않아도 카드에서 바로 판단 근거 창을 엽니다. 확인 필요 공고에서는 이것이 다음 할 일이라 주 버튼이에요.
+                    needs_input = status in GROUPS["확인 필요"] and not closed
+                    st.button("판단 근거" + (" · 추가 입력" if status in GROUPS["확인 필요"] else ""), key="why"+key,
+                              icon=":material/fact_check:", width="stretch", type="primary" if needs_input else "secondary",
+                              on_click=state.update, kwargs=dict(evidence_key=key))
                 with st.container(horizontal=True, gap="small", key=f"notice_actions_{key}"):
                     st.button("접기" if opened else "자세히", key="open"+key, on_click=toggle_card, args=(key,),
                               icon=":material/expand_less:" if opened else ":material/expand_more:", width="stretch")
-                    listing_location(notice, row, key, many)
-                if state.reviews:
-                    # 자세히를 펼치지 않아도 카드에서 바로 판단 근거 창을 엽니다.
-                    st.button("판단 근거" + (" · 추가 입력" if status in GROUPS["확인 필요"] else ""), key="why"+key,
-                              icon=":material/fact_check:", width="stretch",
-                              on_click=state.update, kwargs=dict(evidence_key=key))
+                    with st.container(key=f"notice_compare_{'saved' if any_saved else 'empty'}_{key}"):
+                        if many:
+                            st.button("비교 중" if any_saved else "비교", key="choose"+key, width="stretch",
+                                      icon=":material/check_box:" if any_saved else ":material/check_box_outline_blank:",
+                                      help="여러 주택이 있어요. 펼친 목록에서 비교할 집을 골라 주세요.",
+                                      on_click=show_house_choices, args=(key, "주택 비교"))
+                        else:
+                            save(notice, row, key, compact=True)
+                listing_location(notice, row, key, many)
                 if many:
                     house_opened = key in state.get("house_opened", set())
                     st.button("주택 목록 접기" if house_opened else f"주택 목록 {len(all_homes)}호", key="houses"+key,
@@ -1512,7 +1541,7 @@ def results():
                                      key="status_filter", label_visibility="collapsed")
         st.selectbox("공고 정렬", SORTS, key="order", label_visibility="collapsed",
                      format_func=lambda s: "신청 자격 우선" if s == SORTS[0] else s, width=190,
-                     help="필수 신청 자격 판정 순서로 묶고, 같은 판정 안에서 선택한 희망 조건이 더 많이 맞는 공고를 먼저 보여 줘요. 신청 가능성이나 당첨 확률 순서가 아니에요.")
+                     help="필수 신청 자격 판정 순서로 묶고, 같은 판정 안에서 조건 일치 %가 높은 공고를 먼저 보여 줘요. 신청 가능성이나 당첨 확률 순서가 아니에요.")
     if group != "전체":
         active = [(n, [row for row in rows if qualification_status(row["review"]) in GROUPS[group]], r)
                   for n, rows, r in active if qualification_status(r) in GROUPS[group]]
@@ -1520,8 +1549,11 @@ def results():
         _, rows, review = item
         rank = STATUSES.index(qualification_status(review))
         if order == SORTS[0]:
-            return (rank, -match_rate(review, rows[0]), bool(rows[0]["missing"]), STATES.index(rows[0]["state"]),
-                    sort_key(rows[0], order))
+            # 카드에 보이는 조건 일치 %(신청 자격 + 희망 조건)와 같은 값으로 줄 세웁니다.
+            # 희망 조건만 쓰면 지역만 고른 사람은 모두 100%로 같아져 접수 상태 순으로 밀렸어요.
+            percent = (match_percent(review, rows[0]) or (0,))[0]
+            return (rank, -percent, -match_rate(review, rows[0]), bool(rows[0]["missing"]),
+                    STATES.index(rows[0]["state"]), sort_key(rows[0], order))
         return sort_key(rows[0], order)
     active.sort(key=sort)
     if not active:
@@ -1561,10 +1593,44 @@ def favorites():
         return f"<tr><th scope='row'>{label}</th>{cells}</tr>"
     rows = [row for _, (_, _, _, row) in items]
     span = len(items) + 1
-    body = f"<tr class='sec'><th colspan='{span}'>임대 조건</th></tr>"
-    body += best_row("보증금", [r["deposit"] for r in rows], money, "low")
-    body += best_row("월세", [r["rent"] for r in rows], money, "low")
-    body += best_row("전용면적", [r["area"] for r in rows], lambda v: f"{v:g}㎡", "high")
+    def text_row(label, cells):
+        return f"<tr><th scope='row'>{label}</th>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>"
+    def status_cell(r):
+        review = r.get("review")
+        if not review:
+            return "검토 전"
+        status = qualification_status(review)
+        reason = status_reason(review)
+        return (f'<span class="badge {TONES[status]}">{BADGES[status]}</span>'
+                + (f' <span class="badge-reason">{reason}</span>' if reason else ""))
+    def period(r):
+        start, end = r.get("start"), r.get("end")
+        if not start and not end:
+            return UNKNOWN
+        return f"{show_date(start) if start else ''} ~ {show_date(end) if end else ''}".strip()
+    def terms(r):
+        if "lease" in r:
+            facts = dict(lease_facts(r["lease"]))
+            return facts.get("한도 내 본인 부담", UNKNOWN) + (" 본인 부담" if "한도 내 본인 부담" in facts else "")
+        return r.get("plan") or UNKNOWN
+    # 한눈에 보기: 자격·조건 일치·접수·지역·임대조건을 먼저 보여 줍니다.
+    body = f"<tr class='sec'><th colspan='{span}'>한눈에 보기</th></tr>"
+    body += text_row("자격", [status_cell(r) for r in rows])
+    body += best_row("조건 일치", [(match_percent(r["review"], r) or (None,))[0] if r.get("review") else None for r in rows],
+                     lambda v: f"{v}%", "high")
+    body += text_row("접수", [escape(period(r)) for r in rows])
+    body += text_row("지역", [escape(r.get("place") or UNKNOWN) for r in rows])
+    body += text_row("임대조건", [escape(terms(r)) for r in rows])
+    # 담은 공고 모두 값을 모르는 행은 표에서 빼고 아래에 이름만 알려 줍니다.
+    money_rows = [("보증금", [r["deposit"] for r in rows], money, "low"),
+                  ("월세", [r["rent"] for r in rows], money, "low"),
+                  ("전용면적", [r["area"] for r in rows], lambda v: f"{v:g}㎡", "high")]
+    known = [m for m in money_rows if any(v is not None for v in m[1])]
+    empty = [m[0] for m in money_rows if m not in known]
+    if known:
+        body += f"<tr class='sec'><th colspan='{span}'>임대 조건</th></tr>"
+        for label, values, show, better in known:
+            body += best_row(label, values, show, better)
     kinds = sorted({k for r in rows for k in state.geo.get(clean_address(r), {}).get("places", {})})
     if kinds:
         body += f"<tr class='sec'><th colspan='{span}'>생활시설 · 직선거리</th></tr>"
@@ -1573,12 +1639,14 @@ def favorites():
                              lambda v: f"{v:,}m", "low")
     head = "".join(f"<th scope='col'>{n}<small>{escape(title)}</small></th>" for n, (_, (_, title, _, _)) in zip(names, items))
     st.html(f"<table class='compare'><thead><tr><th scope='col'>항목</th>{head}</tr></thead><tbody>{body}</tbody></table>")
+    if empty:
+        st.caption(f"담은 공고 모두 공고문에서 확인이 필요한 항목 · {', '.join(empty)}. 다른 항목은 모든 항목 보기에서 볼 수 있어요.")
     compared = {}
     for name, (_, (nid, title, url, row)) in zip(names, items):
         values = table_row(row)
         saved_review = row.get("review")
         saved_status = qualification_status(saved_review) if saved_review else None
-        values["저장 당시 자격"] = (" · ".join(filter(None, [BADGES.get(saved_status, "검토 전"), REASONS.get(saved_status)]))
+        values["저장 당시 자격"] = (" · ".join(filter(None, [BADGES.get(saved_status, "검토 전"), status_reason(saved_review)]))
                                 if saved_review else "검토 전")
         compared[name] = values
     keys = dict.fromkeys(k for data in compared.values() for k, value in data.items() if value != UNKNOWN)
