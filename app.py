@@ -21,12 +21,14 @@ from eligibility import (FAIL, PASS, REVIEW, STATUSES, MANUAL, CHECK, NO, OK, MA
                          solar_quotes)
 from general_purchase import extract_general_purchase
 from housing import fetch_myhome_announcements, fetch_notice_document, load_notice
+from notice_listing import stored_listings
+from notice_pg import PgStore, database_url
 from notice_terms import lease_example
 from notice_registry import observe, verify_candidate_now, version_state
 from notice_search_graph import build_search_graph
 from quote_source import EXCERPT, INDEXED, SEARCHED, eligibility_source, warm_up
 from search import (DISTRICTS, SORTS, STATES, UNKNOWN, age_on, area_label,
-                    day, matches, money, show_date, sort_key, today)
+                    SEOUL, day, matches, money, show_date, sort_key, today)
 from surroundings import (DEMO, DEMO_ADDRESS, address_candidates, air_quality, analyze, kakao_key,
                           normalize_location, plausible_location)
 from kakao_view import kakao_map, to_geo
@@ -191,12 +193,19 @@ def search_form():
                    states=STATE_CHOICES[states], state_choice=states,
                    deposit=deposit*10000 if deposit is not None else None,
                    rent=rent*10000 if rent is not None else None, area=area)
-    with st.spinner("마이홈 공고와 주택별 임대조건을 확인하고 있어요."):
-        notices, issues = fetch_myhome_announcements(regions)
-        oldest = now if "마감" not in filters["states"] else now - timedelta(days=CLOSED_DAYS)
-        notices = [n for n in notices if any((day(loc["end_date"]) or now) >= oldest for loc in n["locations"])]
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            loaded = list(pool.map(load_notice, notices))
+    oldest = now if "마감" not in filters["states"] else now - timedelta(days=CLOSED_DAYS)
+    open_until = lambda n: any((day(loc["end_date"]) or now) >= oldest for loc in n["locations"])
+    stored = stored_notices(tuple(regions), now)
+    if stored:
+        loaded, synced = stored
+        loaded, issues = [n for n in loaded if open_until(n)], []
+    else:
+        with st.spinner("마이홈 공고와 주택별 임대조건을 확인하고 있어요."):
+            notices, issues = fetch_myhome_announcements(regions)
+            notices = [n for n in notices if open_until(n)]
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                loaded = list(pool.map(load_notice, notices))
+        synced = None
     if filters["move"]:
         ensure_docs(loaded)
         for n in loaded:
@@ -220,7 +229,8 @@ def search_form():
                                      household + " 가구" if household else "가구원 수 미입력",
                                      f"주민등록 {region}" if region else "주민등록 지역 미입력"])
     state.household_label = household + " 가구" if household else "가구원 수 미입력"
-    state.update(listings=loaded, filters=filters, issues=issues, searched=now, editing=False, opened=set(), house_opened=set())
+    state.update(listings=loaded, filters=filters, issues=issues, searched=now, synced=synced,
+                 editing=False, opened=set(), house_opened=set())
     run_reviews()
     state.general_purchase_review_version = 2
     for name in ("status_filter", "page", "evidence_key"):
@@ -259,7 +269,41 @@ def info_num(column, label, value=None):
     return column.number_input(label, key=serial(label), persist_state="session", min_value=0.0, value=value, step=1.0, format="%.4f", placeholder="모르면 비워 두세요")
 
 
+@st.cache_data(ttl=600, show_spinner="저장된 공고를 불러오고 있어요.")
+def cached_listings(regions, now):
+    """저장본을 10분 캐시합니다. 저장본이 없으면 예외를 내서, 못 읽은 결과는 캐시에 남기지 않습니다."""
+    found = stored_listings(PgStore(), regions, now)
+    if found is None:
+        raise LookupError("쓸 수 있는 저장본이 없습니다.")
+    return found
+
+
+def stored_notices(regions, now):
+    """동기화가 저장소에 넣은 공고. 저장본이 오래됐거나 읽지 못하면 None 이라 마이홈을 직접 부릅니다."""
+    if not database_url():
+        return None
+    try:
+        return cached_listings(regions, now)
+    except Exception:
+        return None
+
+
+def stored_pages(notices):
+    """저장소에 넣어 둔 원문 쪽 글을 공고에 채웁니다. 못 읽어도 아래에서 PDF 를 직접 받습니다."""
+    if not notices or not database_url():
+        return
+    try:
+        pages = PgStore().load_pages([n["notice_id"] for n in notices])
+    except Exception:
+        return
+    for n in notices:
+        if n["notice_id"] in pages:
+            n["pages"] = pages[n["notice_id"]]
+
+
 def ensure_docs(notices):
+    if state.get("synced"):
+        stored_pages([n for n in notices if "pages" not in n])
     pending = [n for n in notices if "pages" not in n]
     if pending:
         with ThreadPoolExecutor(max_workers=3) as pool:
@@ -1250,6 +1294,9 @@ def listing_details(notice, row, rows, review, key):
 def results():
     for warning in state.issues:
         st.warning(warning)
+    if state.get("synced"):
+        moment = state.synced.astimezone(SEOUL)
+        st.caption(f"공고 기준 {moment.month}월 {moment.day}일 {moment:%H:%M} · 마이홈 공고를 평일 오전·오후에 한 번씩 저장해 보여 드려요.")
     if not state.listings and state.issues:
         return
     if not state.listings:
@@ -1547,7 +1594,8 @@ start_warm_up()
 
 
 # 공고를 저장소(Supabase)에 넣는 동기화는 앱 접속 때가 아니라 GitHub Actions 예약 실행
-# (.github/workflows/notice-sync-workflow.yml, 매일 한국 시각 09:00)에서 notice_sync.py 로 돌립니다.
+# (.github/workflows/notice-sync-workflow.yml, 평일 한국 시각 09:10·13:10)에서 notice_sync.py 로 돌립니다.
+# 검색은 그 저장본(notice_listing.stored_listings)을 읽고, 오래됐거나 못 읽으면 마이홈을 직접 부릅니다.
 st.html(Path(__file__).with_name("style.css"))
 state = st.session_state
 for name, initial in dict(saved={}, listings=[], reviews={}, geo={}, issues=[], opened=set()).items():
