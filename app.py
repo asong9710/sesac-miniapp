@@ -1546,28 +1546,8 @@ def start_warm_up():
 start_warm_up()
 
 
-@st.cache_resource(show_spinner=False)
-def start_daily_sync(day):
-    """그날 첫 접속 때 한 번, 백그라운드에서 마이홈 서울·경기 공고를 저장소(Supabase)에 넣습니다.
-    여러 앱 프로세스가 떠 있어도 Supabase 의 동기화 기록으로 하루 한 곳만 돌립니다. 화면은 기다리지 않습니다."""
-    from notice_pg import PgStore, database_url
-    if os.getenv("SALPYEOJIP_WARM_UP") == "0" or not database_url():
-        return None
-
-    def run():
-        try:
-            from notice_sync import sync
-            store = PgStore()
-            store.ensure_schema()
-            sync(store)
-        except Exception:  # 실패해도 버튼은 그 공고만 바로 넣거나 정규식 발췌로 동작합니다.
-            pass
-    thread = threading.Thread(target=run, name="notice-sync", daemon=True)
-    thread.start()
-    return thread
-
-
-start_daily_sync(today().isoformat())  # 서울 날짜 기준(Cloud 서버는 미국 시간)
+# 공고를 저장소(Supabase)에 넣는 동기화는 앱 접속 때가 아니라 GitHub Actions 예약 실행
+# (.github/workflows/notice-sync-workflow.yml, 매일 한국 시각 09:00)에서 notice_sync.py 로 돌립니다.
 st.html(Path(__file__).with_name("style.css"))
 state = st.session_state
 for name, initial in dict(saved={}, listings=[], reviews={}, geo={}, issues=[], opened=set()).items():
