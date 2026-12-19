@@ -104,6 +104,9 @@ class EvidenceRefreshTests(TestCase):
         self.assertNotIn("공급 강동구", text)
         self.assertNotIn("신청 자치구 주민등록 미충족", text)
         self.assertIn("추가 입력 필요", text)
+        self.assertNotIn("금액은 정확히 몰라도", text)
+        self.assertNotIn("고른 답은 다른 공고 비교", text)
+        self.assertNotIn("확인 필요로 남겨 둘게요.", " ".join(c.value for c in app.caption))
 
     def test_open_dialog_rebuilds_gender_flags_instead_of_reusing_needs_gender(self):
         app = refresh_app("dorm", captured=True)

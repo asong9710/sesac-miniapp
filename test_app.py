@@ -1,3 +1,4 @@
+from test_ui_helpers import input_app
 """외부 호출과 로컬 설정을 격리한 검색·자격·화면 회귀 테스트."""
 import os
 os.environ["SALPYEOJIP_WARM_UP"] = "0"  # 화면 테스트마다 리랭커(약 2GB)를 불러오지 않게 합니다.
@@ -155,7 +156,7 @@ class HouseCardTests(TestCase):
         book.save(data)
         rows = _extract_lh_supply_xlsx_rows(data.getvalue(), group_announcements([ROW])[0])
         with mock.patch("housing.fetch_lh_unit_rows", return_value=rows):
-            app = AppTest.from_file("app.py", default_timeout=10).run()
+            app = input_app(default_timeout=10).run()
             search(app, home_choice="무주택", marriage_choice="미혼")
             press(app, "자세히")
             self.assertNotIn("302호", " ".join(h.proto.body for h in app.get("html")))
@@ -215,7 +216,9 @@ class SearchTests(TestCase):
         n["rows"][0].update(rank1_deposit="1000000", rank1_monthly_rent="320000",
                             rank1_max_deposit="6000000", rank1_max_monthly_rent="120000")
         self.assertFalse(matches(n, f, NOW, "추천순"))
-        self.assertEqual(matches(n, dict(f, deposit=6000000), NOW, "추천순")[0]["plan"], "1순위 최대전환")
+        converted = matches(n, dict(f, deposit=6000000), NOW, "추천순")[0]
+        self.assertEqual(converted["plan"], "1순위 보증금 전환 계산")
+        self.assertEqual((converted["deposit"], converted["rent"]), (4000000, 200000))
         self.assertEqual(money(235000), "23.5만 원")
 
     def test_unknown_and_closed(self):
@@ -384,7 +387,7 @@ class ScreenTests(TestCase):
                 mock.patch("housing._fetch_lh_resource", return_value=None), \
                 mock.patch("notice_registry.observe", return_value=dict(status="pending")) as observe, \
                 mock.patch("notice_registry.verify_candidate_now", return_value=approved) as verify:
-            app = AppTest.from_file("app.py", default_timeout=15).run()
+            app = input_app(default_timeout=15).run()
             search(app)
         observe.assert_called_once()
         verify.assert_called_once()
@@ -412,14 +415,14 @@ class ScreenTests(TestCase):
                     item, Path(folder) / "registry.sqlite", revision=current)), \
                 mock.patch("notice_registry.verify_candidate_now", return_value=dict(
                     status="pending", candidate_status="error")) as verify:
-            app = AppTest.from_file("app.py", default_timeout=15).run()
+            app = input_app(default_timeout=15).run()
             search(app)
             self.assertFalse(app.exception)
             self.assertEqual(app.session_state.listings[0]["verification"]["status"], "approved")
             self.assertTrue(app.session_state.reviews[f"LH:{source['notice_id']}"]["verified_limits"])
 
             pdf.return_value = (sample["pages"], sample["pdf"], "1" * 64)
-            app = AppTest.from_file("app.py", default_timeout=15).run()
+            app = input_app(default_timeout=15).run()
             search(app)
             self.assertFalse(app.exception)
             self.assertEqual(app.session_state.listings[0]["verification"]["status"], "pending")
@@ -433,7 +436,7 @@ class ScreenTests(TestCase):
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     @mock.patch("eligibility.chat")
     def test_screen(self, chat, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         # 필수 입력(생년월일·소득)이 비면 조회와 Solar 호출 없이 안내합니다.
         search(app, income=None, birth=None)
         self.assertTrue(app.info)
@@ -469,7 +472,7 @@ class ScreenTests(TestCase):
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     @mock.patch("eligibility.chat", side_effect=TimeoutError)
     def test_optional_solar_failure(self, chat, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         search(app)
         press(app, "자세히")
         press(app, "판단 근거")
@@ -485,8 +488,7 @@ class ScreenTests(TestCase):
     @mock.patch("housing.fetch_records", return_value=([dict(ROW, endDe="20200110")], None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     def test_closed_notices_only_recent_two_weeks(self, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
-        app.segmented_control(key="state_choice").set_value("최근 2주 마감 포함")
+        app = input_app(default_timeout=10).run()
         search(app)
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state.listings, [])
@@ -550,7 +552,7 @@ class RecommendationTests(TestCase):
     @mock.patch("housing.fetch_records", return_value=([ROW, dict(ROW, pblancId="2", pblancNm="별도 공급")], None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     def test_recommendations_do_not_include_unchecked(self, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         search(app)
         self.assertFalse(app.exception)
         options = app.segmented_control(key="status_filter").options
@@ -710,7 +712,7 @@ class RecommendationTests(TestCase):
     @mock.patch("housing.fetch_records", return_value=([dict(ROW,mtRntchrg="")],None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE],""))
     def test_unverified_rent_is_not_recommended(self, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         app.number_input(key="rent").set_value(30.0)
         # 1순위 조건은 첫 화면에서 고르고, 판단 근거 창에서는 다시 묻지 않습니다.
         app.selectbox(key="priority_choice").set_value("수급자 가구")
@@ -741,7 +743,7 @@ class RecommendationTests(TestCase):
     @mock.patch("housing.fetch_records", return_value=([ROW],None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE],""))
     def test_monthly_income_alone_and_rechecking(self, pdf, fetch, env):
-        app = AppTest.from_file("app.py",default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         search(app, home_choice="무주택", marriage_choice="미혼")
         # 추가 자격 정보는 확인 필요 공고의 판단 근거 창에서 받습니다.
         press(app, "자세히")
@@ -764,7 +766,7 @@ class FormChangeTests(TestCase):
     @mock.patch("housing.fetch_records", return_value=([ROW], None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     def test_changed_household_drops_linked_dialog_answers(self, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         search(app, household_choice="3인", home_choice="무주택")
         # 판단 근거 창에서 인원 3인·무주택·자치구·총자산을 답해 둔 상태입니다.
         app.session_state.extras = dict(family_members=3, general_members=3, family_home="모두 무주택",
@@ -786,7 +788,7 @@ class FormChangeTests(TestCase):
     @mock.patch("housing.fetch_records", return_value=([ROW], None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     def test_same_form_keeps_dialog_answers(self, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         search(app, household_choice="3인", car_choice="있음")
         app.session_state.extras = dict(family_members=3, car=(0, 2000))
         press(app, "조건 수정")
@@ -811,7 +813,7 @@ class FormPrefillTests(TestCase):
     @mock.patch("housing.fetch_records", return_value=([ROW], None))
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     def test_search_puts_prefill_in_profile(self, pdf, fetch, env):
-        app = AppTest.from_file("app.py", default_timeout=10).run()
+        app = input_app(default_timeout=10).run()
         search(app, household_choice="3인", home_choice="무주택", car_choice="없음")
         profile = app.session_state.base_profile
         self.assertEqual((profile["family_members"], profile["family_home"], profile["household_car"]), (3, "모두 무주택", 0))
@@ -825,7 +827,7 @@ class OtherRentalScreenTests(TestCase):
         with mock.patch("housing.fetch_records", return_value=([dict(ROW, pblancNm=title)], None)), \
                 mock.patch("housing.fetch_notice_document", return_value=(pages, "")), \
                 mock.patch("dotenv.load_dotenv"):
-            app = AppTest.from_file("app.py", default_timeout=15).run()
+            app = input_app(default_timeout=15).run()
             search(app, home_choice="무주택", marriage_choice="미혼")
             press(app, "자세히")
             press(app, "판단 근거")
@@ -861,7 +863,7 @@ class MatchSortTests(TestCase):
     def test_card_shows_match_count_and_sorts_by_it(self, pdf, env):
         rows = [dict(ROW, pblancId="2", pblancNm=TITLE + " 나", mtRntchrg=""), dict(ROW, pblancId="1", pblancNm=TITLE + " 가")]
         with mock.patch("housing.fetch_records", return_value=(rows, None)):
-            app = AppTest.from_file("app.py", default_timeout=15).run()
+            app = input_app(default_timeout=15).run()
             app.number_input(key="rent").set_value(60.0)
             search(app, home_choice="무주택", marriage_choice="미혼")
         self.assertIn("조건 일치", "".join(h.proto.body for h in app.get("html")))
@@ -884,7 +886,7 @@ class ProfileChoiceTests(TestCase):
     @mock.patch("housing.fetch_notice_document", return_value=([PAGE], ""))
     @mock.patch("eligibility.chat")
     def test_no_children_ignores_newborn_check(self, *mocks):
-        app = AppTest.from_file("app.py").run()
+        app = input_app().run()
         app.checkbox(key="newborn_check").check()
         search(app, children_choice="없음")
         self.assertEqual(app.session_state.base_profile["newborn"], "아니요")
@@ -901,7 +903,7 @@ class ProfileChoiceTests(TestCase):
 class EnvironmentTabTests(TestCase):
     @mock.patch("surroundings.get_json", return_value={"current":{"pm10":0,"time":"2026-12-12T09:00"}})
     def test_demo_map_transport_partial_air_and_invalid_address(self, api):
-        app = AppTest.from_file("app.py").run()
+        app = input_app().run()
         app.segmented_control(key="view").set_value("입지 분석").run()
         self.assertFalse(app.exception)
         box = app.selectbox(key="environment_choice")
@@ -1009,7 +1011,7 @@ class AddressSearchTests(TestCase):
     @mock.patch("surroundings.geocode")
     def test_short_address_through_screen(self, geocode, facilities, air, env):
         geocode.return_value = self.records
-        app = AppTest.from_file("app.py").run()
+        app = input_app().run()
         app.segmented_control(key="view").set_value("입지 분석").run()
         type_address(app, "천호대로 416")
         self.assertFalse(app.exception)
@@ -1071,7 +1073,7 @@ class GeneralLocationSearchTests(TestCase):
     def test_place_name_enters_from_top_of_menu(self, search, env):
         search.return_value = [dict(address="경기도 수원시 장안구 경수대로 (수원KT위즈파크)",point=(37.2997,127.0098))]
         with mock.patch("surroundings.nearby_facilities",return_value=({}, {}, False)), mock.patch("surroundings.air_quality",return_value={}):
-            app = AppTest.from_file("app.py").run()
+            app = input_app().run()
             app.segmented_control(key="view").set_value("입지 분석").run()
             self.assertIsNone(app.selectbox(key="environment_choice").value)
             type_address(app, "수원 KT 위즈 파크")
@@ -1109,7 +1111,7 @@ class NearbyThreeTests(TestCase):
         # 반경 1km로 조회한 결과만 다시 쓰므로 저장된 결과에도 범위를 적어 둡니다.
         result = dict(demo=False,point=(37.5,127.0),places={},points={},air={},facility_radius=1000,nearby={
             "편의점":[dict(name=f"편의점{n}",meters=n*100,point=(37.5+n/10000,127.0)) for n in (1,2,3)]})
-        app = AppTest.from_file("app.py").run()
+        app = input_app().run()
         app.session_state.geo[DEMO_ADDRESS] = result
         app.segmented_control(key="view").set_value("입지 분석").run()
         app.selectbox(key="environment_choice").set_value(DEMO).run()
@@ -1195,7 +1197,7 @@ class KakaoMapTests(TestCase):
     def test_uses_kakao_result_when_key_is_set(self, kakao_map, air, env):
         kakao_map.return_value = self.VALUE
         with mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": "모의값"}):
-            app = AppTest.from_file("app.py").run()
+            app = input_app().run()
             app.segmented_control(key="view").set_value("입지 분석").run()
             app.selectbox(key="environment_choice").set_value(DEMO).run()
         self.assertFalse(app.exception)
@@ -1213,7 +1215,7 @@ class KakaoMapTests(TestCase):
     @mock.patch("kakao_view.kakao_map", return_value=dict(status="sdk_error", query=DEMO_ADDRESS))
     def test_falls_back_to_public_map_when_sdk_fails(self, kakao_map, api, env):
         with mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": "모의값"}):
-            app = AppTest.from_file("app.py").run()
+            app = input_app().run()
             app.segmented_control(key="view").set_value("입지 분석").run()
             app.selectbox(key="environment_choice").set_value(DEMO).run()
         self.assertFalse(app.exception)
