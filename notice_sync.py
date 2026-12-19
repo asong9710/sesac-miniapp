@@ -105,12 +105,29 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
             # 한 지역이라도 목록을 다 받지 못했으면, 빠진 공고를 마감된 것으로 오해해 지우지 않습니다.
             result["removed"] = store.keep_listings([n["notice_id"] for n in notices])
         result["expired"] = remove_expired(store, today)
+        if listings and hasattr(store, "save_area"):
+            areas(store, today, result)
     except Exception as problem:
         result["error"] = type(problem).__name__
         store.finish_sync(SYNC_NAME, today, result, done=False)
         raise
     store.finish_sync(SYNC_NAME, today, result)
     return result
+
+
+def areas(store, today, result):
+    """주소가 있는 공고의 입지 분석과 한 줄 평가를 미리 만들어 둡니다. 카카오 REST 키가 없으면 건너뛰어요.
+    입지를 못 만들어도 공고 동기화는 성공으로 남깁니다."""
+    from surroundings import kakao_key
+    if not kakao_key():
+        result["areas"] = "카카오 키 없음"
+        return
+    from notice_areas import refresh_areas
+    try:
+        made, failed = refresh_areas(store, store.load_listings(), today)
+        result.update(areas=made, area_failed=failed)
+    except Exception as problem:
+        result["areas"] = type(problem).__name__
 
 
 def seoul_day(moment):

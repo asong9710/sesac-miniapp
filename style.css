@@ -428,3 +428,26 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 /* 입력 폼 한 장: 묶음 제목(가구와 자산 · 원하는 집) */
 .form-sec{margin:var(--sp-2) 0 0;padding-top:var(--sp-3);border-top:1px solid var(--line);font-size:var(--t-base);font-weight:600;color:var(--ink)}
 .form-sec span{font-weight:400;font-size:var(--t-sm);color:var(--muted)}
+/* 공고 카드의 입지: 요약 한 줄(AI 입지)과 자세히의 입지 칸 */
+.area-line{margin:6px 0 0;padding:5px 9px;border-radius:var(--r-sm);background:#eeedfe;color:#3c3489;font-size:var(--t-md)}
+.area-line b{font-weight:600}
+.area-tags{display:flex;flex-wrap:wrap;gap:6px}
+.area-tag{border-radius:var(--r-xs);padding:2px 8px;font-size:var(--t-sm)}
+.area-tag.lv0{background:var(--good-bg);color:var(--good)}
+.area-tag.lv1{background:var(--neutral-bg);color:var(--neutral)}
+.area-tag.lv2{background:var(--warn-bg);color:var(--warn)}
+.area-places{margin:6px 0 0;font-size:var(--t-md);color:var(--ink-2)}
+/* 자세히의 칸 제목(자격·임대조건·입지): 제목 아래와 칸 사이 빈 여백을 줄입니다. */
+[class*="st-key-listing_"] .detail-heading{margin:0 0 var(--sp-2);padding:0;line-height:1.3}
+[class*="st-key-notice_notes_"],[class*="st-key-notice_overview_"],[class*="st-key-notice_area_"]{gap:var(--sp-1)}
+[class*="st-key-notice_notes_"] .facts{margin:0}
+/* 입지 판정 배지(추천·무난·고민 필요). 신청 자격이 아니라 입지에 대한 의견이에요. */
+.area-line{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.area-line small{margin-left:auto;font-size:var(--t-sm);opacity:.75}
+.verdict{display:inline-block;border-radius:999px;padding:1px 8px;font-size:var(--t-sm);font-weight:700;white-space:nowrap}
+.verdict.v0{background:var(--good-bg);color:var(--good)}
+.verdict.v1{background:var(--neutral-bg);color:var(--neutral)}
+.verdict.v2{background:var(--warn-bg);color:var(--warn)}
+/* 입지 분석: 저장된 판정 한 줄 아래 내 가구 기준 맞춤 의견 */
+.as-personal{margin:6px 0 0;padding:6px 10px;border-radius:var(--r-sm);background:#eeedfe;color:#3c3489;font-size:var(--t-base);line-height:1.5}
+.as-personal b{font-weight:700}

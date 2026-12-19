@@ -288,24 +288,49 @@ def rule_headline(result, grades):
     return josa(base, ("이에요", "예요"))
 
 
+VERDICTS = ("추천", "무난", "고민 필요")
+
+
+def rule_verdict(grades):
+    """규칙으로 정하는 입지 판정: 소음·공기가 주의면 고민 필요, 생활 편의가 좋으면 추천, 나머지는 무난."""
+    level = {name: lvl for name, _, lvl in grades}
+    if level.get("소음") == 2 or level.get("공기") == 2:
+        return "고민 필요"
+    return "추천" if level.get("생활 편의") == 0 else "무난"
+
+
+def split_verdict(text):
+    """'추천 · 이유' → ('추천', '이유'). 판정이 없으면 ('', 글)."""
+    for verdict in VERDICTS:
+        for mark in (" · ", "·", ":", " - ", " "):
+            if text.startswith(verdict + mark):
+                return verdict, text[len(verdict + mark):].strip()
+    return "", text
+
+
 def area_comment(result):
     """Solar로 한 줄 평가를 만들고, 키가 없거나 실패하면 규칙으로 만듭니다. (평가, AI 여부)를 돌려줍니다.
     주소와 개인정보는 보내지 않습니다."""
-    if "analysis" in result and result.get("analysis_version") == 3:
+    if "analysis" in result and result.get("analysis_version") == 4:
         return result["analysis"]
     result.pop("analysis", None)
     places = nearest(result)
     air = air_facts(result)
     rail = railway(result)
-    comment = (rule_headline(result, area_grades(result)), False)
+    grades = area_grades(result)
+    verdict = rule_verdict(grades)
+    comment = (f"{verdict} · {rule_headline(result, grades)}", False)
     if places and os.getenv("UPSTAGE_API_KEY"):
         facts = ", ".join(f"{LABELS.get(c, c)} 도보 {walk_minutes(m)}분({m}m)" for c, _, m, _ in places)
         missing = [LABELS.get(c, c) for c in CATEGORIES if c not in {p[0] for p in places}]
         air_text = ", ".join(f"{name} {value:g}㎍/㎥({grade})" for name, value, grade in air)
-        prompt = ("너는 공공임대 주택을 고르는 사람에게 생활 입지를 평가해 주는 도우미야. 주어진 시설 도보 시간, 대기질, 지상 철도 거리, 주변 소음 측정지점 값, 소방서·응급실 거리만 근거로 "
-                  "'걸어서 다 되는 역세권, 다만 지상 철도 소음은 각오해야 해요'처럼 30자 안팎의 한 줄 평가 한 문장만 '~요'로 끝나게 써. "
-                  "좋은 점 하나와, 있다면 가장 큰 아쉬운 점(먼 시설, 나쁜 공기, 300m 안 지상 철도나 소음) 하나만 담고, 숫자는 쓰지 마. "
-                  "주어지지 않은 사실은 추측하지 마.")
+        prompt = ("너는 공공임대 주택을 고르는 사람에게 생활 입지에 대한 의견을 주는 도우미야. 주어진 시설 도보 시간, 대기질, 지상 철도 거리, "
+                  "주변 소음 측정지점 값, 소방서·응급실 거리만 근거로 이 집에서 살기 어떨지 판단해. "
+                  "첫 단어는 판정 '추천', '무난', '고민 필요' 중 하나로 쓰고, ' · ' 뒤에 왜 그렇게 보는지 너의 의견을 "
+                  "'생활은 편한데 소음 걱정이 적어 오래 살기 좋아요'처럼 35자 안팎 한 문장으로 '~요'로 끝나게 써. "
+                  "예) '고민 필요 · 역세권이지만 철길 바로 옆이라 밤에 시끄러울 수 있어요'. "
+                  "판정은 입지만 보고 정하고 신청 자격이나 당첨 가능성은 말하지 마. 숫자는 쓰지 말고, 집값·치안·학군처럼 주어지지 않은 사실은 추측하지 마. "
+                  "'꼭 신청하세요' 같은 단정은 하지 마.")
         user = f"가장 가까운 시설: {facts}."
         if missing:
             user += f" 반경 1km에서 확인되지 않은 시설: {', '.join(missing)}."
@@ -323,12 +348,48 @@ def area_comment(result):
             lines = [line.strip().removeprefix("한 줄 평가:").strip().strip('"') for line in
                      reply["choices"][0]["message"]["content"].strip().splitlines() if line.strip()]
             if lines:
-                comment = (lines[0], True)
+                said, reason = split_verdict(lines[0])
+                # 판정을 빼먹으면 규칙 판정을 붙여 카드에서 늘 같은 모양으로 보여요.
+                comment = (f"{said or verdict} · {reason}", True)
         except Exception:
             pass
     result["analysis"] = comment
-    result["analysis_version"] = 3
+    result["analysis_version"] = 4
     return comment
+
+
+def personal_comment(result, household):
+    """A안: 입력한 가구 조건(가구원 수·혼인·자녀 같은 고른 값만, 이름·연락처 없음)으로 이 입지가 누구에게 맞는지 한 줄.
+    주소·가구 조합마다 한 번만 만들고, Solar 키가 없거나 실패하면 None 이에요."""
+    if not os.getenv("UPSTAGE_API_KEY"):
+        return None
+    places = nearest(result)
+    if not places:
+        return None
+    cache = result.setdefault("personal", {})
+    slot = household or "강점"
+    if slot in cache:
+        return cache[slot]
+    facts = ", ".join(f"{LABELS.get(c, c)} 도보 {walk_minutes(m)}분" for c, _, m, _ in places)
+    grades = ", ".join(f"{name} {grade}" for name, grade, _ in area_grades(result))
+    prompt = ("너는 공공임대 주택을 고르는 사람에게 입지 의견을 주는 도우미야. 주어진 시설 도보 시간과 입지 등급, 사용자의 가구 조건만 근거로 "
+              "이 집이 이 가구에게 어떤지 '아이가 있는 집이라면 학교·공원이 가까워 잘 맞아요'처럼 40자 안팎 한 문장으로 '~요'로 끝나게 말해. "
+              "가구 조건에 비춰 가장 중요한 장점이나 걱정 하나를 골라. 모른다고 한 조건(가구원 수·혼인·자녀)은 지어내지 말고 아는 조건만 써. 연령대만 알면 「혼자 사는」, 「아이가 있는」처럼 가구 형태를 단정하지 말고 「20대라면」처럼 나이대로만 말해. 숫자는 쓰지 말고, 주어지지 않은 사실(집값·치안·학군 수준)은 추측하지 마. "
+              "신청 자격이나 당첨 가능성은 말하지 마.")
+    if not household:
+        # 가구를 고르지 않았으면 맞춤 대신 이 집에서 가장 두드러진 강점 하나와 그 강점이 맞는 생활을 말해요.
+        prompt = ("너는 공공임대 주택을 고르는 사람에게 입지 의견을 주는 도우미야. 주어진 시설 도보 시간과 입지 등급만 근거로 "
+                  "이 집 입지에서 가장 두드러진 강점 하나를 골라 '학교와 공원이 가까워 아이 키우는 집에 잘 맞아요'처럼 "
+                  "40자 안팎 한 문장으로 '~요'로 끝나게 말해. 숫자는 쓰지 말고, 주어지지 않은 사실(집값·치안·학군 수준)은 추측하지 마. "
+                  "신청 자격이나 당첨 가능성은 말하지 마.")
+    user = (f"가구 조건: {household}. " if household else "") + f"가까운 시설: {facts}. 입지 등급: {grades}."
+    try:
+        reply = chat([{"role": "system", "content": prompt}, {"role": "user", "content": user}], temperature=0.3)
+        lines = [line.strip().strip('"') for line in reply["choices"][0]["message"]["content"].strip().splitlines() if line.strip()]
+    except Exception:
+        return None
+    cache[slot] = lines[0] if lines else None
+    return cache[slot]
 
 
 def neighborhood_map(address, result):
@@ -414,15 +475,24 @@ TAG_ICONS = {"생활 편의": "걷기", "공기": "공기", "소음": "소음", 
 LEVEL_COLORS = {0: ("var(--good-bg)", "var(--good)"), 1: ("var(--neutral-bg)", "var(--neutral)"), 2: ("var(--warn-bg)", "var(--warn)")}
 
 
-def render_summary(result, commute=None, add_place=None):
+def render_summary(result, commute=None, add_place=None, household=None, basis=None):
     """한 줄 평가와 태그 줄입니다. 공기·소음·출퇴근 태그를 누르면 그 내용만 아래에 펼치고, 고른 태그를 돌려줍니다.
 
     commute는 dict(kind, minutes, level), add_place는 태그 줄 끝에 '＋ 회사·학교'를 그리는 함수입니다.
     """
     headline, by_ai = area_comment(result)
+    verdict, reason = split_verdict(headline)
     grades = area_grades(result)
-    st.html(f'<span class="as-label">{"AI 입지 분석" if by_ai else "입지 분석"}</span>'
-            f'<div class="as-head">{escape(headline)}</div>')
+    badge = f'<span class="verdict v{VERDICTS.index(verdict)}">{verdict}</span> ' if verdict else ""
+    st.html(f'<span class="as-label">{"AI 입지 의견 · 참고용" if by_ai else "입지 분석"}</span>'
+            f'<div class="as-head">{badge}{escape(reason)}</div>')
+    # 저장된 판정 한 줄(B안) 아래에, 입력한 가구 조건으로 그 자리에서 만든 맞춤 의견(A안)을 덧붙여요.
+    # 가구를 고르지 않았으면 같은 자리에 이 집의 강점을 보여 줘요.
+    with st.spinner("내 가구에 맞는지 살펴보고 있어요." if household else "이 집의 강점을 살펴보고 있어요."):
+        mine = personal_comment(result, household)
+    if mine:
+        label = basis or ("내 가구 기준" if household else "이 집의 강점")
+        st.html(f'<p class="as-personal"><b>{escape(label)}</b> · {escape(mine)}</p>')
     labels, levels = {}, []
     for name, grade, level in grades:
         if name != "생활 편의":

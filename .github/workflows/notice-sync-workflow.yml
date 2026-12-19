@@ -64,5 +64,7 @@ jobs:
         env:
           MYHOME_API_KEY: ${{ secrets.MYHOME_API_KEY }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          KAKAO_MAP_REST_API_KEY: ${{ secrets.KAKAO_MAP_REST_API_KEY }}
+          UPSTAGE_API_KEY: ${{ secrets.UPSTAGE_API_KEY }}
           TZ: Asia/Seoul
         run: uv run python notice_sync.py

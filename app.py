@@ -38,7 +38,8 @@ from surroundings import (DEMO, DEMO_ADDRESS, address_candidates, air_quality, a
                           normalize_location, plausible_location)
 from kakao_view import kakao_map, to_geo
 from commute_view import TRANSIT_NOTE, commute_trip, render_add_place, render_commute
-from neighborhood_view import icon as area_icon, neighborhood_map, render_details, render_facility_list, render_summary
+from neighborhood_view import (LABELS, VERDICTS as AREA_VERDICTS, area_comment, area_grades, split_verdict, icon as area_icon, nearest, neighborhood_map,
+                               render_details, render_facility_list, render_summary, walk_minutes)
 
 DEMO_POINT = (37.5868956, 127.0700164)
 
@@ -984,6 +985,21 @@ def open_environment(address):
     state.view = "입지 분석"
 
 
+def open_area_popup(address):
+    """공고 카드의 지도 크게 보기: 탭을 옮기지 않고 입지 분석 화면을 팝업으로 띄워요."""
+    state.environment_choice = address
+    state.area_popup = address
+
+
+def close_area_popup():
+    state.pop("area_popup", None)
+
+
+@st.dialog("입지 분석", width="large", on_dismiss=close_area_popup)
+def area_popup():
+    neighborhood(popup=True)
+
+
 def comparison_id(notice, row):
     return serial(notice["notice_id"], row["row_id"], row["plan"], row["place"], row["start"], row["end"])
 
@@ -1375,14 +1391,84 @@ def toggle_house_list(key):
 
 
 def listing_location(notice, row, key, many):
-    """주소가 있는 공고에만 입지 분석 버튼을 둡니다. 주소가 없으면 눌러도 안내만 떠서 버튼을 빼요."""
-    address = clean_address(row)
+    """여러 집이 있는 공고에만 입지 분석 버튼을 둡니다. 집이 하나면 자세히를 펼쳐 입지 칸에서 봐요."""
     if many:
         st.button("입지 분석", key="geo"+key, icon=":material/location_on:", width="stretch",
                   on_click=show_house_choices, args=(key, "입지 분석"), help="펼친 주택 목록에서 분석할 집을 골라요.")
-    elif address and notice.get("terms_source") not in ("전세임대", "모집단위"):
-        st.button("입지 분석", key="geo"+key, on_click=open_environment, args=(address,),
-                  icon=":material/location_on:", width="stretch")
+
+
+def card_address(notice, row):
+    """입지를 볼 수 있는 실제 주소. 전세임대·모집단위처럼 집이 정해지지 않은 공고는 빈 글자예요."""
+    address = clean_address(row)
+    return address if address and notice.get("terms_source") not in ("전세임대", "모집단위") else ""
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_areas():
+    """동기화가 미리 만든 공고 주소별 입지 결과를 10분 캐시합니다."""
+    return PgStore().load_areas()
+
+
+def stored_area(address):
+    """미리 만든 입지 결과. 저장소가 없거나 못 읽으면 None 이라 자세히를 펼칠 때 직접 조회해요."""
+    if not database_url():
+        return None
+    try:
+        area = cached_areas().get(address)
+    except Exception:
+        return None
+    return dict(area) if area else None
+
+
+def card_area(address, run=False):
+    """카드에 쓸 입지 분석 결과. 입지 분석 탭과 같은 state.geo 를 함께 써서 한 번 조회한 주소는 다시 부르지 않아요.
+    run 이면(자세히를 펼쳤을 때) 아직 없는 주소를 조회하고 한 줄 평가까지 만듭니다."""
+    geo = state.setdefault("geo", {})
+    if address not in geo and (stored := stored_area(address)):
+        geo[address] = stored
+    cached = geo.get(address)
+    if not (cached and "nearby" in cached and "error" not in cached):
+        if not run:
+            return None
+        with st.spinner("주변 생활시설과 대기질을 살펴보고 있어요."):
+            cached = analyze(address)
+        if "error" in cached:
+            return None
+        state.geo[address] = cached
+    # 저장된 평가는 그대로 보여 주고(검색 때 Solar 를 부르지 않음), 자세히를 펼칠 때만 새로 만들어요.
+    if run:
+        area_comment(cached)
+    return cached
+
+
+def area_line(area):
+    """카드 요약의 입지 한 줄. Solar 로 만든 평가면 'AI 입지', 규칙으로 만든 평가면 '입지'라고 붙여요."""
+    if not area or "analysis" not in area:
+        return ""
+    comment, ai = area["analysis"]
+    verdict, reason = split_verdict(comment)
+    badge = f'<span class="verdict v{AREA_VERDICTS.index(verdict)}">{verdict}</span>' if verdict else ""
+    note = '<small>AI 의견 · 참고용</small>' if ai else ""
+    return f'<p class="area-line"><b>{"AI 입지" if ai else "입지"}</b>{badge}{escape(reason)}{note}</p>'
+
+
+def area_section(address, area, key):
+    """자세히의 입지 칸: 생활 편의·공기·소음 태그와 가까운 시설, 입지 분석 탭으로 가는 지도 크게 보기."""
+    box = st.container(key=f"notice_area_{key}")
+    box.html('<h4 class="detail-heading">입지</h4>')
+    with box:
+        area_body(area)
+    st.button("지도 크게 보기", key="geo"+key, on_click=open_area_popup, args=(address,), icon=":material/map:")
+
+
+def area_body(area):
+    if not area:
+        st.caption("주변 시설을 불러오지 못했어요. 입지 분석 탭에서 다시 시도해 주세요.")
+    else:
+        tags = "".join(f'<span class="area-tag lv{level}">{name} {grade}</span>' for name, grade, level in area_grades(area))
+        places = " · ".join(f"{LABELS.get(c, c)} {walk_minutes(m)}분" for c, _, m, _ in nearest(area)[:5])
+        st.html(f'<div class="area-tags">{tags}</div><p class="area-places">걸어서 {escape(places)}</p>' if places
+                else f'<div class="area-tags">{tags}</div>')
 
 
 def listing(notice, rows, review):
@@ -1395,6 +1481,9 @@ def listing(notice, rows, review):
     opened = key in state.get("opened", set())
     all_homes = houses(all_house_rows(notice, state.filters, today(), review)) if source != "모집단위" and notice.get("detailed") else []
     many = len(all_homes) > 1
+    address = "" if many else card_address(notice, row)
+    # 자세히를 펼친 공고만 주변을 조회해요. 한 번 조회한 주소는 접어도 요약에 입지 한 줄이 남아요.
+    area = card_area(address, run=opened) if address else None
     with st.container(key=f"listing_{'closed' if closed else TONES[status]}_{key}"):
         any_saved = (any(item[0] == notice["notice_id"] for item in state.saved.values()) if many
                      else comparison_id(notice, row) in state.saved)
@@ -1418,7 +1507,7 @@ def listing(notice, rows, review):
                 <span class="org">{escape(str(notice['provider']))} · {escape(str(notice['housing_type']))}</span>
                 {card_match_badge(review, row) if state.reviews else ""}{target_markup}</div>
                 <h3 class="notice-title">{escape(notice['title'])}</h3>
-                {listing_metadata(notice, row, rows)}{source_link}{listing_comment(review)}""")
+                {listing_metadata(notice, row, rows)}{source_link}{area_line(area)}{listing_comment(review)}""")
             with side, st.container(key=f"notice_side_{key}"):
                 st.html(due_markup(row))
                 if source_button:
@@ -1450,6 +1539,8 @@ def listing(notice, rows, review):
                               icon=":material/apartment:", width="stretch", on_click=toggle_house_list, args=(key,))
         if opened:
             listing_details(notice, row, rows, review, key)
+            if address:
+                area_section(address, area, key)
         if many and key in state.get("house_opened", set()):
             st.html('<hr class="notice-line">')
             if state.get("house_action", (None,))[0] == key:
@@ -1459,22 +1550,20 @@ def listing(notice, rows, review):
 
 def listing_details(notice, row, rows, review, key):
     source, status = notice.get("terms_source"), qualification_status(review)
+    # 자세히는 자격 → 임대조건 → 입지(주소가 있을 때, listing 이 이어 붙임) 순서의 이름 붙은 칸이에요.
     st.html('<hr class="notice-line">')
-    overview = st.container(key=f"notice_overview_{key}")
+    # 제목을 칸 묶음 안 첫 줄로 넣어 제목과 내용 사이가 벌어지지 않게 해요.
     notes = st.container(key=f"notice_notes_{key}")
-    if source == "모집단위":
-        with notes:
-            qualifications, fact_notes = st.columns(2, gap="large")
-    else:
-        qualifications = fact_notes = notes
-    with overview:
-        price, bars = st.columns([7, 3], vertical_alignment="top")
-        with price:
-            listing_facts(notice, row, rows, fact_notes)
-        bars.html('<div class="facts">' + match_markup(review, row) + "</div>")
+    qualifications = notes
     with notes:
+        st.html('<h4 class="detail-heading">자격</h4><div class="facts">' + match_markup(review, row) + "</div>")
+    overview = st.container(key=f"notice_overview_{key}")
+    with overview:
+        st.html('<h4 class="detail-heading">임대조건</h4>')
+        listing_facts(notice, row, rows, overview)
         usage = f" · {row['gender_use']}" if row["gender_use"] != UNKNOWN else ""
         st.caption(f"{row['plan']}{usage}")
+    with notes:
         if review.get("general_districts"):
             qualifications.html('<h4 class="detail-heading">추가로 확인할 자격</h4><dl class="notice-checks">'
                     '<dt>기존 입주</dt><dd>현재 일반 매입임대 입주자는 신청할 수 없어요.</dd>'
@@ -1695,6 +1784,30 @@ def location_error(message, direct):
               on_click=state.update, kwargs=dict(environment_choice=None))
 
 
+def household_text():
+    """입지 맞춤 의견에 쓰는 가구 조건. 화면에서 고른 값만 모으고 생년월일·소득·이름은 넣지 않아요. 하나도 없으면 빈 글자."""
+    parts = []
+    if state.get("household_choice"):
+        parts.append(f"가구원 {state.household_choice}")
+    if state.get("marriage_choice"):
+        parts.append(f"혼인 {state.marriage_choice}")
+    if state.get("children_choice"):
+        parts.append(f"미성년 자녀 {state.children_choice}")
+    if state.get("newborn_check"):
+        parts.append("2년 안 출생·임신 자녀 있음")
+    if state.get("car_choice"):
+        parts.append(f"자동차 {state.car_choice}")
+    return ", ".join(parts)
+
+
+def age_band():
+    """입력한 생년월일로 센 만 나이의 연령대(예: '20대'). 생년월일이 없으면 빈 글자."""
+    birth = state.get("birth")
+    if not isinstance(birth, date):
+        return ""
+    return f"{age_on(birth, today()) // 10 * 10}대"
+
+
 def show_location(summary, panel, address, result):
     """주소 줄 아래에 한 줄 평가와 태그를 그리고, 누른 태그의 내용만 펼칩니다. 출처에 덧붙일 글을 돌려줍니다."""
     with panel:
@@ -1704,7 +1817,11 @@ def show_location(summary, panel, address, result):
             st.caption("찾은 위치 · " + result["address"])
     with summary:
         trip = commute_trip(result)
-        pick = render_summary(result, trip, render_add_place)
+        household, basis = household_text(), None
+        if not household and (band := age_band()):
+            # 가구를 고르지 않았으면 생년월일로 센 연령대만 보내 그 나이대에 맞는 의견을 만들어요(생년월일은 보내지 않음).
+            household, basis = f"연령대 {band} (가구원 수·혼인·자녀는 모름)", f"{band} 기준"
+        pick = render_summary(result, trip, render_add_place, household, basis)
         if pick == "출근" and trip:
             render_commute(trip)
     return [TRANSIT_NOTE] if trip else []
@@ -1718,8 +1835,10 @@ def kakao_failed():
     st.session_state.kakao_failed = True
 
 
-def neighborhood():
-    st.header("주택 주변 입지 분석")
+def neighborhood(popup=False):
+    """입지 분석 화면. popup 이면 공고 카드에서 연 팝업 안이라 제목과 탭 이동 버튼을 빼요."""
+    if not popup:
+        st.header("주택 주변 입지 분석")
     addresses = {clean_address(r) for n in state.listings for r in n["rows"] if clean_address(r)}
     addresses.update(clean_address(item[3]) for item in state.saved.values() if clean_address(item[3]))
     direct = "주소 직접 입력"
@@ -1752,7 +1871,8 @@ def neighborhood():
                                placeholder="주소나 건물명을 입력하세요. 예) 수원KT위즈파크",
                                help="목록에서 주택을 고르거나, 칸에 도로명·지번 주소나 건물명을 입력하고 Enter를 누르세요.",
                                format_func=lambda a: f"{DEMO} (시연용)" if a == DEMO else a)
-    bar.button("다른 주택과 비교", key="to_compare", on_click=state.update, kwargs=dict(view="주택 비교"))
+    if not popup:
+        bar.button("다른 주택과 비교", key="to_compare", on_click=state.update, kwargs=dict(view="주택 비교"))
     point = None
     if not selected or selected == direct:
         panel.caption("공고 탐색에서 찾은 주택을 고르거나, 이 칸에 주소나 건물명을 입력하고 Enter를 누르세요.")
@@ -1910,4 +2030,6 @@ else:
     if "filters" in state and not state.get("editing"):
         results()
         show_open_evidence()
+        if state.get("area_popup") and not state.get("evidence_key"):
+            area_popup()
     title_search()
