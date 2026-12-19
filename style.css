@@ -72,26 +72,26 @@
 .hero.small p {font-size:var(--t-base);margin-top:.3rem}
 
 /* ── 카드 공통: 흰 바탕, 모서리 16px, 안쪽 여백 18·20px ─────────── */
-.st-key-card_profile,.st-key-card_wish,.st-key-area_panel,.st-key-summary_bar {background:var(--surface);border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;box-shadow:var(--shadow-card)}
+.st-key-card_profile,.st-key-area_panel,.st-key-summary_bar {background:var(--surface);border:1px solid var(--line)!important;border-radius:var(--r-lg)!important;box-shadow:var(--shadow-card)}
 
 /* ── 입력 카드 ──────────────────────────────────────────────── */
-.st-key-card_profile,.st-key-card_wish {padding:var(--pad-card);gap:var(--sp-3);height:100%}
+.st-key-card_profile{padding:var(--pad-card);gap:var(--sp-3);height:100%}
 /* 두 카드 높이를 맞춥니다. */
-[data-testid="stLayoutWrapper"]:has(>.st-key-card_profile),[data-testid="stLayoutWrapper"]:has(>.st-key-card_wish){flex:1 1 auto}
-.st-key-card_profile h4,.st-key-card_wish h4 {font-size:var(--t-title);padding:0}
-.st-key-card_profile>[data-testid="stElementContainer"]:first-child [data-testid="stMarkdownContainer"],.st-key-card_wish>[data-testid="stElementContainer"]:first-child [data-testid="stMarkdownContainer"] {margin-bottom:0}
-.st-key-card_profile>[data-testid="stElementContainer"]:first-child,.st-key-card_wish>[data-testid="stElementContainer"]:first-child {padding-bottom:var(--sp-3);margin-bottom:var(--sp-1);border-bottom:1px solid var(--line)}
-.st-key-card_profile h4 span[role="img"],.st-key-card_wish h4 span[role="img"] {color:var(--green);margin-right:.2rem}
+[data-testid="stLayoutWrapper"]:has(>.st-key-card_profile){flex:1 1 auto}
+.st-key-card_profile h4{font-size:var(--t-title);padding:0}
+.st-key-card_profile>[data-testid="stElementContainer"]:first-child [data-testid="stMarkdownContainer"]{margin-bottom:0}
+.st-key-card_profile>[data-testid="stElementContainer"]:first-child{padding-bottom:var(--sp-3);margin-bottom:var(--sp-1);border-bottom:1px solid var(--line)}
+.st-key-card_profile h4 span[role="img"]{color:var(--green);margin-right:.2rem}
 /* 고르는 버튼: 칸 너비를 꽉 채우고 버튼끼리 같은 너비·높이 40px·모서리 8px, 고르면 민트 바탕 */
-.st-key-card_profile [data-testid="stButtonGroup"],.st-key-card_wish [data-testid="stButtonGroup"] {width:100%}
-.st-key-card_profile [data-testid="stButtonGroup"] div:has(>button),.st-key-card_wish [data-testid="stButtonGroup"] div:has(>button) {display:flex;width:100%}
-.st-key-card_profile [data-testid="stButtonGroup"] button[aria-checked],.st-key-card_wish [data-testid="stButtonGroup"] button[aria-checked] {flex:1 1 0;min-width:0;min-height:var(--h-ctl);padding:0 var(--sp-1)}
-.st-key-card_wish .st-key-regions button {border-radius:var(--r-sm)}
-.st-key-card_profile [data-testid="stButtonGroup"] button[aria-checked="true"],.st-key-card_wish [data-testid="stButtonGroup"] button[aria-checked="true"] {background:var(--mint);color:var(--green-dark);border-color:var(--green)}
+.st-key-card_profile [data-testid="stButtonGroup"]{width:100%}
+.st-key-card_profile [data-testid="stButtonGroup"] div:has(>button){display:flex;width:100%}
+.st-key-card_profile [data-testid="stButtonGroup"] button[aria-checked]{flex:1 1 0;min-width:0;min-height:var(--h-ctl);padding:0 var(--sp-1)}
+.st-key-card_profile .st-key-regions button {border-radius:var(--r-sm)}
+.st-key-card_profile [data-testid="stButtonGroup"] button[aria-checked="true"]{background:var(--mint);color:var(--green-dark);border-color:var(--green)}
 /* 이름표: 모든 칸이 24px 한 줄, 물음표는 이름 바로 오른쪽 */
-.st-key-card_profile [data-testid="stWidgetLabel"],.st-key-card_wish [data-testid="stWidgetLabel"] {min-height:24px;height:24px;align-items:center;gap:var(--sp-1)}
-.st-key-card_profile [data-testid="stWidgetLabel"]>div,.st-key-card_wish [data-testid="stWidgetLabel"]>div {flex:0 0 auto!important;margin:0}
-.st-key-card_profile [data-testid="stWidgetLabel"]>span+span,.st-key-card_wish [data-testid="stWidgetLabel"]>span+span {margin:0}
+.st-key-card_profile [data-testid="stWidgetLabel"]{min-height:24px;height:24px;align-items:center;gap:var(--sp-1)}
+.st-key-card_profile [data-testid="stWidgetLabel"]>div{flex:0 0 auto!important;margin:0}
+.st-key-card_profile [data-testid="stWidgetLabel"]>span+span{margin:0}
 .st-key-card_profile [data-testid="stCaptionContainer"] p{font-size:var(--t-sm);margin:0}
 /* 신생아 체크칸은 미성년 자녀에 딸린 조건이라 바로 위 칸에 붙입니다. */
 .st-key-card_profile .st-key-newborn_check{margin-top:calc(-1 * var(--sp-1))}
@@ -99,10 +99,10 @@
 /* 폼 안이라 서버가 바로 다시 그리지 않으므로, 미성년 자녀 '없음'(첫 칸)을 고르면 화면에서 바로 체크칸을 막습니다. */
 .st-key-card_profile:has(.st-key-children_choice button[aria-checked="true"]:first-child) .st-key-newborn_check{opacity:.4;pointer-events:none}
 /* '추가' 펼침은 보조 항목이라 점선으로 가볍게, 카드 맨 아래에 붙입니다. */
-.st-key-card_profile [data-testid="stExpander"] details,.st-key-card_wish [data-testid="stExpander"] details {border:1px dashed var(--line-strong);border-radius:var(--r-md);background:transparent}
-.st-key-card_profile [data-testid="stExpander"] summary,.st-key-card_wish [data-testid="stExpander"] summary {padding:10px 14px;color:var(--muted)}
-.st-key-card_profile [data-testid="stExpander"] summary p,.st-key-card_wish [data-testid="stExpander"] summary p {font-size:var(--t-base);font-weight:600}
-.st-key-card_profile>[data-testid="stLayoutWrapper"]:last-child,.st-key-card_wish>[data-testid="stLayoutWrapper"]:last-child {margin-top:auto}
+.st-key-card_profile [data-testid="stExpander"] details{border:1px dashed var(--line-strong);border-radius:var(--r-md);background:transparent}
+.st-key-card_profile [data-testid="stExpander"] summary{padding:10px 14px;color:var(--muted)}
+.st-key-card_profile [data-testid="stExpander"] summary p{font-size:var(--t-base);font-weight:600}
+.st-key-card_profile>[data-testid="stLayoutWrapper"]:last-child{margin-top:auto}
 .st-key-form_foot {justify-content:flex-end;margin-top:var(--sp-2)}
 .st-key-form_foot > div:first-child {margin-right:auto}
 
@@ -415,7 +415,7 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 [data-testid="stDialog"] > div:has(> [role="dialog"]) {background:var(--surface)}
 
 /* 필수 입력(생년월일·월평균 소득): 노란색으로 표시하고 라벨에 '필수'를 붙입니다. */
-.st-key-birth [data-baseweb="input"],.st-key-income_range [data-baseweb="select"]>div{background:#fff8db!important;border-color:#f0c94a!important}
+.st-key-birth [role="group"],.st-key-income_range .react-aria-ComboBox [role="group"]{background:#fff8db!important;border-color:#f0c94a!important}
 .st-key-birth label p::after,.st-key-income_range label p::after{content:"필수";margin-left:6px;padding:1px 6px;border-radius:999px;background:#fde68a;color:#7a5600;font-size:11px;font-weight:700;vertical-align:1px}
 
 /* 주택 비교: 머리글 옆 모두 비우기, 담은 집마다 최신·바뀜·마감 표시 */
@@ -425,6 +425,9 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .fresh-tag.changed{background:var(--warn-bg);color:var(--warn)}
 .fresh-tag.closed{background:var(--neutral-bg);color:var(--muted)}
 
+/* 입력 폼 한 장: 묶음 제목(가구와 자산 · 원하는 집) */
+.form-sec{margin:var(--sp-2) 0 0;padding-top:var(--sp-3);border-top:1px solid var(--line);font-size:var(--t-base);font-weight:600;color:var(--ink)}
+.form-sec span{font-weight:400;font-size:var(--t-sm);color:var(--muted)}
 /* 공고 카드의 입지: 요약 한 줄(AI 입지)과 자세히의 입지 칸 */
 .area-line{margin:6px 0 0;padding:5px 9px;border-radius:var(--r-sm);background:#eeedfe;color:#3c3489;font-size:var(--t-md)}
 .area-line b{font-weight:600}
