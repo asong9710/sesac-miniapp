@@ -417,3 +417,10 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 /* 필수 입력(생년월일·월평균 소득): 노란색으로 표시하고 라벨에 '필수'를 붙입니다. */
 .st-key-birth [data-baseweb="input"],.st-key-income_range [data-baseweb="select"]>div{background:#fff8db!important;border-color:#f0c94a!important}
 .st-key-birth label p::after,.st-key-income_range label p::after{content:"필수";margin-left:6px;padding:1px 6px;border-radius:999px;background:#fde68a;color:#7a5600;font-size:11px;font-weight:700;vertical-align:1px}
+
+/* 주택 비교: 머리글 옆 모두 비우기, 담은 집마다 최신·바뀜·마감 표시 */
+.st-key-compare_head{justify-content:space-between}
+.fresh-tag{display:inline-block;border-radius:var(--r-xs);padding:2px 8px;font-size:var(--t-sm);white-space:nowrap}
+.fresh-tag.fresh{background:var(--good-bg);color:var(--good)}
+.fresh-tag.changed{background:var(--warn-bg);color:var(--warn)}
+.fresh-tag.closed{background:var(--neutral-bg);color:var(--muted)}
