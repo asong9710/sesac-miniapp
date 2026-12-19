@@ -181,6 +181,7 @@ scope["results"]()
         self.scope["state"].saved = {"1": (notice["notice_id"], notice["title"], notice["notice_url"], row)}
         self.scope["state"].geo = {}
         ui = mock.MagicMock()
+        ui.button.return_value = False  # 모두 비우기·비교에서 빼기를 누르지 않은 화면
         with mock.patch.dict(self.scope, st=ui):
             self.scope["favorites"]()
         data = ui.dataframe.call_args.args[0]

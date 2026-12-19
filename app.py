@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 import streamlit as st
 from browser_inputs import browser_inputs
+from saved_comparison import CHANGED, CLOSED, FRESH, MISSING, browser_saved, freshness
 from house_preferences import all_house_rows, house_region, preference_fit
 
 from eligibility import (FAIL, PASS, REVIEW, STATUSES, MANUAL, CHECK, NO, OK, MARRIAGES, PRIORITIES, result_for_row,
@@ -866,16 +867,17 @@ def due_markup(row):
 
 
 def preference_items(row):
-    """선택한 희망 조건만 세고, 검색에서 쓰는 미확인 사유를 해당 조건에 연결합니다."""
-    f = state.filters
+    """선택한 희망 조건만 세고, 검색에서 쓰는 미확인 사유를 해당 조건에 연결합니다.
+    새로고침 뒤 검색 전에 브라우저에서 되살린 비교 목록을 볼 때는 검색 조건이 없어 지역만 셉니다."""
+    f = getattr(state, "filters", None) or {}
     missing = set(row["missing"])
     return [(name, CHECK if missing.intersection(reasons) else OK)
             for name, on, reasons in [
                 ("지역", True, {"신청 가능 시·군·구"}),
-                ("보증금", f["deposit"] is not None, {"보증금", "실제 보증금"}),
-                ("월세", f["rent"] is not None, {"월세"}),
-                ("면적", f["area"] is not None, {"면적"}),
-                ("입주 시기", f["move"] is not None, {"입주 시기"})] if on]
+                ("보증금", f.get("deposit") is not None, {"보증금", "실제 보증금"}),
+                ("월세", f.get("rent") is not None, {"월세"}),
+                ("면적", f.get("area") is not None, {"면적"}),
+                ("입주 시기", f.get("move") is not None, {"입주 시기"})] if on]
 
 
 def match_items(review, row):
@@ -1576,12 +1578,21 @@ def results():
 
 # ── 주택 비교 ──────────────────────────────────────────────────
 
+FRESH_TONES = {FRESH: "fresh", CHANGED: "changed", CLOSED: "closed", MISSING: "closed"}
+
+
 def favorites():
-    st.header("주택 비교")
+    with st.container(horizontal=True, vertical_alignment="bottom", key="compare_head"):
+        st.header("주택 비교")
+        if state.saved and st.button("모두 비우기", key="compare_clear", icon=":material/delete_sweep:"):
+            state.saved = {}
+            st.rerun()
     if state.saved:
-        st.caption("저장 당시 임대조건 · 비교 목록은 새로고침 시 초기화")
+        kept = ("이 브라우저에만 저장돼요 · 다른 기기에는 보이지 않아요" if getattr(state, "saved_storage_available", True)
+                else "이 브라우저가 저장을 막아 두어 새로고침하면 비어요")
+        st.caption(f"담을 때의 임대조건 · {kept}")
     if not state.saved:
-        st.info("비교할 주택을 담아 주세요.")
+        st.info("비교할 주택을 담아 주세요. 담은 목록은 이 브라우저에 남아요.")
         return
     items = list(state.saved.items())
     names = [f"주택 {i}" for i in range(1, len(items) + 1)]
@@ -1653,9 +1664,14 @@ def favorites():
     with st.expander("모든 항목 보기"):
         st.dataframe([{"비교 항목": k, **{name: vals.get(k, UNKNOWN) for name, vals in compared.items()}} for k in keys],
                      hide_index=True, width="stretch")
-    for name, (ident, (_, title, url, row)) in zip(names, items):
+    stored = stored_notices(("서울", "경기"), today())
+    latest = {n["notice_id"]: n for n in stored[0]} if stored else None
+    for name, (ident, (nid, title, url, row)) in zip(names, items):
         with st.container(horizontal=True, vertical_alignment="center"):
             st.markdown(f"**{name}** · {title}")
+            fresh = freshness(nid, title, row, latest, today())
+            if fresh:
+                st.html(f'<span class="fresh-tag {FRESH_TONES[fresh]}">{fresh}</span>')
             if public_url(url):
                 st.link_button("공고 확인", url, key="link"+ident)
             if st.button("비교에서 빼기", key="remove"+ident):
@@ -1857,6 +1873,7 @@ st.html(Path(__file__).with_name("style.css"))
 state = st.session_state
 for name, initial in dict(saved={}, listings=[], reviews={}, geo={}, issues=[], opened=set()).items():
     state.setdefault(name, initial)
+browser_saved(state)
 if state.get("status_filter") == "자격 미충족":
     state.status_filter = "지원 불가"
 if state.get("general_purchase_review_version") != 2:
