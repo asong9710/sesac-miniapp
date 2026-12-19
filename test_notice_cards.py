@@ -44,7 +44,7 @@ def card_data(kind="general"):
     return n, rows, review, filters
 
 
-def card_app(kind="general", status=None):
+def card_app(kind="general", status=None, filters_override=None, row_overrides=None):
     return AppTest.from_string(f'''
 from pathlib import Path
 import streamlit as st
@@ -55,6 +55,10 @@ scope = {{"__file__":str(root / "app.py"), "__name__":"공고카드검사"}}
 exec(compile(source, "app.py", "exec"), scope)
 scope["state"] = st.session_state
 n, rows, review, filters = card_data({kind!r})
+for raw, updates in zip(n["rows"], {row_overrides or []!r}):
+    raw.update(updates)
+filters.update({filters_override or {}!r})
+rows = scope["matches"](n, filters, scope["today"](), None, review=review)
 if {status!r} is not None:
     review = dict(review, status={status!r})
 s = st.session_state

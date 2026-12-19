@@ -130,16 +130,19 @@ def matches(notice, filters, now, order, rank=None, review=None):
     review = review or {}
     rank = review.get("rank", rank)
     options_list = list(options(notice, now))
+    from rental_conversion import converted_rows
     youth_discount = "targets" in review and any(
         re.search(r"소득이없는.{0,2}청년계층.{0,12}동일면적.{0,2}대학생계층임대조건.{0,2}적용", re.sub(r"\s+","",p))
         for p in notice.get("pages", []))
+    if not youth_discount:
+        options_list.extend(converted_rows(options_list, filters))
     prices = {}
     if youth_discount:
         for item in options_list:
             if item.get("target") == "대학생" and item["housing_name"] != UNKNOWN and (item["area"] or item.get("area_range")):
                 prices.setdefault(price_key(item),set()).add((item["deposit"],item["rent"]))
     move_unknown = False
-    if filters.get("move"):
+    if filters.get("move") is not None:
         when = re.fullmatch(r"(20\d{2})년(\d{1,2})월(?:예정)? \(PDF \d+(?:~\d+)?쪽\)", notice.get("move", ""))
         if not when or "예비" in notice["title"]:
             move_unknown = True

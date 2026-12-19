@@ -144,7 +144,7 @@ def build_search_graph(steps: SearchSteps):
         return {"notices": [notice for _, notice in sorted(state.get("fetched", []), key=lambda item: item[0])]}
 
     def route_move(state: SearchState):
-        return "read_move_dates" if state["filters"].get("move") else "select_candidates"
+        return "read_move_dates" if state["filters"].get("move") is not None else "select_candidates"
 
     def read_move_dates(state: SearchState):
         steps.read_move(state["notices"], bool(state.get("synced")))

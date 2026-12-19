@@ -110,6 +110,11 @@ class SearchGraphTests(unittest.TestCase):
         self.assertEqual(app.names("read_move"), [("read_move", ("A", "B"))])
         self.assertEqual(result["notices"][0]["move"], "2027년 3월")
 
+    def test_current_month_is_a_real_move_filter(self):
+        app = Recorder(stored=([dict(notice_id="A")], "t"))
+        search(app, filters={"move": 0})
+        self.assertEqual(app.names("read_move"), [("read_move", ("A",))])
+
     def test_no_candidates_skips_preparation_and_comparison(self):
         app = Recorder(stored=([dict(notice_id="A", matched=False)], "t"))
         result = search(app)
