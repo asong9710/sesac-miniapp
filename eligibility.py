@@ -967,7 +967,11 @@ def independent_living_result(pages, p):
     return result
 
 
-def compare(notice, profile):
+def screen_source(notice):
+    """원문·검증 상태로 자동 비교를 할 수 있는지 가립니다(그래프의 check_source).
+
+    자동 비교를 못 하면 dict(result=자동 판단 불가 결과), 할 수 있으면 dict(rules=청년매입임대 규칙 또는 None).
+    """
     title = compact(notice["title"])
     pages = [compact(s) for s in notice.get("pages", [])]
     rules = youth_program(title, pages)
@@ -998,9 +1002,17 @@ def compare(notice, profile):
             result = manual("새 공고 또는 변경된 PDF의 자격 기준을 검증 중입니다. 공식 공고를 확인하세요.")
         else:
             result = manual("검증된 공고의 PDF 버전 또는 기준표를 확인할 수 없습니다. 공식 공고를 확인하세요.")
-    elif not any(pages):
-        result = manual("자격 기준이 있는 원문을 확보하지 못했습니다. 공식 공고를 확인하세요.")
-    elif rules:
+        return dict(result=result)
+    if not any(pages):
+        return dict(result=manual("자격 기준이 있는 원문을 확보하지 못했습니다. 공식 공고를 확인하세요."))
+    return dict(rules=rules)
+
+
+def type_result(notice, profile, rules=None):
+    """공고 유형별 자격 규칙을 적용합니다(그래프의 type_rules). 규칙이 없거나 기준표를 못 읽으면 자동 판단 불가."""
+    title = compact(notice["title"])
+    pages = [compact(s) for s in notice.get("pages", [])]
+    if rules:
         result = youth_result(rules,profile)
     elif family_program(title):
         result = family_lease_result(notice, profile)
@@ -1022,10 +1034,23 @@ def compare(notice, profile):
         result = family_result(title,pages,profile)
     if not result:
         result = manual("아직 자동 비교 규칙이 없는 공고 유형이거나, 기준표 형식을 읽지 못했어요. 공식 공고의 신청 자격을 확인하세요.")
-    if "청년매입임대" in title and profile.get("priority") == "해당 없음" and not rules:
+    return result
+
+
+def finish_review(notice, profile, result, rules=None):
+    """판정에 화면이 쓰는 내 조건 값(성별·순위·가구원 수 등)을 붙입니다."""
+    if "청년매입임대" in compact(notice["title"]) and profile.get("priority") == "해당 없음" and not rules:
         result["excluded"] = [1]
     return dict(result, gender=profile.get("gender"), priority=profile.get("priority"), earned=profile.get("earned"),
                 household=profile.get("household") if profile.get("household_known") else None)
+
+
+def compare(notice, profile):
+    """공고 하나와 내 조건을 비교합니다. 검색 그래프의 review_notice 와 같은 순서(가리기 → 유형 규칙 → 마무리)입니다."""
+    screened = screen_source(notice)
+    rules = screened.get("rules")
+    result = screened["result"] if "result" in screened else type_result(notice, profile, rules)
+    return finish_review(notice, profile, result, rules)
 
 
 def result_for_row(row, review):
