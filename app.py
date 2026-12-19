@@ -295,8 +295,8 @@ def ensure_docs(notices, from_store=None):
     if from_store is None:
         from_store = bool(st.session_state.get("synced"))
     if from_store:
-        stored_pages([n for n in notices if "pages" not in n])
-    pending = [n for n in notices if "pages" not in n]
+        stored_pages([n for n in notices if not any(n.get("pages", []))])
+    pending = [n for n in notices if not any(n.get("pages", []))]
     if pending:
         with ThreadPoolExecutor(max_workers=3) as pool:
             for n, document in zip(pending, pool.map(fetch_notice_document, pending)):
@@ -479,6 +479,7 @@ def set_extra(key, widget):
     state.extras = dict(state.get("extras", {}), **{key: UNKNOWN if value is None else value})
     state.pop("extra_editing", None)
     run_reviews()
+    # 입력 중에는 열린 대화상자만 갱신합니다. 배경은 닫기 콜백의 앱 재실행 때 반영합니다.
 
 
 def pick(column, label, options, key, help=None, persist_state=None, format_func=str, hint=None):
@@ -766,35 +767,64 @@ def due_markup(row):
     return f'<div class="due{" urgent" if left <= 3 else ""}"><b>D-{left}</b>{show_date(end)} 마감</div>'
 
 
+def preference_items(row):
+    """선택한 희망 조건만 세고, 검색에서 쓰는 미확인 사유를 해당 조건에 연결합니다."""
+    f = state.filters
+    missing = set(row["missing"])
+    return [(name, CHECK if missing.intersection(reasons) else OK)
+            for name, on, reasons in [
+                ("지역", True, {"신청 가능 시·군·구"}),
+                ("보증금", f["deposit"] is not None, {"보증금", "실제 보증금"}),
+                ("월세", f["rent"] is not None, {"월세"}),
+                ("면적", f["area"] is not None, {"면적"}),
+                ("입주 시기", bool(f["move"]), {"입주 시기"})] if on]
+
+
 def match_items(review, row):
     """신청 자격은 비교한 항목, 희망 조건은 검색 조건 일치 여부를 충족·확인·미충족 목록으로 돌려줍니다."""
     order = {OK: 0, CHECK: 1, NO: 2}
     required = sorted((c["결과"] for c in review.get("checks", [])), key=order.get)
-    f = state.filters
-    wanted = [name for name, on in [("지역", True), ("보증금", f["deposit"] is not None), ("월세", f["rent"] is not None),
-                                    ("면적", f["area"] is not None), ("입주 시기", bool(f["move"]))] if on]
-    prefs = [OK] * max(0, len(wanted) - len(row["missing"])) + [CHECK] * len(row["missing"])
+    prefs = [result for _, result in preference_items(row)]
     return required, prefs
 
 
+def qualification_status(review):
+    return review.get("qualification_status", review["status"])
+
+
 def match_rate(review, row):
-    """신청 자격과 희망 조건을 합쳐 충족한 항목의 비율입니다. 같은 판정 안에서 이 값이 높은 공고를 먼저 보여 줍니다."""
-    items = sum(match_items(review, row), [])
+    """같은 자격 판정 안에서 희망 조건이 맞는 비율로 정렬합니다. 신청 확률이 아닙니다."""
+    _, items = match_items(review, row)
     return sum(i == OK for i in items) / len(items) if items else 0
 
 
 def match_badge(review, row):
-    """접힌 카드에서도 정렬 기준이 보이도록 조건 일치 개수를 짧게 보여 줍니다."""
-    items = sum(match_items(review, row), [])
+    """필수 신청 자격과 별개인 희망 조건 일치 개수를 보여 줍니다."""
+    _, items = match_items(review, row)
     if not items:
         return ""
     passed = sum(i == OK for i in items)
-    return (f'<span class="match-count" title="신청 자격과 희망 조건 {len(items)}개 중 {passed}개가 맞아요. '
-            f'같은 판정 안에서는 많이 맞는 공고가 먼저 나와요.">조건 일치 <b>{round(passed / len(items) * 100)}%</b></span>')
+    unknown = len(items) - passed
+    return (f'<span class="match-count" title="신청 자격과 별개로 지역·예산·면적·입주 시기 등 선택한 희망 조건만 비교해요. '
+            f'신청 가능성이나 당첨 확률을 뜻하지 않아요.">희망 조건 <b>{passed}/{len(items)} 일치</b>'
+            + (f' · {unknown}개 미확인' if unknown else '') + '</span>')
+
+
+def card_match_badge(review, row):
+    """지원 가능·확인 필요 공고의 요약에 비교 항목 충족 비율을 표시합니다."""
+    if qualification_status(review) not in (PASS, REVIEW, MANUAL):
+        return ""
+    items = sum(match_items(review, row), [])
+    if not items:
+        return ""
+    passed = sum(item == OK for item in items)
+    percent = round(passed / len(items) * 100)
+    return (f'<span class="match-count" title="신청 자격 검토 항목과 희망 조건 {len(items)}개 중 {passed}개 충족. '
+            f'신청 가능성이나 당첨 확률을 뜻하지 않아요.">조건 일치 <b>{percent}%</b></span>')
 
 
 def match_markup(review, row):
-    """신청 자격은 비교한 항목, 희망 조건은 검색 조건 일치 여부로 막대를 그립니다."""
+    """모든 판정의 상세에 신청 자격·희망 조건 개수와 분할 막대를 표시합니다."""
     required, prefs = match_items(review, row)
     tone = {OK: "pass", CHECK: "unknown", NO: "fail"}
     def bar(label, items):
@@ -803,7 +833,8 @@ def match_markup(review, row):
         passed = sum(i == OK for i in items)
         cells = "".join(f'<i class="seg {tone[i]}"></i>' for i in items)
         return f'<div class="fact"><span class="fact-label">{label} {passed}/{len(items)}</span><span class="segs">{cells}</span></div>'
-    return bar("신청 자격", required) + bar("희망 조건", prefs)
+    return (bar("신청 자격", required) + bar("희망 조건", prefs) +
+            '<p class="fact-note">자격 검토 항목에는 다른 순위의 조건도 포함될 수 있어요. 신청 자격은 위 판정을 확인해 주세요.</p>')
 
 
 def issue_lines(review, row):
@@ -898,6 +929,7 @@ def house_cards(notice, rows, review, key):
 
 
 def close_evidence():
+    # on_dismiss가 이 콜백 뒤에 전체 앱을 다시 실행해 최신 판정을 카드·집계에 반영합니다.
     # 공고마다 자치구 목록이 달라서, 창을 닫으면 자치구 버튼 상태를 비웁니다.
     for name in ("evidence_key", "amount_editing", "extra_editing", "extra_district_button", "extra_district_other"):
         state.pop(name, None)
@@ -1039,18 +1071,31 @@ def amount_question(notice_key, key, limits, checks):
 
 
 def verdict_markup(review, row):
-    """판정 라벨, 조건 일치율 고리, 한 줄 제목과 요약을 그립니다."""
-    tone, label = VERDICTS[review["status"]]
-    items = sum(match_items(review, row), [])
-    percent = round(sum(i == OK for i in items) / len(items) * 100) if items else 0
+    """조건 일치 도넛과 필수 신청 자격 판정·희망 조건 비교를 표시합니다."""
+    status = qualification_status(review)
+    summary = review.get("qualification_summary", review.get("summary")) or ""
+    tone, label = VERDICTS[status]
     waiting = sum(c["결과"] == CHECK for c in review.get("checks", []))
-    title = {PASS: "비교한 조건이 모두 맞아요", FAIL: "맞지 않는 조건이 있어요",
+    title = {PASS: "입력한 정보로 비교한 자격을 충족해요", FAIL: "맞지 않는 신청 자격이 있어요",
              MANUAL: "앱이 판정하지 않고 원문 확인으로 안내해요",
-             REVIEW: f"{waiting}가지만 더 알려 주시면 판단할 수 있어요" if waiting else "더 알려 줄 정보가 있어요"}[review["status"]]
-    color = "var(--fail)" if review["status"] == FAIL else "var(--pass)"
-    return (f'<div class="ev-verdict {tone}"><div class="ev-ring" style="--p:{percent};--c:{color}"><span>{percent}%</span></div>'
-            f'<div><span class="ev-label">{label}</span><h4>{escape(title)}</h4>'
-            f'<p>{escape(review.get("summary") or "")}</p></div></div>')
+             REVIEW: f"{waiting}개 검토 항목을 더 확인해 주세요" if waiting else "더 알려 줄 정보가 있어요"}[status]
+    missing = ' · '.join(row["missing"])
+    matched = ' · '.join(name for name, result in preference_items(row) if result == OK)
+    original = review.get("summary") or ""
+    items = sum(match_items(review, row), [])
+    percent = round(sum(item == OK for item in items) / len(items) * 100) if items else 0
+    color = "var(--fail)" if status == FAIL else "var(--pass)"
+    return (f'<div class="ev-verdict {tone}">'
+            f'<div class="ev-ring" role="img" aria-label="조건 일치 {percent}%" '
+            f'title="신청 자격 검토 항목과 희망 조건의 일치 비율이며 신청 가능성·당첨 확률을 뜻하지 않아요." '
+            f'style="--p:{percent};--c:{color}"><span>{percent}%<small>조건 일치</small></span></div>'
+            '<div><span class="ev-kind">필수 신청 자격</span>'
+            f'<span class="ev-label">{label}</span><h4>{escape(title)}</h4><p>{escape(summary)}</p></div></div>'
+            '<div class="ev-preferences">' + match_badge(review, row)
+            + (f'<p>일치 · {escape(matched)}</p>' if matched else '')
+            + (f'<p>미확인 · {escape(missing)}</p>' if missing else '')
+            + '<p>희망 조건 일치는 신청 자격·당첨 확률과 별개예요. 최종 자격은 공급기관이 심사해요.</p>'
+            + (f'<p>{escape(original)}</p>' if original != summary else '') + '</div>')
 
 
 def check_rows(checks):
@@ -1061,19 +1106,28 @@ def check_rows(checks):
 # 창 안에서 버튼을 눌러 화면을 다시 그려도 창이 닫히지 않도록 열린 공고를 기억합니다.
 @st.dialog("판단 근거", width="large", on_dismiss=close_evidence)
 def evidence(notice, review, row, key):
-    # 창 안에서 답을 고르면 창만 다시 그려지므로, 저장된 최신 비교 결과를 다시 읽습니다.
-    if state.get("reviews", {}).get(notice["notice_id"]):
-        review = result_for_row(row, state.reviews[notice["notice_id"]])
+    # 창이 받은 행에는 이전 자치구·성별·순위의 파생값이 남을 수 있습니다.
+    # 카드와 같은 선별 과정을 다시 거쳐 현재 입력에 맞는 대표 행을 고릅니다.
+    latest = state.get("reviews", {}).get(notice["notice_id"])
+    if latest:
+        rows = reviewed_rows(notice, latest)
+        row = rows[0] if rows else None
+        review = row["review"] if row is not None else latest
     ensure_docs([notice])
     pages = notice["pages"]
     checks = review.get("checks", [])
     st.html(f'<div class="ev-head"><span>{escape(str(notice.get("provider", "")))} · {escape(str(notice.get("housing_type", "")))}</span>'
-            f'<h3>{escape(notice["title"])}</h3></div>' + verdict_markup(review, row))
+            f'<h3>{escape(notice["title"])}</h3></div>'
+            + (verdict_markup(review, row) if row is not None else ""))
+    if row is None:
+        st.info("현재 입력 조건에 맞는 모집 주택이 없어요. 추가 입력을 바꾸거나 검색 조건을 확인해 주세요.")
+    elif notice.get("terms_source") == "모집단위":
+        st.caption("현재 비교 중인 모집 단위 · " + row["housing_name"].removesuffix(" 모집"))
     questions = amount_questions(review)
     # 고를 항목이 있을 때만 제목을 보이도록 자리를 먼저 잡아 둡니다.
     heading = st.container()
     # 조건 미충족이어도 고른 답을 바로 고칠 수 있게 추가 정보 칸을 남겨 둡니다.
-    asked = review.get("status") != PASS and extras_form(notice)
+    asked = (row is None or review.get("status") != PASS) and extras_form(notice)
     for k, limits in questions.items():
         amount_question(key, k, limits, checks)
     if asked or questions:
@@ -1162,7 +1216,7 @@ def listing_metadata(notice, row, rows):
 
 def listing_comment(review):
     """확인 기준을 구조화하되 공고별 추가 조건은 남깁니다. 전체 요약은 상세에도 표시합니다."""
-    comment = review.get("summary") or "내 조건으로 자격을 비교하면 여기에 판단 요약이 표시돼요."
+    comment = review.get("qualification_summary", review.get("summary")) or "내 조건으로 자격을 비교하면 여기에 판단 요약이 표시돼요."
     if review.get("general_districts") and comment.startswith("지원 전 확인할 기준 · "):
         parts = comment.split(" · ")[1:]
         limits = [p for p in parts if p.startswith(("세대 총자산 ", "자동차 "))]
@@ -1174,7 +1228,7 @@ def listing_comment(review):
         return ('<div class="notice-criteria"><p class="notice-residency"><b>거주 요건</b>'
                 '신청할 자치구와 주민등록 자치구가 같아야 해요.</p><p class="notice-limits">'
                 + amount + '</p>' + ('<p class="notice-extra">' + escape(" · ".join(extra)) + '</p>' if extra else '') + '</div>')
-    label = {PASS: "자격 충족", FAIL: "자격 미충족"}.get(review["status"], "확인할 내용")
+    label = {PASS: "자격 충족", FAIL: "자격 미충족"}.get(qualification_status(review), "확인할 내용")
     return ('<div class="notice-criteria"><p class="notice-comment"><b>' + label + '</b>'
             + escape(comment) + '</p></div>')
 
@@ -1212,7 +1266,7 @@ def listing(notice, rows, review):
     source = notice.get("terms_source")
     row = rows[0]
     review = row.get("review", review)
-    status = review["status"]
+    status = qualification_status(review)
     closed = row["state"] == "마감"
     opened = key in state.get("opened", set())
     many = source != "모집단위" and notice.get("detailed") and len(houses(rows)) > 1
@@ -1236,9 +1290,9 @@ def listing(notice, rows, review):
                 badge = "기준 검증 대기"
             elif notice.get("verification", {}).get("status") == "superseded":
                 badge = "정정공고 확인"
-            main.html(f"""<div class="notice-meta"><span class="badge {TONES[status]}">{badge}</span>
+            main.html(f"""<div class="notice-meta"><span class="qualification"><span class="assessment-label">신청 자격</span><span class="badge {TONES[status]}">{badge}</span></span>
                 <span class="org">{escape(str(notice['provider']))} · {escape(str(notice['housing_type']))}</span>
-                {match_badge(review, row) if state.reviews else ""}</div>
+                {card_match_badge(review, row) if state.reviews else ""}</div>
                 <h3 class="notice-title">{escape(notice['title'])}</h3>
                 {listing_metadata(notice, row, rows)}{listing_comment(review)}""")
             with side, st.container(key=f"notice_side_{key}"):
@@ -1261,8 +1315,6 @@ def listing(notice, rows, review):
                     house_opened = key in state.get("house_opened", set())
                     st.button("주택 목록 접기" if house_opened else f"주택 목록 {len(houses(rows))}호", key="houses"+key,
                               icon=":material/apartment:", width="stretch", on_click=toggle_house_list, args=(key,))
-        if state.get("evidence_key") == key:
-            evidence(notice, review, row, key)
         if opened:
             listing_details(notice, row, rows, review, key)
         if many and key in state.get("house_opened", set()):
@@ -1273,7 +1325,7 @@ def listing(notice, rows, review):
 
 
 def listing_details(notice, row, rows, review, key):
-    source, status = notice.get("terms_source"), review["status"]
+    source, status = notice.get("terms_source"), qualification_status(review)
     st.html('<hr class="notice-line">')
     overview = st.container(key=f"notice_overview_{key}")
     notes = st.container(key=f"notice_notes_{key}")
@@ -1303,6 +1355,36 @@ def listing_details(notice, row, rows, review, key):
             st.caption("신청 순위가 미확정입니다. 선택한 임대조건이 적용되는지 원문을 확인하세요.")
 
 
+
+def reviewed_rows(notice, review=None):
+    """카드와 판단 근거 창에서 같은 최신 후보 행·판정·대표 순서를 사용합니다."""
+    order = state.get("order", SORTS[0])
+    now = today()
+    rows = [r for r in matches(notice, state.filters, now, order, review=review)
+            if recently_open(r, now)]
+    if review:
+        for row in rows:
+            row["review"] = result_for_row(row, review)
+        rows.sort(key=lambda row: (STATUSES.index(qualification_status(row["review"])),
+                                   STATUSES.index(row["review"]["status"])))
+    return rows
+
+
+def show_open_evidence():
+    """분류·페이지·선별 결과가 달라져도 열린 창에서 답을 고칠 수 있게 합니다."""
+    key = state.get("evidence_key")
+    if not key:
+        return
+    notice = next((n for n in state.listings if serial(n["notice_id"]) == key), None)
+    if notice is None:
+        close_evidence()
+        return
+    review = state.reviews.get(notice["notice_id"], dict(status=MANUAL, rank=None))
+    rows = reviewed_rows(notice, review)
+    row = rows[0] if rows else None
+    evidence(notice, row["review"] if row is not None else review, row, key)
+
+
 def results():
     for warning in state.issues:
         st.warning(warning)
@@ -1323,34 +1405,30 @@ def results():
     matched = []
     for n in candidates:
         review = state.reviews.get(n["notice_id"])
-        rows = [r for r in matches(n, f, now, order, review=review) if recently_open(r, now)]
+        rows = reviewed_rows(n, review)
         if not rows:
             continue
-        if review:
-            for row in rows:
-                row["review"] = result_for_row(row, review)
-            rows.sort(key=lambda row: STATUSES.index(row["review"]["status"]))
         matched.append((n, rows, rows[0].get("review", dict(status=REVIEW, rank=None))))
     if not matched:
         st.info("추천 0건 · 입력한 자격에 적용할 수 있는 주택과 가격이 검색 조건에 남아 있지 않습니다.")
         return
     closed = [item for item in matched if all(r["state"] == "마감" for r in item[1])]
     active = [item for item in matched if item not in closed]
-    counts = {name: sum(r["status"] in group for _, _, r in active) for name, group in GROUPS.items()}
+    counts = {name: sum(qualification_status(r) in group for _, _, r in active) for name, group in GROUPS.items()}
     names = {"전체": f"전체 {len(active)}", **{k: f"{k} {v}" for k, v in counts.items()}}
     with st.container(horizontal=True, vertical_alignment="bottom", key="result_tools"):
         group = st.segmented_control("자격 결과", list(names), format_func=names.get, default="전체", required=True,
                                      key="status_filter", label_visibility="collapsed")
         st.selectbox("공고 정렬", SORTS, key="order", label_visibility="collapsed",
-                     format_func=lambda s: "자격·조건 일치 우선" if s == SORTS[0] else s, width=190,
-                     help="자격 우선: 판정(지원 가능 → 확인 필요 → 판단 불가 → 미충족) 순서로 묶고, 그 안에서 조건 일치 비율이 높은 공고를 먼저 보여 줘요.")
-    st.caption(state.profile_note + " · 공고마다 가장 적합한 주택을 기준으로 한 번만 집계합니다. 최종 자격은 공급기관이 심사합니다.")
+                     format_func=lambda s: "신청 자격 우선" if s == SORTS[0] else s, width=190,
+                     help="필수 신청 자격 판정 순서로 묶고, 같은 판정 안에서 선택한 희망 조건이 더 많이 맞는 공고를 먼저 보여 줘요. 신청 가능성이나 당첨 확률 순서가 아니에요.")
+    st.caption(state.profile_note + " · 공고마다 가장 적합한 주택을 기준으로 한 번만 집계합니다. 신청 자격과 희망 조건은 별개이며, 최종 자격은 공급기관이 심사합니다.")
     if group != "전체":
-        active = [(n, [row for row in rows if row["review"]["status"] in GROUPS[group]], r)
-                  for n, rows, r in active if r["status"] in GROUPS[group]]
+        active = [(n, [row for row in rows if qualification_status(row["review"]) in GROUPS[group]], r)
+                  for n, rows, r in active if qualification_status(r) in GROUPS[group]]
     def sort(item):
         _, rows, review = item
-        rank = STATUSES.index(review["status"])
+        rank = STATUSES.index(qualification_status(review))
         if order == SORTS[0]:
             return (rank, -match_rate(review, rows[0]), bool(rows[0]["missing"]), STATES.index(rows[0]["state"]),
                     sort_key(rows[0], order))
@@ -1409,7 +1487,8 @@ def favorites():
     compared = {}
     for name, (_, (nid, title, url, row)) in zip(names, items):
         values = table_row(row)
-        values["저장 당시 자격"] = BADGES.get(row.get("review", {}).get("status"), "검토 전")
+        saved_review = row.get("review")
+        values["저장 당시 자격"] = BADGES.get(qualification_status(saved_review), "검토 전") if saved_review else "검토 전"
         compared[name] = values
     keys = dict.fromkeys(k for data in compared.values() for k, value in data.items() if value != UNKNOWN)
     with st.expander("모든 항목 보기"):
@@ -1635,3 +1714,4 @@ else:
     search_form()
     if "filters" in state and not state.get("editing"):
         results()
+        show_open_evidence()

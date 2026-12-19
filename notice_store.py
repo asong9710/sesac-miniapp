@@ -50,6 +50,7 @@ def chunks_to_documents(chunks, notice):
         metadata = dict(
             notice_id=str(notice.get("notice_id") or ""), title=notice.get("title") or "",
             notice_url=notice.get("notice_url") or "", pdf_url=notice.get("pdf") or "",
+            pdf_sha256=notice.get("pdf_sha256") or "",
             version=version, chunk_id=int(chunk["id"]), kind=chunk.get("kind") or "text",
             path=chunk.get("path") or "", page_start=int(chunk.get("page_start") or 0),
             page_end=int(chunk.get("page_end") or 0), printed_page=int(first.get("printed_page") or 0),

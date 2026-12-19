@@ -27,7 +27,7 @@ KEEP_DAYS = 14  # app.CLOSED_DAYS 와 같은 값
 
 def notice_key(notice):
     """Chroma 의 notice_id 는 공고 PDF sha256 의 앞 12자리입니다. 해시가 없으면 None."""
-    sha = notice.get("pdf_sha256")
+    sha = notice.get("pdf_sha256") or notice.get("stored_pdf_key")
     return sha[:12] if sha else None
 
 
@@ -35,7 +35,9 @@ def group_by_page(found):
     """검색 결과를 쪽 번호별 글(dict[str 쪽, 글])로 묶습니다. 연락처는 가립니다."""
     source = {}
     for item in found:
-        page = str(item.get("page_start") or 1)
+        start = item.get("page_start") or 1
+        end = item.get("page_end") or start
+        page = f"{start}~{end}" if end != start else str(start)
         text = PHONE.sub("[생략]", item["text"])
         source[page] = f"{source[page]}\n{text}" if page in source else text
     return source
@@ -85,7 +87,8 @@ def ensure_indexed(notice, pages, store, chunker=None):
     if chunker is None:
         from notice_chunks import chunk_notice as chunker
     chunks = chunker(pages=pages)
-    documents = chunks_to_documents(chunks, dict(notice_id=key, title=notice.get("title"), pdf=notice.get("pdf")))
+    documents = chunks_to_documents(chunks, dict(notice_id=key, title=notice.get("title"), pdf=notice.get("pdf"),
+                                               notice_url=notice.get("notice_url"), pdf_sha256=notice.get("pdf_sha256")))
     for document in documents:
         document.metadata.update(app_notice_id=str(notice.get("notice_id") or ""), end_date=end_day(notice))
     load_documents(documents, store)
