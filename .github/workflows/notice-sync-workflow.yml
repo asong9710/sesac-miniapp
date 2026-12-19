@@ -11,7 +11,7 @@ name: 공고 동기화
 
 on:
   schedule:
-    - cron: "0 21 * * *"  # 매일 한국 시각 06:00 (UTC 21:00). GitHub 사정으로 몇 분 늦을 수 있어요
+    - cron: "0 0 * * *"   # 매일 한국 시각 09:00 (UTC 00:00). GitHub 사정으로 몇 분 늦을 수 있어요
   workflow_dispatch:      # Actions 화면에서 'Run workflow' 로 바로 돌릴 수도 있어요
 
 permissions:
