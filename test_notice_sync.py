@@ -111,3 +111,85 @@ class SyncTests(TestCase):
         self.assertTrue(recent(dict(end_date="20261204"), date(2026, 12, 18)))
         self.assertFalse(recent(dict(end_date="20261203"), date(2026, 12, 18)))
         self.assertTrue(recent(dict(end_date=""), date(2026, 12, 18)))
+
+
+class ListingStore(SyncStore):
+    """동기화 테스트 저장소에 검색 화면용 공고 목록 칸을 더한 것."""
+
+    def __init__(self):
+        super().__init__()
+        self.listings, self.loaded = {}, []
+
+    def listing_hashes(self):
+        return {k: (v["hash"], v["day"]) for k, v in self.listings.items()}
+
+    def save_listing(self, notice_id, source_hash, notice, pages):
+        self.listings[notice_id] = dict(hash=source_hash, notice=notice, pages=pages, day=self.today)
+
+    def keep_listings(self, notice_ids):
+        gone = [k for k in self.listings if k not in notice_ids]
+        for k in gone:
+            del self.listings[k]
+        return len(gone)
+
+
+class ListingSyncTests(TestCase):
+    def setUp(self):
+        self.store = ListingStore()
+
+    def tearDown(self):
+        shutil.rmtree(self.store.directory, ignore_errors=True)
+
+    def run_sync(self, day=date(2026, 12, 18), fetch=notices):
+        self.store.today = day
+
+        def load(notice):
+            self.store.loaded.append(notice["notice_id"])
+            return dict(notice, rows=[{"local_government": "서울특별시"}], pages=None)
+        return sync(self.store, today=day, fetch_notices=fetch, fetch_pdf=fetch_pdf, read_pages=read_pages,
+                    load_listing=load, pause=0, force=True)
+
+    def test_saves_listings_with_pages_and_pdf_hash(self):
+        result = self.run_sync()
+        self.assertEqual((result["listed"], result["unchanged"]), (3, 0))
+        self.assertEqual(set(self.store.listings), {"LH:1", "LH:2", "LH:3"})
+        first = self.store.listings["LH:1"]
+        self.assertEqual(first["notice"]["rows"], [{"local_government": "서울특별시"}])
+        self.assertTrue(first["notice"]["pdf_sha256"])
+        self.assertIn("pdf-1", first["pages"][0])
+        self.assertIsNone(self.store.listings["LH:3"]["pages"])  # PDF 가 없어도 목록에는 넣음
+
+    def test_second_run_same_day_skips_unchanged_notices(self):
+        self.run_sync()
+        self.store.loaded.clear()
+        result = self.run_sync()
+        self.assertEqual((result["listed"], result["unchanged"]), (0, 3))
+        self.assertEqual(self.store.loaded, [])
+        result = self.run_sync(day=date(2026, 12, 19))  # 다음 날 첫 실행은 다시 받음
+        self.assertEqual(result["listed"], 3)
+
+    def test_changed_notice_is_loaded_again(self):
+        self.run_sync()
+        self.store.loaded.clear()
+
+        def changed(regions):
+            items, issues = notices(regions)
+            items[0] = dict(items[0], title="[정정] 공고 1")
+            return items, issues
+        result = self.run_sync(fetch=changed)
+        self.assertEqual((result["listed"], self.store.loaded), (1, ["LH:1"]))
+
+    def test_removes_missing_notices_only_when_both_regions_loaded(self):
+        self.run_sync()
+
+        def partial(regions):
+            items, _ = notices(regions)
+            return items[:1], ["경기에서 같은 페이지가 반복돼 조회한 공고만 표시합니다."]
+        self.assertEqual(self.run_sync(day=date(2026, 12, 19), fetch=partial)["removed"], 0)
+        self.assertEqual(len(self.store.listings), 3)
+
+        def fewer(regions):
+            items, _ = notices(regions)
+            return items[:1], []
+        self.assertEqual(self.run_sync(day=date(2026, 12, 20), fetch=fewer)["removed"], 2)
+        self.assertEqual(set(self.store.listings), {"LH:1"})

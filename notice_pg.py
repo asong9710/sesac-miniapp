@@ -17,6 +17,7 @@ from contextlib import contextmanager
 from langchain_core.documents import Document
 
 TABLE = "notice_chunks"
+LISTINGS = "notice_listings"  # 검색 화면이 읽는 공고·주택별 행(동기화가 채움)
 DIMENSIONS = 384
 SCHEMA = f"""
 create extension if not exists vector;
@@ -35,6 +36,14 @@ create table if not exists notice_sync (
     last_day date,
     running_since timestamptz,
     last_result jsonb
+);
+alter table notice_sync add column if not exists finished_at timestamptz;
+create table if not exists {LISTINGS} (
+    notice_id text primary key,
+    source_hash text not null,
+    notice jsonb not null,
+    pages jsonb,
+    synced_at timestamptz not null default now()
 );
 """
 OPERATORS = {"$ne": "<>", "$lt": "<", "$gt": ">", "$lte": "<=", "$gte": ">="}
@@ -80,11 +89,16 @@ def where_sql(where):
 class PgStore:
     def __init__(self, url=None, embedding=None, connect=None):
         self.url = url or database_url()
-        if embedding is None:
-            from notice_store import embeddings
-            embedding = embeddings()
-        self.embedding = embedding
+        self._embedding = embedding
         self._connect = connect
+
+    @property
+    def embedding(self):
+        """임베딩 모델은 청크를 넣거나 찾을 때 처음 불러옵니다. 공고 목록만 읽을 때는 불러오지 않습니다."""
+        if self._embedding is None:
+            from notice_store import embeddings
+            self._embedding = embeddings()
+        return self._embedding
 
     @contextmanager
     def connection(self):
@@ -169,11 +183,57 @@ class PgStore:
 
     def finish_sync(self, name, day, result, done=True):
         with self.connection() as conn:
-            conn.execute("insert into notice_sync (name, last_day, last_result) values (%s, case when %s then %s::date end, %s::jsonb) "
+            conn.execute("insert into notice_sync (name, last_day, finished_at, last_result) "
+                         "values (%s, case when %s then %s::date end, case when %s then now() end, %s::jsonb) "
                          "on conflict (name) do update set running_since = null, "
-                         "last_day = case when %s then excluded.last_day else notice_sync.last_day end, "
+                         "last_day = coalesce(excluded.last_day, notice_sync.last_day), "
+                         "finished_at = coalesce(excluded.finished_at, notice_sync.finished_at), "
                          "last_result = excluded.last_result",
-                         [name, done, day, json.dumps(result, ensure_ascii=False), done])
+                         [name, done, day, done, json.dumps(result, ensure_ascii=False)])
+
+    def last_finished(self, name):
+        """동기화가 마지막으로 끝까지 돈 시각(timestamptz). 한 번도 없으면 None."""
+        with self.connection() as conn:
+            row = conn.execute("select finished_at from notice_sync where name = %s", [name]).fetchone()
+        return row[0] if row else None
+
+    # 검색 화면이 마이홈을 직접 부르지 않고 읽는 공고 목록입니다. 동기화가 채우고 지웁니다.
+    def listing_hashes(self):
+        """{공고 ID: (원본 해시, 저장 시각)}. 바뀌지 않은 공고를 다시 받지 않는 데 씁니다."""
+        with self.connection() as conn:
+            rows = conn.execute(f"select notice_id, source_hash, synced_at from {LISTINGS}").fetchall()
+        return {r[0]: (r[1], r[2]) for r in rows}
+
+    def save_listing(self, notice_id, source_hash, notice, pages):
+        with self.connection() as conn:
+            conn.execute(
+                f"insert into {LISTINGS} (notice_id, source_hash, notice, pages, synced_at) "
+                "values (%s, %s, %s::jsonb, %s::jsonb, now()) on conflict (notice_id) do update set "
+                "source_hash = excluded.source_hash, notice = excluded.notice, pages = excluded.pages, "
+                "synced_at = excluded.synced_at",
+                [notice_id, source_hash, json.dumps(clean(notice), ensure_ascii=False),
+                 None if pages is None else json.dumps(clean(pages), ensure_ascii=False)])
+
+    def keep_listings(self, notice_ids):
+        """이번에 받은 공고만 남기고 나머지(마감 후 2주 지남·목록에서 빠짐)를 지운 뒤 지운 수를 돌려줍니다."""
+        with self.connection() as conn:
+            return conn.execute(f"delete from {LISTINGS} where not (notice_id = any(%s))",
+                                [list(notice_ids)]).rowcount
+
+    def load_listings(self):
+        """저장된 공고(원문 쪽 글은 빼고)를 모두 읽습니다."""
+        with self.connection() as conn:
+            rows = conn.execute(f"select notice from {LISTINGS} order by notice_id").fetchall()
+        return [r[0] for r in rows]
+
+    def load_pages(self, notice_ids):
+        """{공고 ID: 원문 쪽 글 목록}. 저장된 원문이 없는 공고는 빠집니다."""
+        if not notice_ids:
+            return {}
+        with self.connection() as conn:
+            rows = conn.execute(f"select notice_id, pages from {LISTINGS} where notice_id = any(%s) "
+                                "and pages is not null", [list(notice_ids)]).fetchall()
+        return {r[0]: r[1] for r in rows}
 
 
 def open_app_store():
