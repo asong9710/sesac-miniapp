@@ -7,6 +7,7 @@ from base64 import b64encode
 from datetime import date, timedelta
 from hashlib import sha256
 from html import escape
+import logging
 import os
 import re
 import threading
@@ -68,7 +69,9 @@ QUOTE_METHODS = {SEARCHED: "공고 안 자격 기준 검색", INDEXED: "공고�
 ALL_DISTRICTS = [*DISTRICTS["서울"], *DISTRICTS["경기"], "서울·경기 밖"]
 GROUPS = {"지원 가능": (PASS,), "확인 필요": (REVIEW, MANUAL), "지원 불가": (FAIL,)}
 TONES = {PASS: "pass", REVIEW: "unknown", MANUAL: "unknown", FAIL: "fail"}
-BADGES = {PASS: "지원 가능", REVIEW: "추가 입력 필요", MANUAL: "원문 확인", FAIL: "지원 불가"}
+# 필터·카드·주택 비교 탭이 같은 이름을 씁니다. 확인 필요의 이유는 배지 옆 작은 글씨(REASONS)로 나눕니다.
+BADGES = {PASS: "지원 가능", REVIEW: "확인 필요", MANUAL: "확인 필요", FAIL: "지원 불가"}
+REASONS = {REVIEW: "추가 입력 필요", MANUAL: "원문 확인"}
 LOGO = """<svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><defs>
 <filter id="felt-texture" x="-10%" y="-10%" width="120%" height="120%">
 <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" seed="4" result="noise"/>
@@ -1374,13 +1377,15 @@ def listing(notice, rows, review):
         with st.container(key=f"notice_header_{key}"):
             main, side = st.columns([5, 1.4], vertical_alignment="top")
             badge = BADGES[status] if state.reviews else "자격 검토 전"
+            reason = REASONS.get(status, "") if state.reviews else ""
             if status == REVIEW and review.get("general_districts"):
-                badge = "지원 전 확인"
+                reason = "지원 전 확인"
             if notice.get("verification", {}).get("status") == "pending":
-                badge = "기준 검증 대기"
+                badge, reason = "기준 검증 대기", ""
             elif notice.get("verification", {}).get("status") == "superseded":
-                badge = "정정공고 확인"
-            main.html(f"""<div class="notice-meta"><span class="qualification"><span class="assessment-label">신청 자격</span><span class="badge {TONES[status]}">{badge}</span></span>
+                badge, reason = "정정공고 확인", ""
+            reason_markup = f'<span class="badge-reason">{reason}</span>' if reason else ""
+            main.html(f"""<div class="notice-meta"><span class="qualification"><span class="assessment-label">신청 자격</span><span class="badge {TONES[status]}">{badge}</span>{reason_markup}</span>
                 <span class="org">{escape(str(notice['provider']))} · {escape(str(notice['housing_type']))}</span>
                 {card_match_badge(review, row) if state.reviews else ""}</div>
                 <h3 class="notice-title">{escape(notice['title'])}</h3>
@@ -1572,7 +1577,9 @@ def favorites():
     for name, (_, (nid, title, url, row)) in zip(names, items):
         values = table_row(row)
         saved_review = row.get("review")
-        values["저장 당시 자격"] = BADGES.get(qualification_status(saved_review), "검토 전") if saved_review else "검토 전"
+        saved_status = qualification_status(saved_review) if saved_review else None
+        values["저장 당시 자격"] = (" · ".join(filter(None, [BADGES.get(saved_status, "검토 전"), REASONS.get(saved_status)]))
+                                if saved_review else "검토 전")
         compared[name] = values
     keys = dict.fromkeys(k for data in compared.values() for k, value in data.items() if value != UNKNOWN)
     with st.expander("모든 항목 보기"):
@@ -1610,6 +1617,14 @@ def show_location(summary, panel, address, result):
         if pick == "출근" and trip:
             render_commute(trip)
     return [TRANSIT_NOTE] if trip else []
+
+
+def kakao_failed():
+    """이번 접속 동안 공개 지도로 바꿉니다. 원인(카카오 개발자 콘솔의 사이트 도메인 등록)은
+    사용자 화면이 아니라 서버 기록에만 남깁니다."""
+    logging.getLogger("salpyeojip").warning("카카오맵 SDK를 불러오지 못해 공개 지도로 바꿉니다. "
+                                           "카카오 개발자 콘솔에 이 사이트 도메인이 등록됐는지 확인하세요.")
+    st.session_state.kakao_failed = True
 
 
 def neighborhood():
@@ -1706,13 +1721,13 @@ def neighborhood():
             state.geo[cache_key] = dict(error="카카오맵에서 위치를 찾지 못했습니다. 도로명과 건물 번호를 확인하거나 지역을 덧붙여 주세요.", missing=True)
         elif value["status"] == "sdk_error":
             # 등록되지 않은 도메인 등으로 지도를 불러오지 못하면 이번 접속 동안 공개 지도로 바꿉니다.
-            state.kakao_failed = True
+            kakao_failed()
         else:
             st.warning("카카오맵 검색에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.")
             return
         st.rerun()
     if state.get("kakao_failed") and appkey:
-        st.caption("카카오맵을 불러오지 못해 공개 지도로 보여드려요. 카카오 개발자 콘솔에 이 사이트 도메인이 등록됐는지 확인하세요.")
+        st.caption("공개 지도로 보여 드려요.")
     refresh = (not cached or ("nearby" not in cached and "missing" not in cached)
                or (not cached.get("missing") and cached.get("facility_radius") != 1000))
     if refresh:
@@ -1733,7 +1748,7 @@ def neighborhood():
                                       for c, items in result["nearby"].items() if any(i.get("point") for i in items)})
             if value and value["status"] == "sdk_error":
                 # 등록되지 않은 도메인 등으로 지도를 불러오지 못하면 이번 접속 동안 공개 지도로 바꿉니다.
-                state.kakao_failed = True
+                kakao_failed()
                 st.rerun()
         else:
             neighborhood_map(address, result)
@@ -1784,6 +1799,9 @@ with st.container(horizontal=True, vertical_alignment="center", key="topbar"):
     banner(f'<div class="brand">{LOGO}살펴집</div>')
     view = st.segmented_control("메뉴", ["공고 탐색", "입지 분석", "주택 비교"], default="공고 탐색", required=True,
                                 label_visibility="collapsed", key="view")
+    # 탭 이름 자체를 바꾸면 Streamlit 이 새 위젯으로 보고 선택을 처음 탭으로 되돌리므로, 담은 개수는 화면에만 덧붙입니다.
+    if state.saved:
+        st.html(f'<style>.st-key-view button:last-child p::after{{content:" {len(state.saved)}"}}</style>')
     st.html('<span class="topbar-spacer"></span>')
 if view == "주택 비교":
     favorites()
@@ -1791,7 +1809,9 @@ elif view == "입지 분석":
     neighborhood()
 else:
     searched = "filters" in state and not state.get("editing")
-    st.html(f"""<section class="hero{' small' if searched else ''}"><span class="eyebrow">서울·경기 공공임대</span>
+    # 검색 결과가 있으면 소개 문구를 숨겨 내 조건 줄과 결과가 바로 보이게 합니다. 조건 수정 때는 다시 보입니다.
+    if not searched:
+        st.html("""<section class="hero"><span class="eyebrow">서울·경기 공공임대</span>
     <h1>내 조건과 예산에 가까운 공공임대를 찾아보세요</h1>
     <p>공고마다 다른 신청 기준과 임대조건을 비교하고, 잘 맞는 집부터 보여드려요.</p></section>""")
     search_form()

@@ -19,6 +19,8 @@ CSS = """
 .km-pin.on{z-index:4}
 .km-pin.dim{opacity:.35}
 .km-map{position:absolute;inset:0}
+.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid #bcc4cb;border-radius:8px;padding:6px 12px;font-size:13px;color:#2b3137;pointer-events:none;opacity:0;transition:opacity .2s}
+.wheel-hint.show{opacity:1}
 .km-loading{position:absolute;inset:0;display:grid;place-items:center;color:#596570;font-size:14px}
 .km-home{width:30px;height:30px;border-radius:50%;background:#08765e;border:3px solid #fff;box-shadow:0 2px 6px #0003;display:grid;place-items:center;color:#fff;box-sizing:border-box}
 .km-icon{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -82,8 +84,24 @@ function draw(root, data, center, nearby) {
   root.querySelector('.km-loading')?.remove();
   const el = root.querySelector('.km-map');
   const home = new K.LatLng(center.lat, center.lng);
-  const map = new K.Map(el, {center: home, level: 4});
+  // 휠은 페이지를 내리는 데 쓰고, 확대는 +/− 버튼이나 Ctrl(⌘)+휠로만 합니다.
+  const map = new K.Map(el, {center: home, level: 4, scrollwheel: false});
   map.addControl(new K.ZoomControl(), K.ControlPosition.RIGHT);
+  const hint = document.createElement('div');
+  hint.className = 'wheel-hint';
+  hint.textContent = 'Ctrl + 휠로 확대해요';
+  el.parentElement.appendChild(hint);
+  let hintTimer;
+  el.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      map.setLevel(map.getLevel() + (e.deltaY < 0 ? -1 : 1));
+      return;
+    }
+    hint.classList.add('show');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => hint.classList.remove('show'), 1200);
+  }, {passive: false});
   const homeEl = document.createElement('div');
   homeEl.className = 'km-home';
   homeEl.setAttribute('role', 'img');

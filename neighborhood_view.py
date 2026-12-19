@@ -34,6 +34,8 @@ ICONS = {
     "철도": '<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 20l-2 2M15 20l2 2M9 20h6"/>',
 }
 MAP_STYLE = """<style>
+.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid #bcc4cb;border-radius:8px;padding:6px 12px;font-size:13px;color:#2b3137;pointer-events:none;opacity:0;transition:opacity .2s}
+.wheel-hint.show{opacity:1}
 .leaflet-container{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 .pin-wrap,.home-wrap{background:none;border:0}
 .icon{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -74,6 +76,30 @@ window.addEventListener('load', function(){
   }
   map.whenReady(() => setTimeout(resolve, 50));
   map.on('zoomend', resolve);
+});
+"""
+
+# 휠만 굴리면 지도 대신 페이지가 내려가게 두고, Ctrl(⌘)+휠일 때만 확대·축소합니다.
+# 휠을 처음 굴리면 확대 방법을 잠깐 알려 줍니다.
+WHEEL_SCRIPT = """
+window.addEventListener('load', function(){
+  const map = window['%s'];
+  const box = map.getContainer();
+  const hint = document.createElement('div');
+  hint.className = 'wheel-hint';
+  hint.textContent = 'Ctrl + 휠로 확대해요';
+  box.appendChild(hint);
+  let timer;
+  box.addEventListener('wheel', function(e){
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      if (e.deltaY < 0) map.zoomIn(); else map.zoomOut();
+      return;
+    }
+    hint.classList.add('show');
+    clearTimeout(timer);
+    timer = setTimeout(() => hint.classList.remove('show'), 1200);
+  }, {passive: false});
 });
 """
 
@@ -307,8 +333,9 @@ def area_comment(result):
 
 def neighborhood_map(address, result):
     point = result["point"]
+    # 휠은 페이지를 내리는 데 쓰고, 확대는 +/− 버튼이나 Ctrl(⌘)+휠로만 합니다(WHEEL_SCRIPT).
     map_view = folium.Map(location=point, zoom_start=16, tiles="OpenStreetMap",
-                          control_scale=True, height="100%", zoom_control=True)
+                          control_scale=True, height="100%", zoom_control=True, scroll_wheel_zoom=False)
     map_view.get_root().header.add_child(Element(MAP_STYLE))
     folium.Marker(point, tooltip=escape(address),
                   icon=folium.DivIcon(html=f'<div class="home-marker" role="img" aria-label="선택한 주택 위치">{svg_icon("단지")}</div>',
@@ -329,6 +356,7 @@ def neighborhood_map(address, result):
         # 왼쪽 위 안내 상자에 핀이 가리지 않도록 그쪽 여백을 넉넉히 둡니다.
         map_view.fit_bounds(bounds, padding_top_left=(40, 210), padding_bottom_right=(110, 40), max_zoom=17)
     map_view.get_root().script.add_child(Element(OVERLAP_SCRIPT % map_view.get_name()))
+    map_view.get_root().script.add_child(Element(WHEEL_SCRIPT % map_view.get_name()))
     st.iframe(map_view.get_root().render(), height=MAP_HEIGHT, alt="선택한 주택과 가까운 생활시설 지도")
 
 
