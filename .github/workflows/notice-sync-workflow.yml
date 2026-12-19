@@ -1,0 +1,68 @@
+# 마이홈 서울·경기 공고를 정해진 시각마다 Supabase 에 넣는 예약 실행입니다.
+# 이 파일은 docs 에 둔 초안이에요. 쓰려면 .github/workflows/notice-sync.yml 로 옮기세요.
+#
+# 준비: GitHub 저장소 Settings → Secrets and variables → Actions 에 아래 두 값을 넣습니다.
+#   MYHOME_API_KEY   마이홈 공고 조회 키
+#   SUPABASE_DB_URL  Supabase 접속 주소
+# 하는 일: uv run python notice_sync.py 를 그대로 실행합니다. 새 PDF·바뀐 PDF 만 청크로 나눠 넣고,
+# 마감이 14일 넘게 지난 청크는 지웁니다. 끝나면 Supabase 의 동기화 기록이 '오늘 끝남'이 되어,
+# 그날 앱 첫 접속 때의 백그라운드 동기화는 건너뜁니다.
+name: 공고 동기화
+
+on:
+  schedule:
+    - cron: "0 21 * * *"  # 매일 한국 시각 06:00 (UTC 21:00). GitHub 사정으로 몇 분 늦을 수 있어요
+  workflow_dispatch:      # Actions 화면에서 'Run workflow' 로 바로 돌릴 수도 있어요
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notice-sync      # 앞 실행이 안 끝났으면 새 실행은 기다립니다
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 비밀 값 확인
+        # 값이 없으면 공고 0건으로 '성공'처럼 끝나므로, 미리 실패로 알립니다. 값 자체는 출력하지 않습니다.
+        env:
+          MYHOME_API_KEY: ${{ secrets.MYHOME_API_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          missing=""
+          [ -n "$MYHOME_API_KEY" ] || missing="$missing MYHOME_API_KEY"
+          [ -n "$SUPABASE_DB_URL" ] || missing="$missing SUPABASE_DB_URL"
+          if [ -n "$missing" ]; then
+            echo "::error::저장소 Secrets 에 다음 값이 없어요:$missing"
+            exit 1
+          fi
+
+      - name: uv 설치
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: 패키지 설치
+        run: uv sync --frozen
+
+      - name: 임베딩 모델 캐시
+        # hotchpotch/bekko-embedding-v1-a25m 을 매번 받지 않도록 Hugging Face 캐시를 남겨 둡니다.
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-bekko-embedding-v1-a25m
+
+      - name: 공고 동기화
+        env:
+          MYHOME_API_KEY: ${{ secrets.MYHOME_API_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TZ: Asia/Seoul
+        run: uv run python notice_sync.py
