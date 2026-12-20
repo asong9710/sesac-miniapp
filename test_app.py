@@ -1466,60 +1466,51 @@ class HeadlineTests(TestCase):
 
 
 class CommuteTests(TestCase):
-    METRO = {"header": {"resultCode": "00"}, "body": {
-        "totalReqHr": 2033, "totalCardCrg": 3550, "trsitNmtm": 1, "paths": [
-            dict(dptreStn=dict(stnNm="건대입구", lineNm="7호선"), arvlStn=dict(stnNm="자양", lineNm="7호선"),
-                 reqHr=90, trsitYn="N", trainDptreTm="08:02:50", trainArvlTm="08:04:20"),
-            dict(dptreStn=dict(stnNm="자양", lineNm="7호선"), arvlStn=dict(stnNm="논현", lineNm="7호선"),
-                 reqHr=400, trsitYn="N", trainDptreTm="08:04:50", trainArvlTm="08:13:10"),
-            dict(dptreStn=dict(stnNm="논현", lineNm="7호선"), arvlStn=dict(stnNm="논현", lineNm="신분당선"),
-                 reqHr=324, trsitYn="Y"),
-            dict(dptreStn=dict(stnNm="논현", lineNm="신분당선"), arvlStn=dict(stnNm="판교", lineNm="신분당선"),
-                 reqHr=1000, trsitYn="N", trainDptreTm="08:19:53", trainArvlTm="08:36:43")]}}
+    KAKAO = {"status": "OK", "properties": {"landingURL": "https://map.kakao.com/link/by/traffic/출발,37.5,127.2/도착,37.4,127.0"},
+             "routes": [
+                 {"properties": {"type": "BUS_AND_SUBWAY", "totalTime": 3900, "transfers": 2, "fare": {"value": 2650}},
+                  "steps": [{"properties": {"type": "BUS", "time": 1560, "vehicles": [{"name": "38"}]}},
+                            {"properties": {"type": "WALKING", "time": 180, "stops": [{"name": "중앙보훈병원역2번출구"}]}},
+                            {"properties": {"type": "SUBWAY", "time": 1200, "vehicles": [{"name": "9호선"}]}}]},
+                 {"properties": {"type": "SUBWAY", "totalTime": 3660, "transfers": 2, "fare": {"value": 1850}},
+                  "steps": [{"properties": {"type": "WALKING", "time": 240}},
+                            {"properties": {"type": "SUBWAY", "time": 1260, "vehicles": [{"name": "5호선"}]}},
+                            {"properties": {"type": "WALKING", "time": 0, "stops": [{"name": "천호(풍납토성)"}]}},
+                            {"properties": {"type": "SUBWAY", "time": 360, "vehicles": [{"name": "8호선"}]}},
+                            {"properties": {"type": "WALKING", "time": 180, "stops": [{"name": "잠실(송파구청)"}]}},
+                            {"properties": {"type": "SUBWAY", "time": 720, "vehicles": [{"name": "2호선"}]}},
+                            {"properties": {"type": "WALKING", "time": 300}}]},
+                 {"properties": {"type": "SUBWAY", "totalTime": 4000, "transfers": 2, "fare": {"value": 1850}},
+                  "steps": [{"properties": {"type": "SUBWAY", "time": 1260, "vehicles": [{"name": "5호선"}]}},
+                            {"properties": {"type": "SUBWAY", "time": 360, "vehicles": [{"name": "8호선"}]}},
+                            {"properties": {"type": "SUBWAY", "time": 720, "vehicles": [{"name": "2호선"}]}}]}]}
 
-    def test_departure_is_next_matching_day(self):
-        from datetime import date
-        from commute import departure_time
-        friday = date(2026, 12, 18)
-        self.assertEqual(departure_time("평일 오전 8시", friday), "2026-12-21 08:00:00")
-        self.assertEqual(departure_time("주말 오전 10시", friday), "2026-12-19 10:00:00")
-
-    def test_station_name_candidates(self):
-        from commute import station_names
-        self.assertEqual(station_names("건대입구역"), ["건대입구"])
-        self.assertEqual(station_names("총신대입구(이수)역"), ["총신대입구(이수)", "총신대입구", "이수"])
-        self.assertEqual(station_names("금정역 4호선"), ["금정"])
-
-    def test_metro_groups_lines_and_adds_first_wait(self):
-        from commute import metro_option
-        option = metro_option(self.METRO["body"], "2026-12-21 08:00:00")
-        self.assertEqual((option["ride"], option["fare"], option["transfers"], option["depart"]), (34, 3550, 1, "08:02:50"))
-        # 08:00에 찾아 08:02:50 열차를 타면 3분 기다리고, 나머지 26분을 두 호선에 거리 비율로 나눕니다.
-        self.assertEqual(option["segments"], [("wait", "대기", 3), ("subway", "7호선", 9), ("transfer", "논현 환승", 5),
-                                              ("subway", "신분당선", 17)])
-        self.assertEqual(sum(m for _, _, m in option["segments"]), option["ride"])
-
-    @mock.patch.dict("os.environ", {"MYHOME_API_KEY": "모의값"})
-    @mock.patch("commute.nearest_station", return_value=dict(name="판교역", meters=100, point=(37.3948, 127.1112)))
+    @mock.patch.dict("os.environ", {"KAKAO_MAP_REST_API_KEY": "모의값"})
     @mock.patch("commute.requests.get")
-    def test_commute_mixes_metro_and_bus_fastest_first(self, get, station):
+    def test_kakao_routes_fastest_first(self, get):
         from commute import commute
-        bus = {"msgBody": {"itemList": [
-            {"time": "38", "pathList": [dict(routeNm="7호선", fx="127.0711", fy="37.5408", tx="127.0058", ty="37.5049"),
-                                         dict(routeNm="9007성남", fx="127.0058", fy="37.5049", tx="127.1112", ty="37.3950")]},
-            {"time": "39", "pathList": [dict(routeNm="8100예용인", fx="127.0692", fy="37.5410", tx="127.1112", ty="37.3950")]},
-            {"time": "39", "pathList": [dict(routeNm="8100용인", fx="127.0692", fy="37.5410", tx="127.1112", ty="37.3950")]}]}}
-        get.side_effect = lambda url, **kw: mock.Mock(json=mock.Mock(return_value=self.METRO if "B553766" in url else bus))
-        home = (37.5404, 127.0692)
-        options = commute(home, dict(name="건대입구역", meters=3, point=home), (37.3948, 127.1112), "2026-12-21 08:00:00")
-        self.assertEqual(options[0]["source"], "metro")
-        self.assertEqual(options[0]["name"], "7호선 → 신분당선")
-        self.assertEqual(options[0]["minutes"], 34 + 1 + 1)
-        # 지역 표시만 다른 8100 버스는 한 번만 남고, 버스 경로는 걷는 시간을 더합니다.
-        names = [o["name"] for o in options]
-        self.assertEqual(names.count("8100"), 1)
-        self.assertIn("7호선 → 9007", names)
-        self.assertTrue(all(o["minutes"] > o["ride"] for o in options if o["source"] == "transit"))
+        get.return_value = mock.Mock(status_code=200, json=mock.Mock(return_value=self.KAKAO))
+        options = commute((37.5431, 127.2148), (37.4979, 127.0276))
+        # 좌표는 경도(x)·위도(y) 순서로 보내고, 장소 이름은 보내지 않아요.
+        params = get.call_args.kwargs["params"]
+        self.assertEqual((params["start_x"], params["start_y"]), ("127.214800", "37.543100"))
+        self.assertNotIn("s_name", params)
+        self.assertEqual([o["name"] for o in options], ["5호선 → 8호선 → 2호선", "38 → 9호선"])
+        best = options[0]
+        self.assertEqual((best["minutes"], best["transfers"], best["fare"], best["walk"]), (61, 2, 1850, 12))
+        # 처음·끝 걷기는 도보, 사이 걷기는 환승, 0분 걷기는 뺍니다.
+        self.assertEqual(best["segments"], [("walk", "도보", 4), ("subway", "5호선", 21), ("subway", "8호선", 6),
+                                            ("transfer", "잠실 환승", 3), ("subway", "2호선", 12), ("walk", "도보", 5)])
+        self.assertTrue(best["link"].startswith("https://map.kakao.com/link/by/traffic/"))
+        self.assertEqual(options[1]["segments"][0], ("bus", "38", 26))
+        self.assertEqual(options[1]["segments"][1], ("transfer", "중앙보훈병원역 환승", 3))
+
+    @mock.patch.dict("os.environ", {"KAKAO_MAP_REST_API_KEY": "모의값"})
+    @mock.patch("commute.requests.get")
+    def test_kakao_no_route(self, get):
+        from commute import commute
+        get.return_value = mock.Mock(status_code=200, json=mock.Mock(return_value={"status": "NO_RESULTS"}))
+        self.assertEqual(commute((37.5, 127.0), (37.6, 127.1)), [])
 
     def test_verdict_levels(self):
         from commute import verdict
@@ -1534,13 +1525,11 @@ class CommuteTests(TestCase):
         self.assertEqual(pills.kwargs["format_func"]("출근"), "회사까지 37분")
 
     def test_route_bar_labels_inside(self):
-        from commute import metro_option
+        from commute import route_option
         from commute_view import option_meta, route_bar
-        option = dict(metro_option(self.METRO["body"], "2026-12-21 08:00:00"), walk=2)
-        bar = route_bar(dict(option, segments=[("walk", "도보", 1), *option["segments"]]))
+        option = route_option(self.KAKAO["routes"][1])
+        bar = route_bar(option)
         # 칸 안에 이름과 시간을 쓰고, 1~2분짜리 칸은 숫자만 씁니다.
-        self.assertIn(">7호선 9분</span>", bar)
-        self.assertIn(">논현 환승 5분</span>", bar)
-        self.assertIn(">대기 3</span>", bar)
-        self.assertIn('title="도보 1분">1</span>', bar)
-        self.assertTrue(option_meta(option).startswith("08:02 열차"))
+        self.assertIn(">5호선 21분</span>", bar)
+        self.assertIn('>잠실 환승 3분</span>', bar)
+        self.assertEqual(option_meta(option), "환승 2회 · 걷기 12분 · 1,850원")

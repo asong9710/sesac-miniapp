@@ -1,10 +1,9 @@
-"""입지 분석의 '자주 가는 곳까지' 카드: 회사·학교를 넣으면 대중교통 시간과 경로를 보여 줍니다."""
+"""입지 분석의 '자주 가는 곳까지' 카드: 회사·학교를 넣으면 카카오맵 대중교통 시간과 경로를 보여 줍니다."""
 from html import escape
 
 import streamlit as st
 
-from commute import api_key, commute, departure_time, verdict
-from neighborhood_view import icon, nearest
+from commute import api_key, commute, verdict
 from surroundings import address_candidates
 
 MAX_PLACES = 3
@@ -33,18 +32,10 @@ def route_bar(option):
 
 
 def option_meta(option):
-    parts = [f"{option['depart'][:5]} 열차"] if option.get("depart") else []
-    parts += [f"환승 {option['transfers']}회", f"걷기 {option['walk']}분"]
+    parts = [f"환승 {option['transfers']}회", f"걷기 {option['walk']}분"]
     if option.get("fare"):
         parts.append(f"{option['fare']:,}원")
     return " · ".join(parts)
-
-
-def home_station(result):
-    found = next((item for item in nearest(result) if item[0] == "전철역"), None)
-    if not found or found[2] > 1000:
-        return None
-    return dict(name=found[1], meters=found[2], point=found[3])
 
 
 def add_place(state, kind, query):
@@ -61,10 +52,6 @@ def add_place(state, kind, query):
                        point=tuple(candidates[0]["point"])))
     state.commute_pick = len(places) - 1
     return None
-
-
-# 출발 시간은 고르지 않고 출근 시간대 하나로 봅니다.
-DEPARTURE = "평일 오전 8시"
 
 
 def remember(widget, key):
@@ -84,12 +71,11 @@ def commute_trip(result):
     choice = state.get("commute_choice", 0)
     if choice not in range(len(places)):
         choice = state.commute_choice = 0
-    when = DEPARTURE
     place = places[choice]
-    key = (tuple(result["point"]), place["point"], when)
+    key = (tuple(result["point"]), place["point"])
     if key not in cache:
         with st.spinner("대중교통 경로를 찾고 있어요."):
-            options = commute(tuple(result["point"]), home_station(result), place["point"], departure_time(when))
+            options = commute(tuple(result["point"]), place["point"])
         if not options:
             return dict(kind=place["kind"], place=place, options=[], minutes=None, level=1)
         cache[key] = options
@@ -133,9 +119,7 @@ def render_commute(trip):
         box.html(route_bar(options[0]))
     row = box.container(horizontal=True, vertical_alignment="center", key="commute_row")
     best = options[0] if options else {}
-    facts = [DEPARTURE + " 기준"]
-    if best.get("depart"):
-        facts.append(f"{best['depart'][:5]} 열차")
+    facts = [f"환승 {best.get('transfers', 0)}회", f"걷기 {best.get('walk', 0)}분"]
     if best.get("fare"):
         facts.append(f"{best['fare']:,}원")
     text = " · ".join(facts) if options else "대중교통 경로를 찾지 못했어요. 잠시 후 다시 시도하거나 다른 장소로 바꿔 보세요."
@@ -144,6 +128,9 @@ def render_commute(trip):
         with row.popover(f"다른 경로 {len(options[1:3])}", type="tertiary", key="commute_alts"):
             st.html("".join(f'<div class="cm-alt"><span>{escape(o["name"])}</span><small>{option_meta(o)}</small>'
                             f'<b>{o["minutes"]}분</b></div>' for o in options[1:3]))
+    if best.get("link"):
+        row.link_button("카카오맵", best["link"], type="tertiary", icon=":material/open_in_new:",
+                        help="카카오맵에서 대중교통 길찾기 열기")
     if row.button("", key="commute_remove", type="tertiary", icon=":material/close:", help="이 장소 지우기"):
         places.pop(state.get("commute_choice", 0))
         state.commute_choice = 0
@@ -152,5 +139,4 @@ def render_commute(trip):
         st.rerun()
 
 
-TRANSIT_NOTE = ("대중교통 서울교통공사 최단경로이동정보(열차 시간표 기준)·서울특별시 대중교통환승경로 조회, "
-                "걷는 시간은 직선거리로 더한 어림값")
+TRANSIT_NOTE = "대중교통 카카오맵 대중교통 길찾기(조회 시점 기준)"
