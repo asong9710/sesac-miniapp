@@ -14,6 +14,7 @@
                                                  # exception: 미성년 예외가 있으면 원문 확인으로 넘깁니다
       "age_range": {"min": 19, "max": 39, "exception": "사회초년생", "page": 7, "quote": "(청년)19세이상39세이하"},
                                                  # 범위를 벗어나면 exception 이 있으면 원문 확인, 없으면 미충족
+                                                 # max 가 null 이면 '만 min세 이상'(예: 고령자 65세 이상)
       "nationality": {"page": 3, "quote": "외국인은신청불가"},
       "requires": [{"name": "미혼", "page": 7, "quote": "혼인중이아닐것"}],   # 모든 신청자 공통 자격(REQUIREMENTS)
       "income": {                                # 소득 기준 하나(모든 신청자 공통)
@@ -41,7 +42,8 @@
                                                  # "label": 화면에 보일 항목 이름(기본: 총자산·차량가액)
       "car": {"limit": 45420000, "page": 6, "quote": "개별자동차가액(4,542)만원이하"},
       "exceptions": [{"label": "단독세대주", "page": 4}],   # 판정기가 원문 확인으로 넘기는 예외
-      "note": "서류·면접 심사로 최종 선정됩니다."           # 예비 비교를 통과했을 때 덧붙이는 안내
+      "note": "서류·면접 심사로 최종 선정됩니다.",          # 예비 비교를 통과했을 때 덧붙이는 안내
+      "partial": "가구 유형만 비교했습니다. …"              # 틀이 일부 기준만 담았을 때: 미충족이 아니면 이 안내와 함께 원문 확인
     }
 """
 import re
@@ -49,7 +51,7 @@ import re
 QUOTED = ("home", "min_age", "age_range", "nationality", "assets", "car")
 CONDITIONS = ("size", "size_min", "both_earn", "births_min")
 REQUIREMENTS = ("성년", "장애인등록", "미성년자녀양육", "미혼", "청약저축", "신혼부부", "예비신혼부부", "한부모가족",
-                "대학생·취업준비생", "자동차미보유")
+                "대학생·취업준비생", "자동차미보유", "다자녀", "신혼·신생아가구")
 BASES = ("세대", "부모합산")
 
 
