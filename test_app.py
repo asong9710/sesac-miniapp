@@ -363,7 +363,83 @@ class OtherRentalTests(TestCase):
         self.assertEqual(compare(n, dict(filled, general_disability="예", monthly=460))["status"], FAIL)
         self.assertEqual(compare(n, dict(filled, general_disability="예", assets=34000))["status"], MANUAL)
         self.assertEqual(compare(n, dict(filled, general_disability="예", assets=34600))["status"], FAIL)
-        self.assertEqual(compare(n, dict(filled, household=2))["status"], MANUAL)
+        # 2인 가구는 원문 표의 2인 110% 기준으로 비교해요.
+        two = compare(n, dict(filled, general_disability="예", household=2, monthly=600))
+        self.assertEqual(two["status"], PASS)
+        self.assertIn("2인 가구 110%", next(c["공고 기준"] for c in two["checks"] if "소득" in c["확인 항목"]))
+
+
+class HouseholdIncomeTests(TestCase):
+    """가구원 수별 소득표: 2인 이상 가구도 원문 표의 해당 줄과 가산 비율로 비교합니다."""
+    TABLE = ("1인2,669,3543,050,6903,432,027*가구원수는세대구성원전원을말함2인4,106,3894,693,0165,279,643"
+             "3인5,717,9006,534,7437,351,5864인6,161,5417,041,7627,921,982")
+    NATIONAL = ["무주택세대구성원 미성년자(19세미만)",
+                "소득및자산보유기준 월평균소득(원)70%80%90%참고사항" + TABLE +
+                " 총자산가액합산기준(345)백만원이하 개별자동차가액(4,542)만원이하 1인가구20%가산,2인가구10%가산"
+                " 출산자녀2인이상20%가산,출산자녀1인10%가산"]
+    JEONSE = ["모집공고일 현재 무주택세대구성원으로서 미성년자(만19세미만)는공급신청할수없습니다.",
+              "(하남미사26BL:50㎡~60㎡)해당세대의월평균소득이전년도도시근로자가구원수별가구당월평균소득의100%"
+              "(1인가구120%,2인가구110%,맞벌이가구120%,맞벌이2인가구130%)이하. 가구당월평균소득(원)70%80%90%100%110%"
+              "1인2,669,3543,050,6903,432,0273,813,3634,194,6992인4,106,3894,693,0165,279,6435,866,2706,452,897"
+              "3인5,717,9006,534,7437,351,5868,168,4298,985,272 총자산가액41,700만원이하 개별자동차가액4,542만원이하"]
+    profile = dict(age=35, home="무주택", marriage="기혼", national="대한민국 국적", assets=100, car=0, household_known=True)
+
+    def income(self, result):
+        return next(c for c in result["checks"] if "소득" in c["확인 항목"])
+
+    def test_table_reads_every_household_size(self):
+        from eligibility import size_table, table_amount
+        table = size_table("월평균소득(원)70%80%90%" + self.TABLE)
+        self.assertEqual(sorted(table), [1, 2, 3, 4])
+        self.assertEqual(table[3][70], 5717900)
+        # 표에 없는 비율은 다른 비율에서 원 단위로 셉니다(3인 100% = 70% ÷ 0.7).
+        self.assertEqual(table_amount(table, 3, 100), 8168429)
+
+    def test_national_three_people_uses_70_percent(self):
+        n = dict(title="국민임대", pages=self.NATIONAL)
+        p = dict(self.profile, household=3, children="없음")
+        ok = compare(n, dict(p, household_monthly=570))
+        self.assertEqual(ok["status"], PASS)
+        self.assertIn("3인 가구 70%", self.income(ok)["공고 기준"])
+        self.assertEqual(compare(n, dict(p, household_monthly=580))["status"], FAIL)
+        # 출산자녀 1명이면 10% 가산(80%)이라 같은 소득도 충족해요.
+        self.assertEqual(compare(n, dict(p, children="1명", recent_children="1명", household_monthly=650))["status"], PASS)
+        # 2인 가구는 10% 가산(80%)이에요.
+        self.assertIn("2인 가구 80%", self.income(compare(n, dict(p, household=2, household_monthly=400)))["공고 기준"])
+
+    def test_national_unknown_children_is_a_range(self):
+        r = compare(dict(title="국민임대", pages=self.NATIONAL), dict(self.profile, household=3, household_monthly=700))
+        self.assertEqual(self.income(r)["결과"], "확인 필요")
+
+    def test_longterm_jeonse_dual_income_and_sizes(self):
+        n = dict(title="2026 하남시 장기전세 예비입주자 모집공고", pages=self.JEONSE)
+        p = dict(self.profile, household=3, both_earn="아니요")
+        self.assertIn("3인 가구 100%", self.income(compare(n, dict(p, household_monthly=800)))["공고 기준"])
+        self.assertEqual(compare(n, dict(p, household_monthly=820))["status"], FAIL)
+        # 맞벌이 3인 가구는 120%(표에 없어 100%에서 계산)라 같은 소득도 충족해요.
+        dual = compare(n, dict(p, both_earn="예", household_monthly=820))
+        self.assertEqual(dual["status"], PASS)
+        self.assertIn("980.2115만 원", self.income(dual)["공고 기준"])
+
+    def test_happy_youth_household_head_uses_size_row(self):
+        n = dict(title="행복주택", pages=[
+            "청년계층■공급대상 무주택자로서 (청년)19세이상39세이하 혼인중이아닐것 월평균소득 "
+            "총자산가액이25,100만원이하이고총자산중자동차가액이4,542만원이하 입주전까지주택청약종합저축 "
+            "출산자녀2인이상20%가산,출산자녀1인10%가산 세대주인청년(세대기준)1인4,576,036원이하120%"
+            "2인6,452,897원이하110%3인8,168,429원이하100% 구분가구원수출생자녀수"])
+        p = dict(age=30, home="무주택", marriage="미혼", assets=100, car=0, savings="예", earned="예",
+                 household=2, household_known=True, children="없음")
+        ok = compare(n, dict(p, household_monthly=640))["targets"]["청년"]
+        self.assertEqual(ok["status"], PASS)
+        self.assertIn("2인 가구 110%", self.income(ok)["공고 기준"])
+        self.assertEqual(compare(n, dict(p, household_monthly=650))["targets"]["청년"]["status"], FAIL)
+        # 나이가 청년 범위를 벗어나면 사회초년생 예외라 원문 확인으로 둬요.
+        self.assertEqual(compare(n, dict(p, age=45))["targets"]["청년"]["status"], MANUAL)
+
+    def test_four_or_more_is_open_ended(self):
+        r = compare(dict(title="국민임대", pages=self.NATIONAL), dict(self.profile, household=4, children="없음",
+                                                                       household_monthly=700))
+        self.assertEqual(self.income(r)["결과"], "확인 필요")
 
 
 class ScreenTests(TestCase):
