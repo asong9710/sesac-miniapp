@@ -3,8 +3,9 @@ import json
 from unittest import TestCase
 
 import notice_criteria as form
-from eligibility import (compact, criteria_result, happy_newlywed_criteria, happy_student_criteria, happy_youth_criteria,
-                         independent_living_criteria, judge_criteria, longterm_jeonse_criteria, national_criteria)
+from eligibility import (compact, criteria_result, family_criteria, happy_newlywed_criteria, happy_student_criteria,
+                         happy_youth_criteria, independent_living_criteria, judge_criteria, landlord_rental_criteria,
+                         longterm_jeonse_criteria, national_criteria, senior_purchase_criteria)
 from search import FAIL, MANUAL, PASS, REVIEW
 
 NATIONAL = ["무주택세대구성원 미성년자(19세미만)",
@@ -311,8 +312,8 @@ class HappyNewlywedCriteriaTests(TestCase):
         c["assets"]["births"]["2"] = 500000000
         self.assertIn("assets: 한도 500,000,000원이 원문 문장에 없어요", form.verify(c, NEWLYWED))
         c = json.loads(json.dumps(self.c))
-        c["requires"].append(dict(name="다자녀", page=3))
-        self.assertIn("requires: 모르는 자격이에요(다자녀)", form.verify(c, NEWLYWED))
+        c["requires"].append(dict(name="보훈대상", page=3))
+        self.assertIn("requires: 모르는 자격이에요(보훈대상)", form.verify(c, NEWLYWED))
 
 
 STUDENT = [compact("대학생계층■공급대상 무주택자로서 대학생 취업준비생 졸업또는중퇴한지2년이내 혼인중이아닐것 "
@@ -351,3 +352,43 @@ class HappyStudentCriteriaTests(TestCase):
         c = json.loads(json.dumps(self.c))
         c["income"]["basis"] = "형제합산"
         self.assertIn("income: 누구 소득인지 알 수 없어요(형제합산)", form.verify(c, STUDENT))
+
+
+LANDLORD = [compact("무주택세대구성원 미성년자(19세 미만)는 공급신청할 수 없습니다"),
+            compact("우선공급 주거급여수급자 일반공급 무주택세대구성원인 사람")]
+SENIOR = [compact("공급일정"), compact("고령자 매입임대주택은 65세 이상 고령자만 신청 가능합니다.")]
+MANY_KIDS = [compact("미성년자인 2명 이상의 직계비속을 양육하는 무주택세대구성원")]
+
+
+class PartialCriteriaTests(TestCase):
+    """일부 기준만 담는 틀: 집주인임대(소득·자산 기준 없음), 고령자(연령만), 다자녀·신혼(가구 유형만)."""
+
+    def test_landlord_has_no_income(self):
+        c = landlord_rental_criteria(LANDLORD)
+        self.assertNotIn("income", c)
+        self.assertEqual(form.verify(c, LANDLORD), [])
+        r = judge_criteria(c, dict(age=30, home="무주택"))
+        self.assertEqual(r["status"], PASS)
+        self.assertIn("소득·자산 기준 없음", r["summary"])
+        self.assertIn("(PDF 2쪽)", r["summary"])
+        self.assertEqual(judge_criteria(c, dict(age=17, home="무주택"))["status"], FAIL)
+
+    def test_senior_age_only(self):
+        c = senior_purchase_criteria(SENIOR)
+        self.assertEqual((c["age_range"]["min"], c["age_range"]["max"]), (65, None))
+        self.assertEqual(form.verify(c, SENIOR), [])
+        self.assertEqual(judge_criteria(c, dict(age=64))["status"], FAIL)
+        r = judge_criteria(c, dict(age=70))
+        self.assertEqual((r["status"], r["summary"]), (MANUAL, "연령 외에 순위·소득·자산·거주지 기준을 확인해야 합니다."))
+        self.assertEqual(r["checks"][0]["공고 기준"], "공고일 기준 만 65세 이상")
+        self.assertEqual(r["checks"][0]["결과"], "충족")
+
+    def test_household_type_only(self):
+        c = family_criteria(compact("다자녀 매입임대"), MANY_KIDS)
+        self.assertEqual(c["requires"][0]["name"], "다자녀")
+        self.assertEqual(form.verify(c, MANY_KIDS), [])
+        self.assertEqual(judge_criteria(c, dict(children="없음"))["status"], FAIL)
+        r = judge_criteria(c, dict(children="2명 이상"))
+        self.assertEqual(r["status"], MANUAL)
+        self.assertTrue(r["summary"].startswith("가구 유형만 비교했습니다"))
+        self.assertTrue(r["checks"])

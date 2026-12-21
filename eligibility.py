@@ -393,20 +393,22 @@ def youth_result(rules, profile):
     return result
 
 
-def family_result(title, pages, profile):
+def family_criteria(title, pages):
+    """다자녀·신혼 공고에서 가구 유형 자격만 담은 기준 틀을 채웁니다(소득·자산은 원문 확인)."""
     for page, body in enumerate(pages, 1):
         if "다자녀" in title and "2명이상의직계비속" in body and "미성년자" in body:
-            checks = [choice(page, profile, "children", "양육 중인 미성년 직계비속(태아 포함)", "2명 이상")]
-        elif "신혼" in title and all(x in body for x in ("신혼부부","예비신혼부부","한부모가족","유자녀혼인가구","신생아가구")):
-            ok, _ = family_type(profile)
-            checks = [check(page, "가구 유형", family_type_label(profile),
-                            "혼인·예비혼인 또는 자녀 등 공고상 대상 가구", False if ok is False else None)]
+            need = dict(name="다자녀", page=page, quote="2명이상의직계비속")
+        elif "신혼" in title and all(x in body for x in ("신혼부부", "예비신혼부부", "한부모가족", "유자녀혼인가구", "신생아가구")):
+            need = dict(name="신혼·신생아가구", page=page, quote="유자녀혼인가구")
         else:
             continue
-        result = decide(checks)
-        if result["status"] != FAIL:
-            result.update(status=MANUAL, summary="가구 유형만 비교했습니다. 세부 공급 대상과 소득·자산 기준은 원문에서 확인하세요.")
-        return result
+        return dict(target=need["name"], requires=[need],
+                    partial="가구 유형만 비교했습니다. 세부 공급 대상과 소득·자산 기준은 원문에서 확인하세요.")
+    return None
+
+
+def family_result(title, pages, profile):
+    return criteria_result(family_criteria(title, pages), pages, profile)
 
 
 def family_lease_result(notice, profile):
@@ -506,25 +508,24 @@ def family_lease_result(notice, profile):
     return result
 
 
+def senior_purchase_criteria(pages):
+    """고령자 매입임대 원문에서 연령 기준만 담은 기준 틀을 채웁니다(순위·소득·자산·거주지는 원문 확인)."""
+    pattern = r"고령자매입임대주택은(\d{2})세이상고령자만신청가능"
+    for page, body in enumerate(pages, 1):
+        found = re.search(pattern, body)
+        if found:
+            return dict(target="고령자", age_range=dict(min=int(found[1]), max=None, page=page, quote=found[0]),
+                        partial="연령 외에 순위·소득·자산·거주지 기준을 확인해야 합니다.")
+    return None
+
+
 def senior_purchase_result(notice, pages, profile):
     """고령자 공고의 명시된 연령 제한을 우선 비교합니다."""
     pdf = urlparse(notice.get("pdf") or "")
     if pdf.hostname != "apply.lh.or.kr" or not re.fullmatch(r"[0-9a-f]{64}", notice.get("pdf_sha256") or ""):
         return manual("고령자 공고의 공식 PDF를 확인하지 못했습니다. 원문을 확인하세요.")
-    match = next(((page, re.search(r"고령자매입임대주택은(\d{2})세이상고령자만신청가능", body))
-                  for page, body in enumerate(pages, 1)
-                  if re.search(r"고령자매입임대주택은(\d{2})세이상고령자만신청가능", body)), None)
-    if not match:
-        return manual("고령자 공고의 연령 기준을 읽지 못했습니다. 원문을 확인하세요.")
-    page, age_match = match
-    limit = int(age_match[1])
-    age = profile.get("age")
-    age_ok = None if age is None or age >= limit else False
-    item = check(page, "고령자 연령", f"만 {age}세" if age is not None else None,
-                 f"공고일 기준 만 {limit}세 이상", age_ok)
-    if age_ok is False:
-        return decide([item])
-    return dict(manual("연령 외에 순위·소득·자산·거주지 기준을 확인해야 합니다."), checks=[item])
+    result = criteria_result(senior_purchase_criteria(pages), pages, profile)
+    return result or manual("고령자 공고의 연령 기준을 읽지 못했습니다. 원문을 확인하세요.")
 
 
 def card_money(amount):
@@ -1038,7 +1039,7 @@ def judge_criteria(c, p):
         labels = "·".join((["미성년"] if minimum and minimum.get("exception") else []) + [e["label"] for e in c.get("exceptions", [])])
         return manual(f"{labels} 예외 기준은 원문에서 확인하세요.")
     ages = c.get("age_range")
-    outside = ages and age is not None and not ages["min"] <= age <= ages["max"]
+    outside = ages and age is not None and not ages["min"] <= age <= (ages["max"] if ages["max"] is not None else age)
     if outside and ages.get("exception"):
         return manual(f"{ages['exception']} 예외 기준은 원문에서 확인하세요.")
     alone = single_only(p)
@@ -1052,8 +1053,9 @@ def judge_criteria(c, p):
     if minimum:
         common.append(adult(minimum["page"], age))
     if ages:
-        common.append(check(ages["page"], f"{c.get('target', '')} 연령".strip(), age,
-                            f"{ages['min']}~{ages['max']}세", None if age is None else not outside))
+        expected = (f"공고일 기준 만 {ages['min']}세 이상" if ages["max"] is None else f"{ages['min']}~{ages['max']}세")
+        common.append(check(ages["page"], f"{c.get('target', '')} 연령".strip(), f"만 {age}세" if age is not None else None, expected,
+                            None if age is None else not outside))
     if c.get("nationality"):
         common.append(choice(c["nationality"]["page"], p, "national", "국적", "대한민국 국적"))
     uncovered = False
@@ -1096,6 +1098,9 @@ def judge_criteria(c, p):
             result["summary"] = f"예비 비교 통과 · 소득 기준 충족 {c['routes']['kind']}: " + ", ".join(allowed)
         elif best:
             result["summary"] = f"{best} 기준 " + result["summary"].removeprefix(f"{best}순위 ")
+    if c.get("partial") and result["status"] != FAIL:
+        # 틀에 일부 기준만 담은 공고: 비교한 항목은 보여 주고, 나머지는 원문에서 확인하게 합니다.
+        return dict(manual(c["partial"]), checks=result["checks"])
     if result["status"] == PASS and c.get("note"):
         result["summary"] = "예비 비교 통과 · " + c["note"]
     elif result["status"] == REVIEW and any("원문 본문·표" in x["공고 기준"] and x["결과"] == CHECK
@@ -1122,6 +1127,13 @@ def requirement(need, p):
                      None if alt in (UNKNOWN, None) else alt in ("대학생", "취업준비생", "졸업 2년 이내"))
     if name == "자동차미보유":
         return choice(page, p, "owns_car", "산정 대상 자동차 보유", "아니요")
+    if name == "다자녀":
+        return choice(page, p, "children", "양육 중인 미성년 직계비속(태아 포함)", "2명 이상")
+    if name == "신혼·신생아가구":
+        # 가구 유형이 맞는지는 원문의 세부 대상과 함께 확인해야 해 충족으로 단정하지 않습니다.
+        ok, _ = family_type(p)
+        return check(page, "가구 유형", family_type_label(p), "혼인·예비혼인 또는 자녀 등 공고상 대상 가구",
+                     False if ok is False else None)
     if name == "장애인등록":
         disabled = p.get("general_disability")
         return check(page, "장애인등록", disabled, "「장애인복지법」상 등록 장애인",
@@ -1215,18 +1227,22 @@ def longterm_jeonse_result(pages, p):
     return criteria_result(longterm_jeonse_criteria(pages), pages, p)
 
 
-def landlord_rental_result(pages, p):
+def landlord_rental_criteria(pages):
     """집주인 임대주택: 원문에 소득·자산 기준이 없고 무주택세대구성원·성년만 요구합니다."""
     rule_page, rule = page_of(pages, "무주택세대구성원", "미성년자(19세미만)는공급신청할수없습니다")
     supply_page, supply = page_of(pages, "주거급여수급자", "일반공급", "무주택세대구성원인사람")
     if not rule or not supply or any(x in body for body in pages for x in ("월평균소득", "총자산")):
         return None
-    result = decide([choice(rule_page, p, "home", "본인 주택", "무주택"), adult(rule_page, p.get("age"))])
-    result.update(rank=None, excluded=[])
-    if result["status"] == PASS:
-        result["summary"] = (f"예비 비교 통과 · 소득·자산 기준 없음 · 우선공급은 주거급여수급자, "
-                             f"일반공급은 우선공급 미달 시에만 접수 (PDF {supply_page}쪽)")
-    return result
+    return dict(
+        target="일반",
+        home=dict(scope="본인", page=rule_page, quote="무주택세대구성원"),
+        min_age=dict(value=19, exception=False, page=rule_page, quote="미성년자(19세미만)는공급신청할수없습니다"),
+        note=(f"소득·자산 기준 없음 · 우선공급은 주거급여수급자, 일반공급은 우선공급 미달 시에만 접수 "
+              f"(PDF {supply_page}쪽)"))
+
+
+def landlord_rental_result(pages, p):
+    return criteria_result(landlord_rental_criteria(pages), pages, p)
 
 
 def independent_living_criteria(pages):
