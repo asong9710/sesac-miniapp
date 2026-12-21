@@ -5,25 +5,39 @@
 - 확인하기: verify 가 틀의 숫자·문장이 원문 그 쪽에 그대로 있는지 봅니다. 없으면 그 틀은 쓰지 않습니다.
 - 판정하기: eligibility.judge_criteria 하나가 어떤 유형이든 틀과 내 조건을 비교합니다.
 
-틀은 JSON 으로 저장할 수 있게 dict·list·문자열·숫자만 씁니다(딕셔너리 키는 문자열).
+틀은 JSON 으로 저장할 수 있게 dict·list·문자열·숫자·참거짓만 씁니다(딕셔너리 키는 문자열).
 
     {
-      "target": "일반",                     # 공급 대상(계층) 이름
+      "target": "일반",                          # 공급 대상(계층) 이름
       "home": {"scope": "세대", "page": 3, "quote": "무주택세대구성원"},
-      "min_age": {"value": 19, "page": 3, "quote": "미성년자(19세미만)"},
-      "income": {"page": 6, "base": 70,      # 기준 비율(%)
-                 "table": {"1": {"70": 2669354, "80": …}, "2": {…}},   # 가구원 수별 금액(원)
-                 "size_bonus": {"1": 20, "2": 10},                   # 가구원 수 가산(%)
-                 "birth_bonus": {"1": 10, "2": 20},                  # 출산자녀 수 가산(%), 없으면 {}
-                 "quote": "1인가구20%가산,2인가구10%가산"},
+      "min_age": {"value": 19, "exception": true, "page": 3, "quote": "미성년자(19세미만)"},
+                                                 # exception: 미성년 예외가 있으면 원문 확인으로 넘깁니다
+      "nationality": {"page": 3, "quote": "외국인은신청불가"},
+      "income": {                                # 소득 기준 하나(모든 신청자 공통)
+        "page": 6, "base": 70,                   # 기준 비율(%)
+        "table": {"1": {"70": 2669354, …}, …},   # 가구원 수별 금액(원)
+        "rules": [                               # 가산 규칙: 조건이 맞으면 차례로 더하거나(add) 정합니다(set)
+          {"if": {"size": 1}, "add": 20},        # 조건: size(가구원 수), size_min, both_earn(맞벌이), births_min(출산자녀 수)
+          {"if": {"births_min": 1}, "add": 10}],
+        "sizes": [1],                            # 원문이 기준을 밝힌 가구원 수. 없으면 표의 모든 가구원 수
+        "quotes": ["1인가구20%가산,2인가구10%가산"]},   # 비율이 적힌 원문 문장
+      "routes": {                                # 갈래: 단지마다 다른 소득 기준, 또는 대상마다 다른 자격
+        "kind": "단지",                          # 단지·대상은 아무 갈래나 되면 되고, 순위는 높은 순위부터 봅니다
+        "items": [{"name": "A단지(59㎡)", "income": {…위와 같은 모양…}},
+                  {"name": "장애인", "requires": [{"name": "장애인등록", "page": 6, "quote": "장애인등록을한자"}]}]},
+                                                 # requires 이름: REQUIREMENTS 가운데 하나
       "assets": {"limit": 345000000, "page": 6, "quote": "총자산가액합산기준(345)백만원이하"},
+                                                 # 원문 본문과 표의 금액이 다르면 "limits": [낮은 값, 높은 값], "quotes": [...]
       "car": {"limit": 45420000, "page": 6, "quote": "개별자동차가액(4,542)만원이하"},
-      "exceptions": [{"label": "단독세대주", "page": 4}]    # 판정기가 원문 확인으로 넘기는 예외
+      "exceptions": [{"label": "단독세대주", "page": 4}],   # 판정기가 원문 확인으로 넘기는 예외
+      "note": "서류·면접 심사로 최종 선정됩니다."           # 예비 비교를 통과했을 때 덧붙이는 안내
     }
 """
 import re
 
-QUOTED = ("home", "min_age", "income", "assets", "car")
+QUOTED = ("home", "min_age", "nationality", "assets", "car")
+CONDITIONS = ("size", "size_min", "both_earn", "births_min")
+REQUIREMENTS = ("성년", "장애인등록", "미성년자녀양육")
 
 
 def compact(text):
@@ -35,8 +49,25 @@ def amount_text(value):
     return f"{int(value):,}"
 
 
+def money_texts(value):
+    """원 단위 금액을 원문에 적힐 수 있는 표기들로 씁니다: 원, 만 원, 백만 원."""
+    texts = [amount_text(value)]
+    for unit in (10000, 1000000):
+        if value % unit == 0:
+            texts.append(amount_text(value // unit))
+    return texts
+
+
+def incomes(criteria):
+    """틀 안의 소득 기준들: [(이름, 소득 기준)]."""
+    if criteria.get("income"):
+        return [("income", criteria["income"])]
+    return [(f"routes {item.get('name')}", item["income"]) for item in (criteria.get("routes") or {}).get("items", [])
+            if item.get("income")]
+
+
 def verify(criteria, pages):
-    """틀의 문장·금액이 원문 그 쪽에 그대로 있는지 확인합니다. 문제 목록을 돌려주고, 비어 있으면 쓸 수 있습니다."""
+    """틀의 문장·금액·비율이 원문 그 쪽에 그대로 있는지 확인합니다. 문제 목록을 돌려주고, 비어 있으면 쓸 수 있습니다."""
     texts = [compact(page) for page in pages]
     problems = []
 
@@ -49,24 +80,52 @@ def verify(criteria, pages):
 
     for key in QUOTED:
         item = criteria.get(key)
-        if item and item.get("quote"):
-            on_page(item, item["quote"], key)
-    income = criteria.get("income")
-    if income:
+        if not item:
+            continue
+        quotes = [item["quote"]] if item.get("quote") else item.get("quotes") or []
+        for quote in quotes:
+            on_page(item, quote, key)
+        # 한도 금액은 원문 문장에 원·만 원·백만 원 가운데 한 단위로 적혀 있어야 합니다.
+        written = compact("".join(quotes))
+        for limit in [item["limit"]] if "limit" in item else item.get("limits", []):
+            if not any(text in written for text in money_texts(limit)):
+                problems.append(f"{key}: 한도 {amount_text(limit)}원이 원문 문장에 없어요")
+    routes = criteria.get("routes")
+    if routes and not routes.get("items"):
+        problems.append("routes: 갈래가 없어요")
+    for item in (routes or {}).get("items", []):
+        for need in item.get("requires", []):
+            if need.get("name") not in REQUIREMENTS:
+                problems.append(f"routes {item.get('name')}: 모르는 자격이에요({need.get('name')})")
+            if need.get("quote"):
+                on_page(need, need["quote"], f"routes {item.get('name')} {need.get('name')}")
+    for what, income in incomes(criteria):
         table = income.get("table") or {}
         if not table:
-            problems.append("income: 가구원 수별 금액이 없어요")
+            problems.append(f"{what}: 가구원 수별 금액이 없어요")
         for size, row in table.items():
             for pct, value in row.items():
-                on_page(income, amount_text(value), f"income {size}인 {pct}%")
-        base = str(income.get("base"))
-        if table and not any(base in row for row in table.values()):
-            problems.append(f"income: 기준 비율 {base}%가 표에 없어요")
+                on_page(income, amount_text(value), f"{what} {size}인 {pct}%")
+        quotes = income.get("quotes") or []
+        for quote in quotes:
+            on_page(income, quote, what)
+        # 기준·가산 비율은 표의 열이거나 원문 문장에 '숫자%'로 있어야 합니다.
+        columns = {int(pct) for row in table.values() for pct in row}
+        written = compact("".join(quotes))
+        values = [income.get("base")] + [rule.get("set", rule.get("add")) for rule in income.get("rules", [])]
+        for value in values:
+            if value not in columns and f"{value}%" not in written:
+                problems.append(f"{what}: 비율 {value}%가 표나 원문 문장에 없어요")
+        for rule in income.get("rules", []):
+            unknown = set(rule.get("if", {})) - set(CONDITIONS)
+            if unknown or ("set" in rule) == ("add" in rule):
+                problems.append(f"{what}: 가산 규칙을 읽을 수 없어요({rule})")
     return problems
 
 
 def sizes_of(income):
-    return sorted(int(size) for size in (income.get("table") or {}))
+    """원문이 기준을 밝힌 가구원 수. 따로 적지 않았으면 표의 모든 가구원 수입니다."""
+    return sorted(income.get("sizes") or [int(size) for size in (income.get("table") or {})])
 
 
 def amount(income, size, pct):
@@ -80,9 +139,20 @@ def amount(income, size, pct):
     return round(value * pct / base)
 
 
-def percent(income, size, births):
-    """기준 비율에 가구원 수 가산과 출산자녀 가산을 더한 비율(%)."""
-    size_bonus = {int(k): v for k, v in (income.get("size_bonus") or {}).items()}
-    birth_bonus = {int(k): v for k, v in (income.get("birth_bonus") or {}).items()}
-    birth = birth_bonus.get(min(births, max(birth_bonus))) if births and birth_bonus else 0
-    return income["base"] + size_bonus.get(size, 0) + (birth or 0)
+def uses(income, condition):
+    """가산 규칙 가운데 이 조건(예: both_earn, births_min)을 쓰는 것이 있는지."""
+    return any(condition in rule.get("if", {}) for rule in income.get("rules", []))
+
+
+def matches(when, size, births, both):
+    return (when.get("size", size) == size and size >= when.get("size_min", 0)
+            and when.get("both_earn", both) == both and births >= when.get("births_min", 0))
+
+
+def percent(income, size, births=0, both=False):
+    """기준 비율에 가산 규칙을 차례로 적용한 비율(%)."""
+    pct = income["base"]
+    for rule in income.get("rules", []):
+        if matches(rule.get("if", {}), size, births, both):
+            pct = rule["set"] if "set" in rule else pct + rule["add"]
+    return pct

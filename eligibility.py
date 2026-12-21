@@ -942,44 +942,118 @@ def national_criteria(pages):
             continue
         # 기준 70%에 1인 가구 20%·2인 가구 10%를 더하고, 출산자녀 가산은 원문에 있을 때만 더합니다.
         births = "출산자녀1인10%가산" in body
+        # 가구원 수 가산 비율은 원문 문장에서 읽습니다(보통 1인 20%, 2인 10%).
+        bonus = re.search(r"1인가구(\d+)%가산(?:,2인가구(\d+)%가산)?", body)
+        rules = [{"if": {"size": size}, "add": int(value)} for size, value in enumerate(bonus.groups(), 1) if value]
+        if births:
+            rules += [{"if": {"births_min": 1}, "add": 10}, {"if": {"births_min": 2}, "add": 10}]
+        sizes_quote = bonus[0]
         return dict(
             target="일반",
             home=dict(scope="세대", page=req_page, quote="무주택세대구성원"),
-            min_age=dict(value=19, page=req_page, quote="미성년자(19세미만)"),
-            income=dict(page=page, base=70, quote="1인가구20%가산",
-                        table={str(s): {str(k): v for k, v in row.items()} for s, row in table.items()},
-                        size_bonus={"1": 20, "2": 10}, birth_bonus={"1": 10, "2": 20} if births else {}),
+            min_age=dict(value=19, exception=True, page=req_page, quote="미성년자(19세미만)"),
+            income=dict(page=page, base=70, table=json_table(table), rules=rules,
+                        quotes=[sizes_quote] + (["출산자녀1인10%가산"] if births else [])),
             assets=dict(limit=won(asset[1]) * 1000000, page=page, quote=asset[0]),
             car=dict(limit=won(car[1]) * 10000, page=page, quote=car[0]),
             exceptions=[dict(label="단독세대주", page=i) for i, text in enumerate(pages, 1) if "단독세대주" in text][:1])
     return None
 
 
+def json_table(table):
+    """size_table 의 {가구원 수: {비율: 금액}} 을 기준 틀(JSON) 모양으로 바꿉니다."""
+    return {str(s): {str(k): v for k, v in row.items()} for s, row in table.items()}
+
+
+def income_check(income, p, name=None):
+    """기준 틀의 소득 기준 하나를 내 조건과 비교합니다. 원문이 밝히지 않은 가구원 수면 None."""
+    covered = criteria_form.sizes_of(income)
+    sizes, open_ended = household_sizes(p, covered)
+    label = f"{'1인' if sizes == [1] else '세대'} 월평균소득" + (f" · {name}" if name else "")
+    if income.get("sizes") and not (set(sizes) <= set(covered) and (covered != [1] or single_only(p))):
+        return None
+    births = birth_counts(p) if criteria_form.uses(income, "births_min") else [0]
+    earn = earn_options(p) if criteria_form.uses(income, "both_earn") else [False]
+    options = [(s, pct, criteria_form.amount(income, s, pct)) for s in sizes for k in births if k <= s - 1
+               for both in earn for pct in [criteria_form.percent(income, s, k, both and s >= 2)]]
+    return size_income(income["page"], p, label, options, open_ended)
+
+
 def judge_criteria(c, p):
     """기준 틀(notice_criteria)과 내 조건을 비교하는 공통 판정기. 유형과 상관없이 같은 항목을 같은 방식으로 봅니다."""
     age = p.get("age")
     minimum = c.get("min_age")
-    if (minimum and age is not None and age < minimum["value"]) or c.get("exceptions"):
-        labels = "·".join(["미성년"] + [e["label"] for e in c.get("exceptions", [])])
+    minor = minimum and minimum.get("exception") and age is not None and age < minimum["value"]
+    if minor or c.get("exceptions"):
+        labels = "·".join((["미성년"] if minimum and minimum.get("exception") else []) + [e["label"] for e in c.get("exceptions", [])])
         return manual(f"{labels} 예외 기준은 원문에서 확인하세요.")
-    checks = []
+    alone = single_only(p)
+    common = []
     if c.get("home"):
         home = c["home"]
-        checks.append(choice(home["page"], p, "home",
-                             "세대 무주택 (무주택세대구성원)" if home["scope"] == "세대" else "본인 주택", "무주택"))
+        # 혼자 사는 미혼·무자녀 신청자는 세대가 곧 본인입니다.
+        common.append(choice(home["page"], p, "home", "본인 주택" if home["scope"] != "세대" or alone
+                             else "세대 무주택 (무주택세대구성원)", "무주택"))
     if minimum:
-        checks.append(adult(minimum["page"], age))
+        common.append(adult(minimum["page"], age))
+    if c.get("nationality"):
+        common.append(choice(c["nationality"]["page"], p, "national", "국적", "대한민국 국적"))
+    routes = None
     if c.get("income"):
-        income = c["income"]
-        births = birth_counts(p) if income.get("birth_bonus") else [0]
-        sizes, open_ended = household_sizes(p, criteria_form.sizes_of(income))
-        options = [(s, pct, criteria_form.amount(income, s, pct)) for s in sizes for k in births if k <= s - 1
-                   for pct in [criteria_form.percent(income, s, k)]]
-        checks.append(size_income(income["page"], p, "세대 월평균소득", options, open_ended))
+        checked = income_check(c["income"], p)
+        if not checked:
+            return manual(UNCOVERED)
+        common.append(checked)
+    routes = None
+    if c.get("routes"):
+        routes = {}
+        for item in c["routes"]["items"]:
+            routes[item["name"]] = []
+            if item.get("income"):
+                checked = income_check(item["income"], p, item["name"])
+                if not checked:
+                    return manual(UNCOVERED)
+                routes[item["name"]].append(checked)
+            routes[item["name"]] += [requirement(need, p) for need in item.get("requires", [])]
     for key, label in (("assets", "총자산"), ("car", "차량가액")):
-        if c.get(key):
-            checks.append(ceiling(c[key]["page"], p, key, label, c[key]["limit"]))
-    return decide(checks)
+        item = c.get(key)
+        if item and "limits" in item:
+            common.append(bounded(item["page"], p, key, label, min(item["limits"]), max(item["limits"])))
+        elif item:
+            common.append(ceiling(item["page"], p, key, label, item["limit"]))
+    result = decide(common, routes)
+    if routes and c["routes"]["kind"] != "순위":
+        # 단지·대상처럼 순위가 아닌 갈래는 어느 쪽이든 신청할 수 있으니, 단지면 소득을 통과한 단지를 알려 줍니다.
+        result.update(rank=None, excluded=[])
+        incomes = all(item.get("income") for item in c["routes"]["items"])
+        if result["status"] == PASS and incomes:
+            allowed = [name for name, items in routes.items() if items[0]["결과"] == OK]
+            result["summary"] = f"예비 비교 통과 · 소득 기준 충족 {c['routes']['kind']}: " + ", ".join(allowed)
+    if result["status"] == PASS and c.get("note"):
+        result["summary"] = "예비 비교 통과 · " + c["note"]
+    elif result["status"] == REVIEW and any("원문 본문·표" in x["공고 기준"] and x["결과"] == CHECK
+                                            and x["내 조건"] != UNKNOWN for x in common):
+        # 금액을 입력했는데 원문 본문과 표의 두 기준 사이에 있으면 더 입력해도 정할 수 없으므로 원문 확인으로 둡니다.
+        result.update(status=MANUAL, summary="총자산 또는 차량가액이 원문 본문과 표의 금액 사이에 있습니다. 원문을 확인하세요.")
+    return result
+
+
+def requirement(need, p):
+    """갈래의 자격 하나(notice_criteria.REQUIREMENTS)를 내 조건과 비교합니다."""
+    page = need["page"]
+    if need["name"] == "성년":
+        return adult(page, p.get("age"))
+    if need["name"] == "장애인등록":
+        disabled = p.get("general_disability")
+        return check(page, "장애인등록", disabled, "「장애인복지법」상 등록 장애인",
+                     None if disabled in (None, UNKNOWN) else disabled == "예")
+    children = p.get("children")
+    return check(page, "미성년 자녀 양육 (같은 등본)", children, "만 19세 미만 자녀 1명 이상",
+                 False if p.get("household") == 1 or children == "없음" else
+                 None if children in (None, UNKNOWN) else True)
+
+
+UNCOVERED = "1인 가구의 소득 기준만 비교합니다. 가구원 수·맞벌이·출생자녀 가산 기준은 원문에서 확인하세요."
 
 
 def criteria_result(c, pages, p):
@@ -1016,54 +1090,50 @@ def single_only(p):
     return p.get("household") == 1 and p.get("marriage") in (None, UNKNOWN, "미혼") and p.get("children") in (None, UNKNOWN, "없음")
 
 
-def longterm_jeonse_result(pages, p):
-    """장기전세: 무주택·성년·국적, 단지별 1인 소득 상한, 총자산·자동차를 비교합니다."""
-    rule_page, rule = page_of(pages, "무주택세대구성원", "미성년자(만19세미만)는공급신청할수없습니다")
-    if not rule:
+def longterm_jeonse_criteria(pages):
+    """장기전세 원문에서 기준 틀을 채웁니다. 단지(면적)마다 소득 기준이 달라 단지별 갈래로 적습니다."""
+    rule_page, _ = page_of(pages, "무주택세대구성원", "미성년자(만19세미만)는공급신청할수없습니다")
+    if not rule_page:
         return None
+    national_page, _ = page_of(pages, "외국인은신청불가")
     for page, body in enumerate(pages, 1):
         # (단지:면적)마다 기준 비율과 1인·2인·맞벌이·맞벌이 2인 가구 비율을 읽습니다. 뒤 셋이 없는 옛 문장도 1인 기준은 씁니다.
-        complexes = re.findall(r"\(([^:()]+):([^()]*?)\)해당세대의월평균소득이전년도도시근로자가구원수별가구당월평균소득의"
-                               r"(\d+)%\(1인가구(\d+)%(?:,2인가구(\d+)%,맞벌이가구(\d+)%,맞벌이2인가구(\d+)%)?", body)
+        complexes = list(re.finditer(r"\(([^:()]+):([^()]*?)\)해당세대의월평균소득이전년도도시근로자가구원수별가구당월평균소득의"
+                                     r"(\d+)%\(1인가구(\d+)%(?:,2인가구(\d+)%,맞벌이가구(\d+)%,맞벌이2인가구(\d+)%)?", body))
         table = size_table(body)
         asset = re.search(r"총자산가액([\d,]+)만원이하", body)
         car = re.search(r"개별자동차가액([\d,]+)만원이하", body)
-        if not complexes or not asset or not car or any(not table_amount(table, 1, int(c[3])) for c in complexes):
+        if not complexes or not asset or not car or any(not table_amount(table, 1, int(m[4])) for m in complexes):
             continue
-        full = all(c[4] for c in complexes)
-        if not single_only(p) and not full:
-            return manual("1인 가구의 소득 기준만 비교합니다. 가구원 수·맞벌이·출생자녀 가산 기준은 원문에서 확인하세요.")
-        common = [choice(rule_page, p, "home", "본인 주택" if single_only(p) else "세대 무주택 (무주택세대구성원)", "무주택"),
-                  adult(rule_page, p.get("age"))]
-        national_page, _ = page_of(pages, "외국인은신청불가")
+        full = all(m[5] for m in complexes)
+        items = []
+        for m in complexes:
+            base, one, two, dual, dual_two = (int(x) if x else None for x in m.groups()[2:7])
+            rules = [{"if": {"size": 1}, "set": one}]
+            if full:
+                rules += [{"if": {"size": 2, "both_earn": False}, "set": two},
+                          {"if": {"size": 2, "both_earn": True}, "set": dual_two},
+                          {"if": {"size_min": 3, "both_earn": True}, "set": dual}]
+            income = dict(page=page, base=base, table=json_table(table), rules=rules, quotes=[m[0]])
+            if not full:
+                income["sizes"] = [1]
+            items.append(dict(name=f"{m[1]}({m[2]})", income=income))
+        criteria = dict(
+            target="일반",
+            home=dict(scope="세대", page=rule_page, quote="무주택세대구성원"),
+            min_age=dict(value=19, exception=False, page=rule_page, quote="미성년자(만19세미만)는공급신청할수없습니다"),
+            routes=dict(kind="단지", items=items),
+            assets=dict(limit=won(asset[1]) * 10000, page=page, quote=asset[0]),
+            car=dict(limit=won(car[1]) * 10000, page=page, quote=car[0]))
         if national_page:
-            common.append(choice(national_page, p, "national", "국적", "대한민국 국적"))
-        common += [ceiling(page, p, "assets", "총자산", won(asset[1]) * 10000),
-                   ceiling(page, p, "car", "차량가액", won(car[1]) * 10000)]
-        sizes, open_ended = household_sizes(p, table) if full else ([1], False)
-        earn = earn_options(p)
-
-        def percent(size, both, c):
-            base, one, two, dual, dual_two = (int(x) if x else None for x in c[2:7])
-            return one if size == 1 else (dual_two if both else two) if size == 2 else dual if both else base
-
-        routes = {}
-        for name, area, *rest in complexes:
-            c = (name, area, *rest)
-            options = [(s, pct, table_amount(table, s, pct)) for s in sizes for both in earn
-                       for pct in [percent(s, both and s >= 2, c)]]
-            label = f"{'1인' if sizes == [1] else '세대'} 월평균소득 · {name}({area})"
-            if sizes == [1]:
-                routes[f"{name}({area})"] = [ceiling(page, p, "monthly", f"{label} {options[0][1]}%", options[0][2])]
-            else:
-                routes[f"{name}({area})"] = [size_income(page, p, label, options, open_ended)]
-        result = decide(common, routes)
-        result.update(rank=None, excluded=[])
-        if result["status"] == PASS:
-            allowed = [name for name, items in routes.items() if items[0]["결과"] == OK]
-            result["summary"] = "예비 비교 통과 · 소득 기준 충족 단지: " + ", ".join(allowed)
-        return result
+            criteria["nationality"] = dict(page=national_page, quote="외국인은신청불가")
+        return criteria
     return None
+
+
+def longterm_jeonse_result(pages, p):
+    """장기전세: 무주택·성년·국적, 단지별 소득 상한, 총자산·자동차를 기준 틀로 비교합니다."""
+    return criteria_result(longterm_jeonse_criteria(pages), pages, p)
 
 
 def landlord_rental_result(pages, p):
@@ -1080,54 +1150,58 @@ def landlord_rental_result(pages, p):
     return result
 
 
-def independent_living_result(pages, p):
-    """장애인 자립특화형 주택: 장애인·아동양육 경로, 1인 소득, 본문·표 자산 기준을 비교합니다."""
+def independent_living_criteria(pages):
+    """장애인 자립특화형 주택 원문에서 기준 틀을 채웁니다. 장애인·아동양육 두 대상 갈래가 있습니다."""
     page, body = page_of(pages, "장애인등록을한자", "만19세미만의미성년자녀를양육하는가구", "무주택세대구성원")
     if not body:
         return None
-    income = re.search(r"1인([\d,]+)원이하120%", body)
+    one = re.search(r"1인([\d,]+)원이하120%", body)
     text_limits = re.search(r"총자산가액([\d,]+)만원이하이고,?자동차가액([\d,]+)만원이하", body)
     table_limits = re.search(r"1인0인120%([\d,]+)원([\d,]+)원", body)
-    if not income or not text_limits:
+    if not one or not text_limits:
         return None
     # '1인 4,576,036원이하 120% 2인 … 110% …' 줄에서 가구원 수별 금액과 비율을 읽습니다.
-    rows = {int(n): (won(v), int(pct)) for n, v, pct in re.findall(r"(\d)인([\d,]+)원이하(\d{3})%", body)}
-    births = birth_counts(p) if "출산자녀1인10%가산" in body else [0]
-    if p.get("household") != 1 and (1 not in rows or len(rows) < 2):
-        return manual("1인 가구의 소득 기준만 비교합니다. 가구원 수·출생자녀 가산 기준은 원문에서 확인하세요.")
-    sizes, open_ended = household_sizes(p, rows)
-    # 출산자녀 가산(1명 10%, 2명 이상 20%)은 그 가구원 수 비율에 더해, 표 금액을 비율대로 늘려 셉니다.
-    options = [(s, rows[s][1] + 10 * min(k, 2), round(rows[s][0] * (rows[s][1] + 10 * min(k, 2)) / rows[s][1]))
-               for s in sizes if s in rows for k in births if k <= s - 1]
-    open_ended = open_ended or any(s not in rows for s in sizes)
-    common = [choice(page, p, "home", "본인 주택" if p.get("household") == 1 else "세대 무주택 (무주택세대구성원)", "무주택")]
+    found = list(re.finditer(r"(\d)인([\d,]+)원이하(\d{3})%", body))
+    rows = {int(m[1]): (won(m[2]), int(m[3])) for m in found}
+    base = rows[max(rows)][1]
+    rules = [{"if": {"size": size}, "set": pct} for size, (_, pct) in sorted(rows.items()) if pct != base]
+    quotes = [m[0] for m in found]
+    if "출산자녀1인10%가산" in body:
+        # 출산자녀 가산(1명 10%, 2명 이상 20%)은 그 가구원 수 비율에 더하고, 표 금액을 비율대로 늘려 셉니다.
+        rules += [{"if": {"births_min": 1}, "add": 10}, {"if": {"births_min": 2}, "add": 10}]
+        quotes.append("출산자녀1인10%가산")
+    income = dict(page=page, base=base, table={str(s): {str(pct): v} for s, (v, pct) in rows.items()},
+                  rules=rules, quotes=quotes)
+    if 1 not in rows or len(rows) < 2:
+        income["sizes"] = sorted(rows)
+
+    def limit(text_value, table_value):
+        values = [won(text_value) * 10000] + ([won(table_value)] if table_limits else [])
+        quotes = [text_limits[0]] + ([table_limits[0]] if table_limits else [])
+        return dict(limits=sorted(values), page=page, quotes=quotes) if len(set(values)) > 1 else \
+            dict(limit=values[0], page=page, quotes=quotes)
+
+    criteria = dict(
+        target="장애인·아동양육",
+        home=dict(scope="세대", page=page, quote="무주택세대구성원"),
+        income=income,
+        routes=dict(kind="대상", items=[
+            dict(name="장애인", requires=[dict(name="장애인등록", page=page, quote="장애인등록을한자"),
+                                          dict(name="성년", page=page)]),
+            dict(name="아동양육", requires=[dict(name="미성년자녀양육", page=page,
+                                                  quote="만19세미만의미성년자녀를양육하는가구")])]),
+        assets=limit(text_limits[1], table_limits[1] if table_limits else None),
+        car=limit(text_limits[2], table_limits[2] if table_limits else None),
+        note="서류·면접 심사로 최종 선정됩니다.")
     national_page, _ = page_of(pages, "외국인은신청이불가")
     if national_page:
-        common.append(choice(national_page, p, "national", "국적", "대한민국 국적"))
-    assets = [won(text_limits[1]) * 10000, won(table_limits[1])] if table_limits else [won(text_limits[1]) * 10000]
-    cars = [won(text_limits[2]) * 10000, won(table_limits[2])] if table_limits else [won(text_limits[2]) * 10000]
-    income_check = (ceiling(page, p, "monthly", "1인 월평균소득", won(income[1])) if sizes == [1] and births == [0]
-                    else size_income(page, p, "세대 월평균소득", options, open_ended))
-    common += [income_check,
-               bounded(page, p, "assets", "총자산", min(assets), max(assets)),
-               bounded(page, p, "car", "차량가액", min(cars), max(cars))]
-    disabled = p.get("general_disability")
-    children = p.get("children")
-    routes = {"장애인": [check(page, "장애인등록", disabled, "「장애인복지법」상 등록 장애인",
-                               None if disabled in (None, UNKNOWN) else disabled == "예"),
-                         adult(page, p.get("age"))],
-              "아동양육": [check(page, "미성년 자녀 양육 (같은 등본)", children, "만 19세 미만 자녀 1명 이상",
-                                 False if p.get("household") == 1 or children == "없음" else
-                                 None if children in (None, UNKNOWN) else True)]}
-    result = decide(common, routes)
-    result.update(rank=None, excluded=[])
-    if result["status"] == PASS:
-        result["summary"] = "예비 비교 통과 · 서류·면접 심사로 최종 선정됩니다."
-    elif result["status"] == REVIEW and any("원문 본문·표" in c["공고 기준"] and c["결과"] == CHECK
-                                            and c["내 조건"] != UNKNOWN for c in common):
-        # 금액을 입력했는데 두 기준 사이에 있으면 더 입력해도 정할 수 없으므로 원문 확인으로 둡니다.
-        result.update(status=MANUAL, summary="총자산 또는 차량가액이 원문 본문과 표의 금액 사이에 있습니다. 원문을 확인하세요.")
-    return result
+        criteria["nationality"] = dict(page=national_page, quote="외국인은신청이불가")
+    return criteria
+
+
+def independent_living_result(pages, p):
+    """장애인 자립특화형 주택: 무주택·국적, 가구원 수별 소득, 자산, 장애인·아동양육 대상을 기준 틀로 비교합니다."""
+    return criteria_result(independent_living_criteria(pages), pages, p)
 
 
 def screen_source(notice):
