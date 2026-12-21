@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlparse
 
 from family_criteria import extract_family_criteria, program as family_program
 from general_purchase import extract_general_purchase
+import notice_criteria as criteria_form
 from notice_index import SOURCES
 from notice_rules import DEFAULT_RULES
 from solar import chat
@@ -926,30 +927,72 @@ def happy_result(pages, p):
                       f"{'·'.join(groups)} 계층 대상인데 기준을 읽지 못했어요. 공식 공고의 신청 자격을 확인하세요.")
 
 
+def national_criteria(pages):
+    """국민임대 원문에서 기준 틀(notice_criteria)을 채웁니다. 기준표를 못 찾으면 None."""
+    req_page, _ = page_of(pages, "무주택세대구성원", "미성년자(19세미만)")
+    if not req_page:
+        return None
+    for page, body in enumerate(pages, 1):
+        if "월평균소득(원)" not in body:
+            continue
+        table = size_table(body.split("월평균소득(원)", 1)[1])
+        asset = re.search(r"총자산가액합산기준\(([\d,]+)\)백만원이하", body)
+        car = re.search(r"개별자동차가액\(([\d,]+)\)만원이하", body)
+        if not (table.get(1, {}).get(90) and asset and car and "1인가구20%가산" in body):
+            continue
+        # 기준 70%에 1인 가구 20%·2인 가구 10%를 더하고, 출산자녀 가산은 원문에 있을 때만 더합니다.
+        births = "출산자녀1인10%가산" in body
+        return dict(
+            target="일반",
+            home=dict(scope="세대", page=req_page, quote="무주택세대구성원"),
+            min_age=dict(value=19, page=req_page, quote="미성년자(19세미만)"),
+            income=dict(page=page, base=70, quote="1인가구20%가산",
+                        table={str(s): {str(k): v for k, v in row.items()} for s, row in table.items()},
+                        size_bonus={"1": 20, "2": 10}, birth_bonus={"1": 10, "2": 20} if births else {}),
+            assets=dict(limit=won(asset[1]) * 1000000, page=page, quote=asset[0]),
+            car=dict(limit=won(car[1]) * 10000, page=page, quote=car[0]),
+            exceptions=[dict(label="단독세대주", page=i) for i, text in enumerate(pages, 1) if "단독세대주" in text][:1])
+    return None
+
+
+def judge_criteria(c, p):
+    """기준 틀(notice_criteria)과 내 조건을 비교하는 공통 판정기. 유형과 상관없이 같은 항목을 같은 방식으로 봅니다."""
+    age = p.get("age")
+    minimum = c.get("min_age")
+    if (minimum and age is not None and age < minimum["value"]) or c.get("exceptions"):
+        labels = "·".join(["미성년"] + [e["label"] for e in c.get("exceptions", [])])
+        return manual(f"{labels} 예외 기준은 원문에서 확인하세요.")
+    checks = []
+    if c.get("home"):
+        home = c["home"]
+        checks.append(choice(home["page"], p, "home",
+                             "세대 무주택 (무주택세대구성원)" if home["scope"] == "세대" else "본인 주택", "무주택"))
+    if minimum:
+        checks.append(adult(minimum["page"], age))
+    if c.get("income"):
+        income = c["income"]
+        births = birth_counts(p) if income.get("birth_bonus") else [0]
+        sizes, open_ended = household_sizes(p, criteria_form.sizes_of(income))
+        options = [(s, pct, criteria_form.amount(income, s, pct)) for s in sizes for k in births if k <= s - 1
+                   for pct in [criteria_form.percent(income, s, k)]]
+        checks.append(size_income(income["page"], p, "세대 월평균소득", options, open_ended))
+    for key, label in (("assets", "총자산"), ("car", "차량가액")):
+        if c.get(key):
+            checks.append(ceiling(c[key]["page"], p, key, label, c[key]["limit"]))
+    return decide(checks)
+
+
+def criteria_result(c, pages, p):
+    """채운 틀이 원문과 맞을 때만 판정합니다. 맞지 않으면 숫자를 지어내지 않고 원문 확인으로 둡니다."""
+    if not c:
+        return None
+    if criteria_form.verify(c, pages):
+        return manual("원문에서 읽은 기준을 원문과 맞춰 보지 못했어요. 공식 공고의 신청 자격을 확인하세요.")
+    return judge_criteria(c, p)
+
+
 def national_result(pages, p):
-    requirement = next(((j, body) for j, body in enumerate(pages,1)
-                        if "무주택세대구성원" in body and "미성년자(19세미만)" in body), None)
-    if not requirement:
-        return
-    for page, body in enumerate(pages,1):
-        table = size_table(body.split("월평균소득(원)", 1)[1]) if "월평균소득(원)" in body else {}
-        asset = re.search(r"총자산가액합산기준\(([\d,]+)\)백만원이하",body)
-        car = re.search(r"개별자동차가액\(([\d,]+)\)만원이하",body)
-        if table.get(1, {}).get(90) and asset and car and "1인가구20%가산" in body:
-            age = p.get("age")
-            if (age is not None and age < 19) or any("단독세대주" in t for t in pages):
-                return manual("미성년·단독세대주 예외 기준은 원문에서 확인하세요.")
-            # 기준 70%에 1인 가구 20%·2인 가구 10%를 더합니다. 출산자녀 가산은 원문에 있을 때만 더합니다.
-            births = birth_counts(p) if "출산자녀1인10%가산" in body else [0]
-            sizes, open_ended = household_sizes(p, table)
-            options = [(s, pct, table.get(s, {}).get(pct))
-                       for s in sizes for k in births if k <= s - 1
-                       for pct in [70 + {1: 20, 2: 10}.get(s, 0) + 10 * min(k, 2)]]
-            return decide([choice(requirement[0],p,"home","세대 무주택 (무주택세대구성원)","무주택"),
-                           adult(requirement[0], age),
-                           size_income(page, p, "세대 월평균소득", options, open_ended),
-                           ceiling(page,p,"assets","총자산",won(asset[1])*1000000),
-                           ceiling(page,p,"car","차량가액",won(car[1])*10000)])
+    return criteria_result(national_criteria(pages), pages, p)
 
 
 def page_of(pages, *markers):
