@@ -56,10 +56,15 @@ def commute(home, place):
     key = api_key()
     if not key:
         return []
-    response = requests.get(TRANSIT_URL, timeout=10, headers={**AGENT, "Authorization": "KakaoAK " + key},
-                            params=dict(start_x=f"{home[1]:.6f}", start_y=f"{home[0]:.6f}",
-                                        end_x=f"{place[1]:.6f}", end_y=f"{place[0]:.6f}"))
-    body = response.json()
+    try:
+        response = requests.get(TRANSIT_URL, timeout=10, headers={**AGENT, "Authorization": "KakaoAK " + key},
+                                params=dict(start_x=f"{home[1]:.6f}", start_y=f"{home[0]:.6f}",
+                                            end_x=f"{place[1]:.6f}", end_y=f"{place[0]:.6f}"))
+        body = response.json()
+    except (requests.RequestException, ValueError):
+        return []
+    if not isinstance(body, dict):
+        return []
     if response.status_code != 200 or body.get("status") != "OK":
         return []
     link = (body.get("properties") or {}).get("landingURL")
