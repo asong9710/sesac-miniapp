@@ -689,6 +689,70 @@ def span(page, profile, key, label, low, high, expected):
     return tag(dict(first, **{"공고 기준": expected, "결과": result}), key, low, low if high is None else high)
 
 
+AMOUNT = r"\d{1,3},\d{3},\d{3}"
+
+
+def size_table(text):
+    """'70%80%90%…' 머리 다음의 '1인 금액…' 줄을 {가구원 수: {비율: 원}}으로 읽습니다. 머리가 여럿이면 합칩니다."""
+    table = {}
+    heads = list(re.finditer(r"(?:\d{2,3}%){3,6}", text))
+    for i, head in enumerate(heads):
+        pcts = list(map(int, re.findall(r"\d+", head.group())))
+        stop = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        body = text[head.end():min(stop, head.end() + 1500)]
+        for n, values in re.findall(r"(\d)인((?:" + AMOUNT + "){" + str(len(pcts)) + "})", body):
+            table.setdefault(int(n), {}).update(zip(pcts, map(won, re.findall(AMOUNT, values))))
+    return table
+
+
+def table_amount(table, size, pct):
+    """표에 그 비율이 없으면 같은 가구원 수의 100% 금액(없으면 다른 비율)에서 원 단위로 셉니다."""
+    row = table.get(size) or {}
+    if pct in row:
+        return row[pct]
+    if not row:
+        return None
+    base, amount = (100, row[100]) if 100 in row else next(iter(sorted(row.items())))
+    return round(amount * pct / base)
+
+
+def household_sizes(p, available):
+    """비교할 가구원 수들과, 표보다 큰 가구까지 열려 있는지. '4인 이상'·미입력은 큰 쪽을 미충족으로 단정하지 않습니다."""
+    n = p.get("household") if p.get("household_known", True) else None
+    if n in (1, 2, 3):
+        return [n], False
+    return ([s for s in available if s >= 4] if n == 4 else sorted(available)), True
+
+
+def birth_counts(p, size=None):
+    kids = ([0] if p.get("children") == "없음" else [COUNTS[p["recent_children"]]]
+            if p.get("recent_children") in COUNTS else [0, 1, 2])
+    return kids
+
+
+def earn_options(p):
+    return {"예": [True], "아니요": [False]}.get(p.get("both_earn"), [False, True])
+
+
+def income_key(p):
+    return "household_monthly" if p.get("household_monthly") is not None else "monthly"
+
+
+def size_income(page, p, label, options, open_ended, extra=""):
+    """options: [(가구원 수, 비율, 금액)]. 가장 낮은 금액 이하면 충족, 가장 높은 금액을 넘으면 미충족입니다."""
+    amounts = [a for _, _, a in options if a]
+    if not amounts:
+        return check(page, label, None, "가구원 수별 기준 확인", None)
+    low = min(amounts)
+    high = None if open_ended or len(amounts) < len(options) else max(amounts)
+    if low == high:
+        names = sorted({f"{s}인 가구 {pct}%" for s, pct, a in options if a == low})
+        expected = f"{money(low)} 이하 ({', '.join(names)}{extra})"
+    else:
+        expected = f"{money(low)} 이하 (가구원 수·출생자녀 등에 따라 최대 {money(high) if high else '가구원 수별 기준'})"
+    return span(page, p, income_key(p), label, low, high, expected)
+
+
 def newlywed_type(page, p, route):
     """신혼부부·예비신혼부부·한부모가족 중 어느 경로에 해당하는지 기존 혼인·자녀 입력으로 비교합니다."""
     marriage, wedding = p.get("marriage"), p.get("wedding")
@@ -803,12 +867,33 @@ def happy_result(pages, p):
                 limits = re.search(r"총자산가액이([\d,]+)만원이하.{0,32}?자동차가액이([\d,]+)만원이하", section)
                 if not age or not limits or not income.get(1) or "입주전까지주택청약종합저축" not in section:
                     continue
-                if p.get("household") != 1 or not int(age[1]) <= p["age"] <= int(age[2]):
-                    targets[target] = manual("사회초년생 예외 또는 다인 세대의 소득 기준은 원문에서 확인하세요.")
+                if not int(age[1]) <= p["age"] <= int(age[2]):
+                    targets[target] = manual("사회초년생 예외 기준은 원문에서 확인하세요.")
                     continue
+                # 세대주인 청년은 세대 기준 가구원 수별 금액(1인 120%·2인 110%·3인 이상 100%)에
+                # 출산자녀 가산(1명 10%, 2명 이상 20%)을 비율대로 더합니다. 1인 세대만 있는 공고는 1인 기준만 봅니다.
+                births = birth_counts(p) if "출산자녀1인10%가산" in section else [0]
+                if p.get("household") == 1:
+                    income_check = ceiling(page,p,"monthly","1인 월평균소득",income[1])
+                    asset_check = ceiling(page,p,"assets","총자산",won(limits[1])*10000)
+                elif len(income) < 2:
+                    targets[target] = manual("다인 세대의 소득 기준은 원문에서 확인하세요.")
+                    continue
+                else:
+                    base = lambda s: 120 if s == 1 else 110 if s == 2 else 100
+                    sizes, open_ended = household_sizes(p, income)
+                    options = [(s, base(s) + 10 * min(k, 2), round(income[s] * (base(s) + 10 * min(k, 2)) / base(s)))
+                               for s in sizes if s in income for k in births if k <= s - 1]
+                    income_check = size_income(page, p, "세대 월평균소득", options,
+                                               open_ended or any(s not in income for s in sizes))
+                    # 출산자녀가 있으면 총자산 기준도 올라가요. 자녀 수를 모르면 기본 기준을 넘는 값은 확인 필요로 둡니다.
+                    asset_low = won(limits[1]) * 10000
+                    asset_check = (ceiling(page,p,"assets","총자산",asset_low) if births == [0] else
+                                   span(page, p, "assets", "총자산", asset_low, None,
+                                        f"{money(asset_low)} 이하 (출산자녀가 있으면 가산)"))
                 common += [check(page,"청년 연령", p["age"], f"{age[1]}~{age[2]}세",True),
-                           ceiling(page,p,"monthly","1인 월평균소득",income[1]),
-                           ceiling(page,p,"assets","총자산",won(limits[1])*10000),
+                           income_check,
+                           asset_check,
                            ceiling(page,p,"car","차량가액",won(limits[2])*10000),
                            choice(page,p,"savings","입주 전 청약저축 가입 가능","예")]
             else:
@@ -847,16 +932,22 @@ def national_result(pages, p):
     if not requirement:
         return
     for page, body in enumerate(pages,1):
-        income = re.search(r"월평균소득\(원\)70%80%90%(?:참고사항)?1인\d{1,3},\d{3},\d{3}\d{1,3},\d{3},\d{3}(\d{1,3},\d{3},\d{3})(?!\d)",body)
+        table = size_table(body.split("월평균소득(원)", 1)[1]) if "월평균소득(원)" in body else {}
         asset = re.search(r"총자산가액합산기준\(([\d,]+)\)백만원이하",body)
         car = re.search(r"개별자동차가액\(([\d,]+)\)만원이하",body)
-        if income and asset and car and "1인가구20%가산" in body:
-            if (p.get("household") != 1 or p.get("marriage") != "미혼" or p.get("children") != "없음"
-                    or p["age"] < 19 or any("단독세대주" in t for t in pages)):
-                return manual("성인 1인 가구의 일반 기준만 비교합니다. 세대 범위와 예외 기준은 원문에서 확인하세요.")
-            return decide([choice(requirement[0],p,"home","1인 세대 주택","무주택"),
-                           check(requirement[0],"성년",p["age"],"19세 이상",True),
-                           ceiling(page,p,"monthly","1인 월평균소득",won(income[1])),
+        if table.get(1, {}).get(90) and asset and car and "1인가구20%가산" in body:
+            age = p.get("age")
+            if (age is not None and age < 19) or any("단독세대주" in t for t in pages):
+                return manual("미성년·단독세대주 예외 기준은 원문에서 확인하세요.")
+            # 기준 70%에 1인 가구 20%·2인 가구 10%를 더합니다. 출산자녀 가산은 원문에 있을 때만 더합니다.
+            births = birth_counts(p) if "출산자녀1인10%가산" in body else [0]
+            sizes, open_ended = household_sizes(p, table)
+            options = [(s, pct, table.get(s, {}).get(pct))
+                       for s in sizes for k in births if k <= s - 1
+                       for pct in [70 + {1: 20, 2: 10}.get(s, 0) + 10 * min(k, 2)]]
+            return decide([choice(requirement[0],p,"home","세대 무주택 (무주택세대구성원)","무주택"),
+                           adult(requirement[0], age),
+                           size_income(page, p, "세대 월평균소득", options, open_ended),
                            ceiling(page,p,"assets","총자산",won(asset[1])*1000000),
                            ceiling(page,p,"car","차량가액",won(car[1])*10000)])
 
@@ -888,25 +979,41 @@ def longterm_jeonse_result(pages, p):
     if not rule:
         return None
     for page, body in enumerate(pages, 1):
-        complexes = re.findall(r"\(([^:()]+):([^()]*?)\)해당세대의월평균소득이전년도도시근로자가구원수별가구당월평균소득의\d+%\(1인가구(\d+)%", body)
-        table = {}
-        for head, values in re.findall(r"((?:\d{2,3}%){5})1인((?:\d{1,3},\d{3},\d{3}){5})", body):
-            table.update(zip(map(int, re.findall(r"\d+", head)), map(won, re.findall(r"\d{1,3},\d{3},\d{3}", values))))
+        # (단지:면적)마다 기준 비율과 1인·2인·맞벌이·맞벌이 2인 가구 비율을 읽습니다. 뒤 셋이 없는 옛 문장도 1인 기준은 씁니다.
+        complexes = re.findall(r"\(([^:()]+):([^()]*?)\)해당세대의월평균소득이전년도도시근로자가구원수별가구당월평균소득의"
+                               r"(\d+)%\(1인가구(\d+)%(?:,2인가구(\d+)%,맞벌이가구(\d+)%,맞벌이2인가구(\d+)%)?", body)
+        table = size_table(body)
         asset = re.search(r"총자산가액([\d,]+)만원이하", body)
         car = re.search(r"개별자동차가액([\d,]+)만원이하", body)
-        if not complexes or not asset or not car or any(int(c[2]) not in table for c in complexes):
+        if not complexes or not asset or not car or any(not table_amount(table, 1, int(c[3])) for c in complexes):
             continue
-        if not single_only(p):
+        full = all(c[4] for c in complexes)
+        if not single_only(p) and not full:
             return manual("1인 가구의 소득 기준만 비교합니다. 가구원 수·맞벌이·출생자녀 가산 기준은 원문에서 확인하세요.")
-        common = [choice(rule_page, p, "home", "본인 주택", "무주택"), adult(rule_page, p.get("age"))]
+        common = [choice(rule_page, p, "home", "본인 주택" if single_only(p) else "세대 무주택 (무주택세대구성원)", "무주택"),
+                  adult(rule_page, p.get("age"))]
         national_page, _ = page_of(pages, "외국인은신청불가")
         if national_page:
             common.append(choice(national_page, p, "national", "국적", "대한민국 국적"))
         common += [ceiling(page, p, "assets", "총자산", won(asset[1]) * 10000),
                    ceiling(page, p, "car", "차량가액", won(car[1]) * 10000)]
-        routes = {f"{name}({area})": [ceiling(page, p, "monthly", f"1인 월평균소득 · {name}({area}) {percent}%",
-                                              table[int(percent)])]
-                  for name, area, percent in complexes}
+        sizes, open_ended = household_sizes(p, table) if full else ([1], False)
+        earn = earn_options(p)
+
+        def percent(size, both, c):
+            base, one, two, dual, dual_two = (int(x) if x else None for x in c[2:7])
+            return one if size == 1 else (dual_two if both else two) if size == 2 else dual if both else base
+
+        routes = {}
+        for name, area, *rest in complexes:
+            c = (name, area, *rest)
+            options = [(s, pct, table_amount(table, s, pct)) for s in sizes for both in earn
+                       for pct in [percent(s, both and s >= 2, c)]]
+            label = f"{'1인' if sizes == [1] else '세대'} 월평균소득 · {name}({area})"
+            if sizes == [1]:
+                routes[f"{name}({area})"] = [ceiling(page, p, "monthly", f"{label} {options[0][1]}%", options[0][2])]
+            else:
+                routes[f"{name}({area})"] = [size_income(page, p, label, options, open_ended)]
         result = decide(common, routes)
         result.update(rank=None, excluded=[])
         if result["status"] == PASS:
@@ -940,15 +1047,25 @@ def independent_living_result(pages, p):
     table_limits = re.search(r"1인0인120%([\d,]+)원([\d,]+)원", body)
     if not income or not text_limits:
         return None
-    if p.get("household") != 1:
+    # '1인 4,576,036원이하 120% 2인 … 110% …' 줄에서 가구원 수별 금액과 비율을 읽습니다.
+    rows = {int(n): (won(v), int(pct)) for n, v, pct in re.findall(r"(\d)인([\d,]+)원이하(\d{3})%", body)}
+    births = birth_counts(p) if "출산자녀1인10%가산" in body else [0]
+    if p.get("household") != 1 and (1 not in rows or len(rows) < 2):
         return manual("1인 가구의 소득 기준만 비교합니다. 가구원 수·출생자녀 가산 기준은 원문에서 확인하세요.")
-    common = [choice(page, p, "home", "본인 주택", "무주택")]
+    sizes, open_ended = household_sizes(p, rows)
+    # 출산자녀 가산(1명 10%, 2명 이상 20%)은 그 가구원 수 비율에 더해, 표 금액을 비율대로 늘려 셉니다.
+    options = [(s, rows[s][1] + 10 * min(k, 2), round(rows[s][0] * (rows[s][1] + 10 * min(k, 2)) / rows[s][1]))
+               for s in sizes if s in rows for k in births if k <= s - 1]
+    open_ended = open_ended or any(s not in rows for s in sizes)
+    common = [choice(page, p, "home", "본인 주택" if p.get("household") == 1 else "세대 무주택 (무주택세대구성원)", "무주택")]
     national_page, _ = page_of(pages, "외국인은신청이불가")
     if national_page:
         common.append(choice(national_page, p, "national", "국적", "대한민국 국적"))
     assets = [won(text_limits[1]) * 10000, won(table_limits[1])] if table_limits else [won(text_limits[1]) * 10000]
     cars = [won(text_limits[2]) * 10000, won(table_limits[2])] if table_limits else [won(text_limits[2]) * 10000]
-    common += [ceiling(page, p, "monthly", "1인 월평균소득", won(income[1])),
+    income_check = (ceiling(page, p, "monthly", "1인 월평균소득", won(income[1])) if sizes == [1] and births == [0]
+                    else size_income(page, p, "세대 월평균소득", options, open_ended))
+    common += [income_check,
                bounded(page, p, "assets", "총자산", min(assets), max(assets)),
                bounded(page, p, "car", "차량가액", min(cars), max(cars))]
     disabled = p.get("general_disability")
