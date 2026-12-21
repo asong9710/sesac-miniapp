@@ -60,12 +60,14 @@ def commute(home, place):
         response = requests.get(TRANSIT_URL, timeout=10, headers={**AGENT, "Authorization": "KakaoAK " + key},
                                 params=dict(start_x=f"{home[1]:.6f}", start_y=f"{home[0]:.6f}",
                                             end_x=f"{place[1]:.6f}", end_y=f"{place[0]:.6f}"))
+        if response.status_code != 200:
+            return []
         body = response.json()
     except (requests.RequestException, ValueError):
         return []
     if not isinstance(body, dict):
         return []
-    if response.status_code != 200 or body.get("status") != "OK":
+    if body.get("status") != "OK":
         return []
     link = (body.get("properties") or {}).get("landingURL")
     options = sorted((route_option(route, link) for route in body.get("routes") or []),
