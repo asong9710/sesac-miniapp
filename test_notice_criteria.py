@@ -3,8 +3,8 @@ import json
 from unittest import TestCase
 
 import notice_criteria as form
-from eligibility import (compact, criteria_result, independent_living_criteria, judge_criteria,
-                         longterm_jeonse_criteria, national_criteria)
+from eligibility import (compact, criteria_result, happy_newlywed_criteria, happy_student_criteria, happy_youth_criteria,
+                         independent_living_criteria, judge_criteria, longterm_jeonse_criteria, national_criteria)
 from search import FAIL, MANUAL, PASS, REVIEW
 
 NATIONAL = ["무주택세대구성원 미성년자(19세미만)",
@@ -199,3 +199,155 @@ class IndependentCriteriaTests(TestCase):
         c = json.loads(json.dumps(self.c))
         c["routes"]["items"][0]["requires"].append(dict(name="보훈대상", page=2))
         self.assertIn("routes 장애인: 모르는 자격이에요(보훈대상)", form.verify(c, INDEPENDENT_PAGES))
+
+
+YOUTH = [compact("청년계층■공급대상 무주택자로서 (청년)19세이상39세이하 혼인중이아닐것 월평균소득 "
+                 "총자산가액이25,100만원이하이고총자산중자동차가액이4,542만원이하 입주전까지주택청약종합저축 "
+                 "출산자녀2인이상20%가산,출산자녀1인10%가산 세대주인청년(세대기준)1인4,576,036원이하120%"
+                 "2인6,452,897원이하110%3인8,168,429원이하100% 구분가구원수출생자녀수")]
+YOUTH_ONE = [compact("3-2.청년계층■공급대상 무주택자로서 (청년)19세이상39세이하 사회초년생"),
+             compact("혼인중이아닐것 월평균소득 총자산가액이25,100만원이하이고총자산중자동차가액이4,542만원이하 "
+                     "입주전까지주택청약종합저축 세대원(본인)1인4,576,036원이하 3-3.신혼부부")]
+YOUNG = dict(age=30, home="무주택", marriage="미혼", children="없음", assets=20000, car=0, savings="예")
+
+
+def youth(pages):
+    marker = "청년계층■공급대상"
+    page = next(i for i, body in enumerate(pages, 1) if marker in body)
+    return happy_youth_criteria(pages, page, "".join(pages[page - 1:page + 1]).split(marker, 1)[1])
+
+
+class HappyYouthCriteriaTests(TestCase):
+    """행복주택 청년: 나이 범위·공통 자격(미혼·청약저축)·가구원 수 모를 때 1인으로 보기."""
+
+    def test_fills_age_range_and_requires(self):
+        c = youth(YOUTH)
+        self.assertEqual((c["age_range"]["min"], c["age_range"]["max"], c["age_range"]["exception"]), (19, 39, "사회초년생"))
+        self.assertEqual([need["name"] for need in c["requires"]], ["미혼", "청약저축"])
+        self.assertEqual((c["income"]["base"], c["income"]["unknown_size"], c["assets"]["births"]), (100, 1, "open"))
+        self.assertEqual(form.verify(c, YOUTH), [])
+
+    def test_household_rows_and_unknown_size(self):
+        c = youth(YOUTH)
+        two = dict(YOUNG, household=2, household_known=True)
+        self.assertEqual(judge_criteria(c, dict(two, household_monthly=640))["status"], PASS)
+        self.assertEqual(judge_criteria(c, dict(two, household_monthly=650))["status"], FAIL)
+        # 가구원 수를 입력하지 않은 청년은 1인(120%, 457.6만 원) 기준으로 봅니다.
+        unknown = dict(YOUNG, household=1, household_known=False, monthly=450, household_monthly=450)
+        self.assertEqual(judge_criteria(c, unknown)["status"], PASS)
+
+    def test_out_of_age_range_goes_to_source(self):
+        r = judge_criteria(youth(YOUTH), dict(YOUNG, age=45, monthly=300))
+        self.assertEqual((r["status"], r["summary"]), (MANUAL, "사회초년생 예외 기준은 원문에서 확인하세요."))
+
+    def test_one_person_amount_only(self):
+        c = youth(YOUTH_ONE)
+        self.assertEqual((c["income"]["limits"], c["income"]["page"]), ({"1": 4576036}, 2))
+        self.assertEqual(criteria_result(c, YOUTH_ONE, dict(YOUNG, household=1, monthly=300))["status"], PASS)
+        many = dict(YOUNG, household=3, household_known=True, household_monthly=300)
+        # 다인 세대 기준은 원문에 없어 원문 확인이지만, 다른 항목이 미충족이면 미충족으로 알려 줍니다.
+        self.assertEqual(criteria_result(c, YOUTH_ONE, many)["status"], MANUAL)
+        self.assertEqual(criteria_result(c, YOUTH_ONE, dict(many, marriage="기혼"))["status"], FAIL)
+        self.assertEqual(criteria_result(c, YOUTH_ONE, dict(many, household=4))["status"], MANUAL)
+
+
+NEWLYWED = [compact(page) for page in (
+    "공급일정",
+    "3-1. 신혼부부·한부모가족 계층 ■ 일반공급대상자 무주택세대구성원으로서 아래의 요건을 모두 갖춘 자"
+    " ➀-㉮ (신혼부부) 혼인중인 자 ➀-㉯ (예비신혼부부) 혼인을 계획 중이며 입주 전까지 혼인사실을 증명할 수 있을 것"
+    " ➀-㉰ (한부모가족) 6세이하 자녀를 둔 한부모인 자(태아포함) ② 혼인기간이 7년 이내일 것 또는 6세 이하 자녀를 둔 자"
+    " ③ 해당세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의 100퍼센트 이하(맞벌이 부부 120퍼센트 이하)일 것",
+    "④ 해당 세대가 보유하고 있는 총 자산가액 합산기준 34,500만원 이하이고, 총 자산 중 자동차가액이 4,542만원 이하 일 것"
+    " ⑤ 본인 또는 배우자 중 1인이 입주 전까지 주택청약종합저축 가입사실을 증명할 수 있을 것"
+    " 한부모가족 X 2인 0인 110% 345,000,000원 45,420,000원 1인 120% 379,000,000원 49,960,000원"
+    " 3인 이상 0인 100% 345,000,000원 45,420,000원 1인 110% 379,000,000원 49,960,000원 2인 이상 120% 413,000,000원 54,510,000원"
+    " 가구원 수 전년도 도시근로자 가구원수별 가구당 월평균 소득 100% 110% 120% 130% 140%"
+    " 2인 - 6,452,897원 이하 7,039,524원 이하 7,626,151원 이하 8,212,778원 이하"
+    " 3인 8,168,429원 이하 8,985,272원 이하 9,802,115원 이하 10,618,958원 이하 11,435,801원 이하"
+    " 4인 8,802,202원 이하 9,682,422원 이하 10,562,642원 이하 11,442,863원 이하 12,323,083원 이하"
+    " 5인 9,326,985원 이하 10,259,684원 이하 11,192,382원 이하 12,125,081원 이하 13,057,779원 이하"
+    " 6인 9,906,263원 이하 10,896,889원 이하 11,887,516원 이하 12,878,142원 이하 13,868,768원 이하")]
+COUPLE = dict(age=31, home="무주택", household=2, household_known=True, marriage="기혼", marriage_7years="예",
+              children="없음", both_earn="예", household_monthly=700, assets=20000, car=1000, savings="예")
+
+
+class HappyNewlywedCriteriaTests(TestCase):
+    """행복주택 신혼부부·한부모: 대상마다 어른 수·맞벌이 가산이 다르고, 자산 한도는 출산자녀 수로 오릅니다."""
+
+    def setUp(self):
+        self.c = happy_newlywed_criteria(NEWLYWED)
+
+    def test_fills_three_targets(self):
+        items = self.c["routes"]["items"]
+        self.assertEqual([i["name"] for i in items], ["신혼부부", "예비신혼부부", "한부모가족"])
+        self.assertEqual([(i["income"]["adults"], form.uses(i["income"], "both_earn")) for i in items],
+                         [(2, True), (2, True), (1, False)])
+        self.assertEqual(self.c["assets"]["births"], {"1": 379000000, "2": 413000000})
+        self.assertEqual(form.verify(self.c, NEWLYWED), [])
+
+    def test_couple_and_summary(self):
+        r = judge_criteria(self.c, COUPLE)
+        self.assertEqual(r["status"], PASS)
+        self.assertTrue(r["summary"].startswith("신혼부부 기준 예비 비교 통과"))
+        income = next(x for x in r["checks"] if x["확인 항목"] == "신혼부부 세대 월평균소득")
+        self.assertEqual(income["공고 기준"], "762.6151만 원 이하 (2인 가구 130%)")
+        self.assertEqual(judge_criteria(self.c, dict(COUPLE, both_earn="아니요"))["status"], FAIL)
+
+    def test_birth_bonus_for_three_person_couple(self):
+        # 부부 + 출생자녀 1명: 3인 110%(898.5만 원), 총자산 37,900만 원
+        three = dict(COUPLE, household=3, children="1명", recent_children="1명", both_earn="아니요",
+                     household_monthly=890, assets=36000)
+        self.assertEqual(judge_criteria(self.c, three)["status"], PASS)
+        self.assertEqual(judge_criteria(self.c, dict(three, recent_children="없음"))["status"], FAIL)
+
+    def test_shared_household_assets(self):
+        # 이 공고에서 총자산을 따로 받지 않았으면 다른 공고에서 받은 세대 합산 값을 씁니다.
+        r = judge_criteria(self.c, dict(COUPLE, assets=None, household_assets=40000))
+        self.assertEqual(r["status"], FAIL)
+        self.assertIn("세대 총자산", r["summary"])
+
+    def test_made_up_birth_limit_is_caught(self):
+        c = json.loads(json.dumps(self.c))
+        c["assets"]["births"]["2"] = 500000000
+        self.assertIn("assets: 한도 500,000,000원이 원문 문장에 없어요", form.verify(c, NEWLYWED))
+        c = json.loads(json.dumps(self.c))
+        c["requires"].append(dict(name="다자녀", page=3))
+        self.assertIn("requires: 모르는 자격이에요(다자녀)", form.verify(c, NEWLYWED))
+
+
+STUDENT = [compact("대학생계층■공급대상 무주택자로서 대학생 취업준비생 졸업또는중퇴한지2년이내 혼인중이아닐것 "
+                   "신청자부모와본인의월평균소득합계 1인4,500,000원이하 2인6,000,000원이하 "
+                   "본인의총자산가액합산기준이10,800만원이하 자동차가액산출대상자동차를소유하고있지않을것")]
+PUPIL = dict(age=22, home="무주택", marriage="미혼", alternative="대학생", members=2, family_monthly=550,
+             assets=5000, owns_car="아니요")
+
+
+class HappyStudentCriteriaTests(TestCase):
+    """행복주택 대학생: 소득은 부모와 본인의 합계를 부모·본인 인원수 금액과 비교하고, 자동차는 없어야 합니다."""
+
+    def setUp(self):
+        marker = "대학생계층■공급대상"
+        self.c = happy_student_criteria(STUDENT, 1, STUDENT[0].split(marker, 1)[1])
+
+    def test_fills_basis_and_requires(self):
+        self.assertEqual((self.c["income"]["basis"], self.c["income"]["limits"]), ("부모합산", {"1": 4500000, "2": 6000000}))
+        self.assertEqual([need["name"] for need in self.c["requires"]], ["미혼", "대학생·취업준비생", "자동차미보유"])
+        self.assertEqual((self.c["assets"]["label"], self.c["assets"]["limit"]), ("본인 총자산", 108000000))
+        self.assertEqual(form.verify(self.c, STUDENT), [])
+
+    def test_parents_income_by_members(self):
+        self.assertEqual(judge_criteria(self.c, PUPIL)["status"], PASS)
+        self.assertEqual(judge_criteria(self.c, dict(PUPIL, family_monthly=650))["status"], FAIL)
+        # 부모·본인 인원수를 모르면 어느 금액과 비교할지 몰라 확인 필요입니다.
+        unknown = judge_criteria(self.c, dict(PUPIL, members=None))
+        self.assertEqual(unknown["status"], REVIEW)
+        self.assertIn("부모 합산 월평균소득 및 인원", unknown["summary"])
+
+    def test_car_and_study_status(self):
+        self.assertEqual(judge_criteria(self.c, dict(PUPIL, owns_car="예"))["status"], FAIL)
+        self.assertEqual(judge_criteria(self.c, dict(PUPIL, alternative="직장인"))["status"], FAIL)
+
+    def test_unknown_basis_is_caught(self):
+        c = json.loads(json.dumps(self.c))
+        c["income"]["basis"] = "형제합산"
+        self.assertIn("income: 누구 소득인지 알 수 없어요(형제합산)", form.verify(c, STUDENT))
