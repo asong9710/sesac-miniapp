@@ -360,3 +360,7 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-29 | 임대 수집 로그 확인 보완 | notice_sync.py, README.md | 수집 건수와 실패 건수를 요약 로그에 유지 |
 
 | 2026-12-29 | 예약 실행 실패 판정 검증 | notice_sync.py, test_notice_sync.py, README.md | 임대 공고 수집 실패를 전체 실행 실패에 반영 |
+
+| 2026-12-29 | 운영 청약 API 오류 진단 | notice_sync.py, test_notice_sync.py, README.md | 인증값을 제외하고 예외 종류와 HTTP 상태만 기록 |
+
+| 2026-12-29 | 청약 오류 응답 분류 | notice_sync.py, README.md | 안전하게 확인 가능한 오류 유형만 로그에 기록 |

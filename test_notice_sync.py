@@ -267,3 +267,21 @@ def test_rental_download_failure_marks_scheduled_sync_failed(monkeypatch):
     store = type('Store', (), {'load_listings': lambda self: []})()
     result = notice_sync.run_scheduled_sync(store, object())
     assert not result['rental']['ok'] and not result['ok']
+
+
+def test_subscription_error_diagnostics_do_not_include_request_details(monkeypatch):
+    import notice_sync, requests, subscription_api, subscription_pipeline
+    response = requests.Response()
+    response.status_code = 429
+    cause = requests.HTTPError('비공개 요청 정보', response=response)
+    def failed(*args, **kwargs):
+        raise subscription_api.SubscriptionAPIError('청약홈 분양정보를 불러오지 못했습니다.') from cause
+    monkeypatch.setattr(subscription_pipeline, 'sync_subscription_notices', failed)
+    monkeypatch.setattr(notice_sync, 'sync', lambda *a, **k: {})
+    store = type('Store', (), {'load_listings': lambda self: []})()
+    result = notice_sync.run_scheduled_sync(store, object())
+    info = result['subscription']['error_info']
+    assert info['category'] == 'request_failed'
+    assert info['cause'] == 'HTTPError' and info['http_status'] == 429
+    assert '비공개 요청 정보' not in str(notice_sync._sync_log_summary(result))
+    assert not result['subscription']['ok']
