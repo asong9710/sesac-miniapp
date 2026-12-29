@@ -168,6 +168,26 @@ def main():
 
 
 
+
+def _safe_error_diagnostic(exc):
+    """요청 주소나 인증값을 기록하지 않고 실패 종류만 남긴다."""
+    result = {'type': type(exc).__name__}
+    known_messages = {'청약홈 API가 오류를 반환했습니다.': 'api_error_response',
+                      '청약홈 분양정보를 불러오지 못했습니다.': 'request_failed',
+                      '청약홈 응답 형식이 올바르지 않습니다.': 'invalid_response',
+                      '청약홈 공고 목록 형식을 확인할 수 없습니다.': 'invalid_rows'}
+    if type(exc).__name__ == 'SubscriptionAPIError' and str(exc) in known_messages:
+        result['category'] = known_messages[str(exc)]
+    cause = exc.__cause__
+    if cause is not None:
+        result['cause'] = type(cause).__name__
+        response = getattr(cause, 'response', None)
+        code = getattr(response, 'status_code', None) if response is not None else None
+        if isinstance(code, int) and 100 <= code <= 599:
+            result['http_status'] = code
+    return result
+
+
 def _sync_log_summary(result):
     """원문이나 상세 검토 내용 대신 운영에 필요한 상태만 기록한다."""
     rental = result.get('rental') or {}
@@ -185,7 +205,7 @@ def _sync_log_summary(result):
         'ok': result.get('ok'),
         'rental': {**{key: rental[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in rental},
                    'sync': {key: rental_sync[key] for key in ('status', 'notices', 'added', 'kept', 'no_pdf', 'failed', 'listed', 'unchanged', 'error') if key in rental_sync}},
-        'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in subscription},
+        'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error', 'error_info') if key in subscription},
                          'results': safe_items},
     }
 
@@ -205,6 +225,7 @@ def run_scheduled_sync(store, repo, as_of=None):
         results['subscription']['ok'] = results['subscription']['failed'] == 0
     except Exception as exc:
         results['subscription']['error'] = type(exc).__name__
+        results['subscription']['error_info'] = _safe_error_diagnostic(exc)
     print(f"청약 공고 동기화 완료: {_sync_log_summary(results)['subscription']}", flush=True)
     print('공공임대 공고 동기화 시작', flush=True)
     try:
