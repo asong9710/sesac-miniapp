@@ -162,9 +162,30 @@ def main():
         result = run_scheduled_sync(store, repo)
     finally:
         repo.close()
-    print(f"동기화 결과: {result} · {time.time() - started:.0f}초")
+    print(f"동기화 결과: {_sync_log_summary(result)} · {time.time() - started:.0f}초")
     if not result.get('ok'):
         raise SystemExit(1)
+
+
+
+def _sync_log_summary(result):
+    """원문이나 상세 검토 내용 대신 운영에 필요한 상태만 기록한다."""
+    rental = result.get('rental') or {}
+    subscription = result.get('subscription') or {}
+    items = (subscription.get('subscription') or {}).get('results') or []
+    safe_items = []
+    for item in items:
+        safe = {key: item[key] for key in ('notice_id', 'status', 'cache_hit', 'database_verified') if key in item}
+        special = item.get('special_analysis') or {}
+        if special:
+            safe['special_analysis'] = {key: special[key] for key in ('status', 'database_verified') if key in special}
+        safe_items.append(safe)
+    return {
+        'ok': result.get('ok'),
+        'rental': {key: rental[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in rental},
+        'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in subscription},
+                         'results': safe_items},
+    }
 
 
 def run_scheduled_sync(store, repo, as_of=None):
@@ -182,7 +203,7 @@ def run_scheduled_sync(store, repo, as_of=None):
         results['subscription']['ok'] = results['subscription']['failed'] == 0
     except Exception as exc:
         results['subscription']['error'] = type(exc).__name__
-    print(f"청약 공고 동기화 완료: {results['subscription']}", flush=True)
+    print(f"청약 공고 동기화 완료: {_sync_log_summary(results)['subscription']}", flush=True)
     print('공공임대 공고 동기화 시작', flush=True)
     try:
         fetched = {}
@@ -208,7 +229,7 @@ def run_scheduled_sync(store, repo, as_of=None):
         results['rental']['ok'] = results['rental']['failed'] == 0 and not (synced or {}).get('error')
     except Exception as exc:
         results['rental']['error'] = type(exc).__name__
-    print(f"공공임대 공고 동기화 완료: {results['rental']}", flush=True)
+    print(f"공공임대 공고 동기화 완료: {_sync_log_summary(results)['rental']}", flush=True)
     results['ok'] = results['rental']['ok'] and results['subscription']['ok']
     return results
 

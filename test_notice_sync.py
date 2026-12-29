@@ -245,3 +245,16 @@ def test_scheduled_sync_runs_subscription_before_rental(monkeypatch):
     store = type('Store', (), {'load_listings': lambda self: []})()
     assert notice_sync.run_scheduled_sync(store, object())['ok']
     assert steps == ['subscription', 'rental']
+
+
+def test_sync_log_summary_excludes_original_content():
+    from notice_sync import _sync_log_summary
+    result = {'subscription': {'ok': True, 'subscription': {'results': [
+        {'notice_id': 'notice-1', 'status': 'published', 'database_verified': True,
+         'issues': ['원문 상세 내용'], 'rules': {'text': '원문 상세 내용'},
+         'special_analysis': {'status': 'published', 'database_verified': True, 'issues': ['상세 내용']}}
+    ]}}}
+    summary = _sync_log_summary(result)
+    assert '원문 상세 내용' not in str(summary)
+    item = summary['subscription']['results'][0]
+    assert item['database_verified'] and item['special_analysis']['database_verified']
