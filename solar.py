@@ -6,13 +6,14 @@ import os
 import requests
 
 URL = "https://api.upstage.ai/v1/chat/completions"
+REQUEST_TIMEOUT = (5, 90)
 
 
 def chat(messages, model="solar-mini-4-5", **settings):
     # messages 를 보내고 응답 JSON 전체(result)를 돌려줍니다. settings 에는 temperature 같은 파라미터가 들어갑니다
     headers = {"Authorization": "Bearer " + os.getenv("UPSTAGE_API_KEY", "")}
     body = {"model": model, "messages": messages, **settings}
-    response = requests.post(URL, headers=headers, json=body)
+    response = requests.post(URL, headers=headers, json=body, timeout=REQUEST_TIMEOUT)
     response.raise_for_status()
     result = response.json()
     return result

@@ -91,9 +91,15 @@ def group_announcements(records):
             "end_date": record.get("endDe") or "",
         }
         if group_key not in grouped:
+            compact_title = re.sub(r"\s+", "", str(title))
+            supply_target = ("신혼·신생아" if any(word in compact_title for word in ("신혼", "신생아")) else
+                             "다자녀" if "다자녀" in compact_title else
+                             "청년" if "청년" in compact_title else
+                             "고령자" if "고령자" in compact_title else None)
             grouped[group_key] = {
                 "notice_id": group_key,
                 "title": title,
+                "supply_target": supply_target,
                 "provider": provider,
                 "housing_type": record.get("suplyTyNm") or "주택 유형 미제공",
                 "house_type": record.get("houseTyNm") or "세부 유형 미제공",
@@ -102,6 +108,7 @@ def group_announcements(records):
                 "locations": [],
                 "address": record.get("fullAdres") or "",
                 "winner_date": record.get("przwnerPresnatnDe") or "",
+                "apply_method": record.get("rceptMthdNm") or record.get("rceptMthd") or record.get("applyMethod") or None,
                 "announcement_date": record.get("rcritPblancDe") or "",
                 "start_date": record.get("beginDe") or "",
                 "end_date": record.get("endDe") or "",
@@ -779,7 +786,7 @@ def _notice_pages(data):
     if data:
         try:
             pdf = PdfReader(BytesIO(data), strict=False)
-            return [p.extract_text()[:18000] for p in pdf.pages[:16]]
+            return [(p.extract_text() or "") for p in pdf.pages]
         except Exception:
             pass
     return []
@@ -871,7 +878,7 @@ def _unit_rows(notice, units, pages, api_rows):
 
 def load_notice(notice):
     from saved_documents import load_stored_document
-    stored = load_stored_document(notice)
+    stored = notice.get('_prefetched_document') or load_stored_document(notice)
     if stored:
         pages, link, digest = stored
         notice = dict(notice, pages=pages, pdf=link, pdf_sha256=digest)

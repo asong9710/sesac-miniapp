@@ -40,7 +40,7 @@ def listing_hash(notice):
 
 
 def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None, load_listing=None,
-         pause=PAUSE_SECONDS, force=False):
+         pause=PAUSE_SECONDS, force=False, on_fetched=None):
     """동기화. 오늘 이미 했거나 다른 곳이 돌리는 중이면 None, 돌렸으면 결과 dict.
 
     저장소에 공고 목록 칸(save_listing)이 있으면 검색 화면이 읽을 공고·주택별 행·원문도 넣습니다.
@@ -81,6 +81,8 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
                 continue
             try:
                 data, link = fetch_pdf(notice)
+                if data and on_fetched:
+                    on_fetched(notice, data, link)
                 pages = read_pages(data) if data else None
                 if data:
                     indexed = dict(notice, pdf=link, pdf_sha256=sha256(data).hexdigest())
@@ -93,7 +95,11 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
                 else:
                     result["no_pdf"] += 1
                 if listings:
-                    loaded = load_listing(notice)
+                    listing_notice = dict(notice)
+                    if data:
+                        listing_notice['_prefetched_document'] = (pages, link, sha256(data).hexdigest())
+                    loaded = load_listing(listing_notice)
+                    loaded.pop('_prefetched_document', None)
                     stored_pages = loaded.pop("pages", None) or pages
                     if data and not loaded.get("pdf_sha256"):
                         loaded.update(pdf=loaded.get("pdf") or link, pdf_sha256=sha256(data).hexdigest())
@@ -150,8 +156,57 @@ def main():
     store = PgStore()
     store.ensure_schema()
     started = time.time()
-    result = sync(store, force=True)
+    from notice_repository import open_repository
+    repo = open_repository()
+    try:
+        result = run_scheduled_sync(store, repo)
+    finally:
+        repo.close()
     print(f"동기화 결과: {result} · {time.time() - started:.0f}초")
+    if not result.get('ok'):
+        raise SystemExit(1)
+
+
+def run_scheduled_sync(store, repo, as_of=None):
+    """기존 예약 진입점에서 임대와 청약을 독립적으로 시도하고 실패를 합친다."""
+    from notice_processing import process_notice
+    from subscription_pipeline import sync_subscription_notices
+    results = {'rental': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []},
+               'subscription': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []}}
+    try:
+        fetched = {}
+        def remember_download(notice, data, link):
+            from notice_contracts import FetchedAttachment
+            fetched[notice['notice_id']] = [FetchedAttachment(
+                title='모집공고문', source_url=link,
+                media_type='application/pdf' if data.lstrip().startswith(b'%PDF-') else 'application/octet-stream',
+                data=data)]
+        synced = sync(store, force=True, on_fetched=remember_download)
+        results['rental']['sync'] = synced or {'status': 'already_running'}
+        listings = store.load_listings()
+        for notice in listings:
+            try:
+                attachments = fetched.get(notice.get('notice_id'))
+                outcome = process_notice(notice, repo, product='rental',
+                                         **({'supplied_attachments': attachments} if attachments else {}))
+                results['rental']['statuses'].append(outcome.get('status', 'unknown'))
+            except Exception as exc:
+                results['rental']['failed'] += 1
+                results['rental']['statuses'].append(type(exc).__name__)
+        results['rental']['count'] = len(listings)
+        results['rental']['ok'] = results['rental']['failed'] == 0 and not (synced or {}).get('error')
+    except Exception as exc:
+        results['rental']['error'] = type(exc).__name__
+    try:
+        subscription = sync_subscription_notices(repo, as_of=as_of)
+        results['subscription'].update(subscription=subscription, count=subscription.get('count', 0),
+                                       statuses=[r.get('status', 'unknown') for r in subscription.get('results', [])],
+                                       failed=sum(r.get('status') == 'failed' or (r.get('special_analysis') or {}).get('status') == 'failed' for r in subscription.get('results', [])))
+        results['subscription']['ok'] = results['subscription']['failed'] == 0
+    except Exception as exc:
+        results['subscription']['error'] = type(exc).__name__
+    results['ok'] = results['rental']['ok'] and results['subscription']['ok']
+    return results
 
 
 if __name__ == "__main__":

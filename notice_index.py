@@ -49,6 +49,8 @@ def normalize(text):
 
 
 def pdf_url(source):
+    if source.get("source_url"):
+        return source["source_url"]
     return f"https://apply.lh.or.kr/lhapply/lhFile.do?fileid={source['file_id']}"
 
 

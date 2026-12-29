@@ -1,0 +1,54 @@
+"""공공임대 새 원문 규칙을 검증·검토해 개인 비교에 제공한다."""
+from dataclasses import asdict
+from uuid import uuid4
+from document_sources import resolve_notice_bundle
+from document_sources import prepare_documents
+from notice_conditions import validate_rules, get_or_extract_rules
+from notice_contracts import RuleSourceSnapshot
+from rental_conditions import build_rental_rules, required_rental_fields
+from notice_repository import fingerprint, plain
+from rental_dispatch import review_rental_rules
+
+
+def process_rental_notice(notice,repo,*,supplied_attachments=None):
+    bundle=resolve_notice_bundle(notice,repo,cache_ttl_seconds=900,supplied_attachments=supplied_attachments)
+    if bundle.status!='fetched':
+        return {'status':bundle.status,'issues':['공식 본문 확인 필요']}
+    documents=prepare_documents(bundle,repo)
+    rules=get_or_extract_rules(bundle,documents,repo)
+    required=required_rental_fields(notice.get('title',''))
+    report=validate_rules(rules,documents,required_fields=required)
+    rules=build_rental_rules(bundle,rules)
+    if not report.passed or any(r.missing_dependencies for r in rules.rules):
+        repo.mark_status(bundle.key,'needs_review',version=bundle.version)
+        return {'status':'needs_review','issues':report.issues+sorted({d for r in rules.rules for d in r.missing_dependencies})}
+    evidence_version=fingerprint([bundle.version,'rental-1'])
+    prior=repo.get_published(bundle.key)
+    if prior and prior.get('evidence_version')==evidence_version:
+        return {'status':'published','cache_hit':True}
+    feedback=[]
+    while repo.reserve_attempt(bundle.key,bundle.version,evidence_version):
+        if feedback:
+            rules=get_or_extract_rules(bundle,documents,repo,feedback=feedback)
+            report=validate_rules(rules,documents,required_fields=required)
+            rules=build_rental_rules(bundle,rules)
+            if not report.passed or any(r.missing_dependencies for r in rules.rules):
+                return {'status':'held','issues':report.issues or ['규칙 적용 범위 확인 필요']}
+        facts={'core_status':'verified','verified_rules':rules.rules,'evidence':rules.evidence,'evidence_ids':list(rules.evidence),
+               'scope':'공공임대 자격 기준. 개인 판정이 아니라 규칙·합산 대상·각주·예외의 원문 일치를 검토하세요.'}
+        draft={'analysis_id':uuid4().hex,'key':asdict(bundle.key),'bundle_version':bundle.version,
+               'evidence_version':evidence_version,'policy_version':'rental-1','citations':list(rules.evidence),
+               'publishable':True,'rental_rules':plain(rules),'facts':plain(facts),'summary':'공공임대 원문 자격 기준'}
+        repo.save_analysis(draft)
+        decision={**{k:draft[k] for k in ('analysis_id','key','bundle_version','evidence_version','policy_version')},**review_rental_rules(draft,facts,bundle)}
+        repo.save_review(decision)
+        if decision['approved']:
+            source=RuleSourceSnapshot(bundle.key,bundle.version,'normalized','ready',evidence_version,
+                                      'rental-1',rules=rules,approval_id=draft['analysis_id'],
+                                      approval_kind='agent_review')
+            published=repo.publish_rental_rules(decision,source)
+            return {'status':'published' if published else 'superseded','issues':decision['issues']}
+        feedback=decision['issues']
+        if not repo.reserve_revision(bundle.key,bundle.version,evidence_version):
+            break
+    return {'status':'held','issues':feedback or ['같은 근거 버전의 자동 수정 한도에 도달했습니다.']}
