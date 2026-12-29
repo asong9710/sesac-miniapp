@@ -173,6 +173,17 @@ def run_scheduled_sync(store, repo, as_of=None):
     from subscription_pipeline import sync_subscription_notices
     results = {'rental': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []},
                'subscription': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []}}
+    print('청약 공고 동기화 시작', flush=True)
+    try:
+        subscription = sync_subscription_notices(repo, as_of=as_of)
+        results['subscription'].update(subscription=subscription, count=subscription.get('count', 0),
+                                       statuses=[r.get('status', 'unknown') for r in subscription.get('results', [])],
+                                       failed=sum(r.get('status') == 'failed' or (r.get('special_analysis') or {}).get('status') == 'failed' for r in subscription.get('results', [])))
+        results['subscription']['ok'] = results['subscription']['failed'] == 0
+    except Exception as exc:
+        results['subscription']['error'] = type(exc).__name__
+    print(f"청약 공고 동기화 완료: {results['subscription']}", flush=True)
+    print('공공임대 공고 동기화 시작', flush=True)
     try:
         fetched = {}
         def remember_download(notice, data, link):
@@ -197,14 +208,7 @@ def run_scheduled_sync(store, repo, as_of=None):
         results['rental']['ok'] = results['rental']['failed'] == 0 and not (synced or {}).get('error')
     except Exception as exc:
         results['rental']['error'] = type(exc).__name__
-    try:
-        subscription = sync_subscription_notices(repo, as_of=as_of)
-        results['subscription'].update(subscription=subscription, count=subscription.get('count', 0),
-                                       statuses=[r.get('status', 'unknown') for r in subscription.get('results', [])],
-                                       failed=sum(r.get('status') == 'failed' or (r.get('special_analysis') or {}).get('status') == 'failed' for r in subscription.get('results', [])))
-        results['subscription']['ok'] = results['subscription']['failed'] == 0
-    except Exception as exc:
-        results['subscription']['error'] = type(exc).__name__
+    print(f"공공임대 공고 동기화 완료: {results['rental']}", flush=True)
     results['ok'] = results['rental']['ok'] and results['subscription']['ok']
     return results
 

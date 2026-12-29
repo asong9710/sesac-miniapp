@@ -229,3 +229,19 @@ def test_special_analysis_failure_marks_scheduled_sync_failed(monkeypatch):
     result=notice_sync.run_scheduled_sync(store,object())
     assert result['subscription']['failed']==1
     assert not result['subscription']['ok'] and not result['ok']
+
+
+def test_scheduled_sync_runs_subscription_before_rental(monkeypatch):
+    import notice_sync, subscription_pipeline
+    steps = []
+    def subscription(*args, **kwargs):
+        steps.append('subscription')
+        return {'count': 0, 'results': []}
+    def rental(*args, **kwargs):
+        steps.append('rental')
+        return {}
+    monkeypatch.setattr(subscription_pipeline, 'sync_subscription_notices', subscription)
+    monkeypatch.setattr(notice_sync, 'sync', rental)
+    store = type('Store', (), {'load_listings': lambda self: []})()
+    assert notice_sync.run_scheduled_sync(store, object())['ok']
+    assert steps == ['subscription', 'rental']
