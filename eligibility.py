@@ -1304,6 +1304,11 @@ def screen_source(notice):
 
     자동 비교를 못 하면 dict(result=자동 판단 불가 결과), 할 수 있으면 dict(rules=청년매입임대 규칙 또는 None).
     """
+    context = notice.get("_rule_source_context")
+    if context and context.state == "ready" and context.engine == "normalized" and context.rules:
+        return dict(rules=context.rules, rule_source=context)
+    if context and context.state in ("cancelled", "superseded", "conflict", "error", "pending"):
+        return dict(result=manual("현재 공고 기준의 검토·정정 상태를 확인 중입니다. 공식 공고를 확인하세요."))
     title = compact(notice["title"])
     pages = [compact(s) for s in notice.get("pages", [])]
     rules = youth_program(title, pages)
@@ -1342,6 +1347,10 @@ def screen_source(notice):
 
 def type_result(notice, profile, rules=None):
     """공고 유형별 자격 규칙을 적용합니다(그래프의 type_rules). 규칙이 없거나 기준표를 못 읽으면 자동 판단 불가."""
+    context = notice.get("_rule_source_context")
+    if context and context.state == "ready" and context.engine == "normalized" and context.rules:
+        from rental_conditions import legacy_result
+        return legacy_result(profile, context.rules)
     title = compact(notice["title"])
     pages = [compact(s) for s in notice.get("pages", [])]
     if rules:
@@ -1378,8 +1387,10 @@ def finish_review(notice, profile, result, rules=None):
                 household=profile.get("household") if profile.get("household_known") else None)
 
 
-def compare(notice, profile):
+def compare(notice, profile, context=None):
     """공고 하나와 내 조건을 비교합니다. 검색 그래프의 review_notice 와 같은 순서(가리기 → 유형 규칙 → 마무리)입니다."""
+    if context is not None:
+        notice = {**notice, "_rule_source_context": context}
     screened = screen_source(notice)
     rules = screened.get("rules")
     result = screened["result"] if "result" in screened else type_result(notice, profile, rules)

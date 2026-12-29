@@ -8,6 +8,25 @@ from notice_sync import recent, sync
 from test_notice_keyword import WordEmbeddings
 
 
+def test_rental_failure_still_attempts_subscription(monkeypatch):
+    import notice_sync
+    import notice_processing
+    import subscription_pipeline
+    calls = []
+    monkeypatch.setattr(notice_sync, 'sync', lambda store, force=False, on_fetched=None: {'added': 0})
+    monkeypatch.setattr(notice_sync, 'run_scheduled_sync', notice_sync.run_scheduled_sync)
+    monkeypatch.setattr(notice_processing, 'process_notice', lambda notice, repo, product: (_ for _ in ()).throw(RuntimeError('rental')))
+    monkeypatch.setattr(subscription_pipeline, 'sync_subscription_notices', lambda repo, as_of=None: calls.append('subscription') or {'count': 0, 'results': []})
+    store = type('Store', (), {'load_listings': lambda self: [{'notice_id': 'x'}]})()
+
+    result = notice_sync.run_scheduled_sync(store, object())
+
+    assert calls == ['subscription']
+    assert result['rental']['failed'] == 1
+    assert result['subscription']['ok'] is True
+    assert result['ok'] is False
+
+
 class WhereSqlTests(TestCase):
     def test_translates_chroma_filters(self):
         self.assertEqual(where_sql(None), ("true", []))
@@ -112,6 +131,13 @@ class SyncTests(TestCase):
         self.assertFalse(recent(dict(end_date="20261203"), date(2026, 12, 18)))
         self.assertTrue(recent(dict(end_date=""), date(2026, 12, 18)))
 
+    def test_sync_passes_downloaded_bytes_to_pipeline_callback(self):
+        fetched=[]
+        sync(self.store, today=date(2026,12,18), fetch_notices=notices, fetch_pdf=fetch_pdf,
+             read_pages=read_pages, pause=0, on_fetched=lambda notice,data,url: fetched.append((notice['notice_id'],data,url)))
+        self.assertEqual([item[0] for item in fetched], ['LH:1','LH:2'])
+        self.assertEqual(fetched[0][1], b'pdf-1')
+
 
 class ListingStore(SyncStore):
     """동기화 테스트 저장소에 검색 화면용 공고 목록 칸을 더한 것."""
@@ -193,3 +219,51 @@ class ListingSyncTests(TestCase):
             return items[:1], []
         self.assertEqual(self.run_sync(day=date(2026, 12, 20), fetch=fewer)["removed"], 2)
         self.assertEqual(set(self.store.listings), {"LH:1"})
+
+
+def test_special_analysis_failure_marks_scheduled_sync_failed(monkeypatch):
+    import notice_sync, subscription_pipeline
+    monkeypatch.setattr(notice_sync,'sync',lambda *a,**k:{})
+    monkeypatch.setattr(subscription_pipeline,'sync_subscription_notices',lambda *a,**k:{'count':1,'results':[{'status':'published','special_analysis':{'status':'failed'}}]})
+    store=type('Store',(),{'load_listings':lambda self:[]})()
+    result=notice_sync.run_scheduled_sync(store,object())
+    assert result['subscription']['failed']==1
+    assert not result['subscription']['ok'] and not result['ok']
+
+
+def test_scheduled_sync_runs_subscription_before_rental(monkeypatch):
+    import notice_sync, subscription_pipeline
+    steps = []
+    def subscription(*args, **kwargs):
+        steps.append('subscription')
+        return {'count': 0, 'results': []}
+    def rental(*args, **kwargs):
+        steps.append('rental')
+        return {}
+    monkeypatch.setattr(subscription_pipeline, 'sync_subscription_notices', subscription)
+    monkeypatch.setattr(notice_sync, 'sync', rental)
+    store = type('Store', (), {'load_listings': lambda self: []})()
+    assert notice_sync.run_scheduled_sync(store, object())['ok']
+    assert steps == ['subscription', 'rental']
+
+
+def test_sync_log_summary_excludes_original_content():
+    from notice_sync import _sync_log_summary
+    result = {'subscription': {'ok': True, 'subscription': {'results': [
+        {'notice_id': 'notice-1', 'status': 'published', 'database_verified': True,
+         'issues': ['원문 상세 내용'], 'rules': {'text': '원문 상세 내용'},
+         'special_analysis': {'status': 'published', 'database_verified': True, 'issues': ['상세 내용']}}
+    ]}}}
+    summary = _sync_log_summary(result)
+    assert '원문 상세 내용' not in str(summary)
+    item = summary['subscription']['results'][0]
+    assert item['database_verified'] and item['special_analysis']['database_verified']
+
+
+def test_rental_download_failure_marks_scheduled_sync_failed(monkeypatch):
+    import notice_sync, subscription_pipeline
+    monkeypatch.setattr(notice_sync, 'sync', lambda *a, **k: {'failed': 1})
+    monkeypatch.setattr(subscription_pipeline, 'sync_subscription_notices', lambda *a, **k: {'count': 0, 'results': []})
+    store = type('Store', (), {'load_listings': lambda self: []})()
+    result = notice_sync.run_scheduled_sync(store, object())
+    assert not result['rental']['ok'] and not result['ok']

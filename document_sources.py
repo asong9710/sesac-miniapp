@@ -1,0 +1,418 @@
+"""PDF 원문을 전체 페이지·표·각주·출처 위치를 보존해 읽습니다."""
+from __future__ import annotations
+
+from hashlib import sha256
+from html.parser import HTMLParser
+import re
+from datetime import datetime, timezone
+from urllib.parse import urljoin, urlparse
+
+import requests
+
+from notice_index import extract_document
+
+SOURCE_TIMEOUT = 20
+MAX_NOTICE_BYTES = 30 * 1024 * 1024
+DOCUMENT_PROCESSOR_VERSION = '10'
+APPLYHOME_LIST_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancListView.do"
+APPLYHOME_DETAIL_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do"
+EXCLUDED_ATTACHMENT = re.compile(r"Q\s*&?\s*A|FAQ|질의|문답|팸플릿|팜플렛|리플렛|홍보|별첨|양식|서식|위임장|신청서|체크리스트", re.I)
+
+
+class _AttachmentLinks(HTMLParser):
+    """공고 페이지의 PDF 링크와 화면 표시명을 함께 읽습니다."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links = []
+        self.current = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            self.current = {"href": dict(attrs).get("href", ""), "text": []}
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current["text"].append(data)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "a" and self.current is not None:
+            self.current["text"] = " ".join(self.current["text"]).strip()
+            self.links.append(self.current)
+            self.current = None
+
+
+def _is_pdf_url(url: str) -> bool:
+    parsed = urlparse(url)
+    path = parsed.path.lower()
+    return path.endswith(".pdf") or (
+        parsed.hostname == "static.applyhome.co.kr" and path == "/ai/aia/getatchmnfl.do"
+    )
+
+
+def cached_document_matches(source: dict | None, document: dict | None) -> bool:
+    """새로 확인한 PDF 내용이 캐시된 파싱 문서와 같은지 비교합니다."""
+    if not source or source.get("status") != "found" or not isinstance(document, dict):
+        return False
+    data = source.get("data")
+    return isinstance(data, bytes) and document.get("sha256") == sha256(data).hexdigest()
+
+
+def _applyhome_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
+    """청약홈 상세 팝업의 첨부 링크를 공고 식별자로 조회합니다."""
+    house_id = str(notice.get("house_manage_no") or "").strip()
+    notice_id = str(notice.get("pblanc_no") or "").strip()
+    if not house_id or not notice_id:
+        return []
+    headers = {"User-Agent": "Mozilla/5.0"}
+    try:
+        session = requests.Session()
+        # 청약홈 상세 팝업은 목록 페이지 세션을 만든 뒤 POST로 열어야 첨부 링크가 포함됩니다.
+        session.get(APPLYHOME_LIST_URL, timeout=SOURCE_TIMEOUT, headers=headers).raise_for_status()
+        residual = any(r.get("kind") == "residual" for r in notice.get("routes", []))
+        detail_url = "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do" if residual else APPLYHOME_DETAIL_URL
+        response = session.post(
+            detail_url,
+            data={"houseManageNo": house_id, "pblancNo": notice_id, "gvPgmId": "AIA01M02" if residual else "AIA01M01"},
+            timeout=SOURCE_TIMEOUT,
+            headers={**headers, "Referer": APPLYHOME_LIST_URL},
+        )
+        response.raise_for_status()
+        parser = _AttachmentLinks()
+        parser.feed(response.text)
+        found = []
+        for link in parser.links:
+            label, href = link["text"], link["href"].strip()
+            target = urljoin(getattr(response, "url", APPLYHOME_DETAIL_URL), href)
+            if _is_pdf_url(target) and re.search(r"모집\s*공고|공고문|입주자\s*모집", label):
+                found.append((label, target))
+        return list(dict.fromkeys(found))
+    except requests.RequestException:
+        return []
+
+
+def _normalized_title(value: str) -> str:
+    return re.sub(r"[^0-9A-Za-z가-힣]", "", str(value or "")).lower()
+
+
+def _notice_pdf_match_score(data: bytes, label: str, notice: dict) -> int:
+    """공고명 및 API 식별정보와 파일명·PDF 본문을 대조해 원문 후보를 매깁니다."""
+    from io import BytesIO
+    from pypdf import PdfReader
+
+    expected = _normalized_title(notice.get("name"))
+    label_text = _normalized_title(label)
+    score = 0
+    if expected and expected in label_text:
+        score += 80
+    elif expected and label_text and label_text in expected and len(label_text) >= 5:
+        score += 45
+    try:
+        reader = PdfReader(BytesIO(data), strict=False)
+        body = _normalized_title(" ".join(page.extract_text() or "" for page in reader.pages[:5]))
+    except Exception:
+        return score
+    if expected and expected in body:
+        score += 100
+    elif expected:
+        terms = [term for term in re.findall(r"[가-힣]{2,}|[0-9]{3,}", str(notice.get("name") or ""))]
+        matching = sum(_normalized_title(term) in body for term in terms)
+        score += min(60, matching * 15)
+    for key in ("house_manage_no", "pblanc_no"):
+        value = _normalized_title(notice.get(key))
+        if value and value in body:
+            score += 50
+    return score
+
+
+def resolve_notice_pdf(notice: dict) -> dict:
+    """청약 API의 사업주체 공고 페이지에서 모집공고 PDF를 자동으로 찾습니다.
+
+    후보가 하나로 좁혀지지 않거나 PDF를 확인하지 못하면 분석을 보류합니다.
+    사용자가 파일을 직접 올리는 대체 흐름은 제공하지 않습니다.
+    """
+    page_url = str(notice.get("homepage") or "").strip()
+    candidates = _applyhome_attachment_candidates(notice)
+    try:
+        parsed = urlparse(page_url)
+        if page_url and parsed.scheme in {"http", "https"} and parsed.netloc:
+            response = requests.get(page_url, timeout=SOURCE_TIMEOUT, headers={"User-Agent": "Mozilla/5.0"})
+            response.raise_for_status()
+            if len(response.content) <= MAX_NOTICE_BYTES:
+                parser = _AttachmentLinks()
+                parser.feed(response.content.decode(getattr(response, "encoding", None) or "utf-8", errors="replace"))
+                for link in parser.links:
+                    href, label = link["href"].strip(), link["text"]
+                    target = urljoin(response.url, href)
+                    if not _is_pdf_url(target) or EXCLUDED_ATTACHMENT.search(label):
+                        continue
+                    if re.search(r"모집\s*공고|공고문|입주자\s*모집", label) or "공고" in _normalized_title(target):
+                        candidates.append((label or target.rsplit("/", 1)[-1], target))
+        candidates = list(dict.fromkeys(candidates))
+        unique = list(dict.fromkeys((label, url) for label, url in candidates))
+        if not unique:
+            return {"status": "needs_source", "data": None, "url": "", "message": "청약홈 상세 공고와 연결된 공식 페이지에서 모집공고 PDF 후보를 찾지 못했습니다."}
+        scored = []
+        for label, pdf_url in unique[:12]:
+            try:
+                pdf_response = requests.get(pdf_url, timeout=SOURCE_TIMEOUT, headers={"User-Agent": "Mozilla/5.0"})
+                pdf_response.raise_for_status()
+                data = pdf_response.content
+                if len(data) > MAX_NOTICE_BYTES or not data.lstrip().startswith(b"%PDF-"):
+                    continue
+                score = _notice_pdf_match_score(data, label, notice)
+                scored.append((score, label, pdf_response.url, data))
+            except requests.RequestException:
+                continue
+        if not scored:
+            return {"status": "needs_source", "data": None, "url": "", "message": "공식 공고 PDF 후보를 내려받지 못했습니다."}
+        scored.sort(key=lambda item: item[0], reverse=True)
+        if scored[0][0] < 30 or (len(scored) > 1 and scored[0][0] == scored[1][0]):
+            return {"status": "needs_source", "data": None, "url": "", "message": "다운로드한 PDF 후보에서 해당 공고 원문을 하나로 판별하지 못했습니다."}
+        _, _, selected_url, selected_data = scored[0]
+        return {"status": "found", "data": selected_data, "url": selected_url, "message": "공고명과 원문 내용을 대조해 공식 모집공고 PDF를 찾았습니다."}
+    except (requests.RequestException, UnicodeError, ValueError):
+        return {"status": "needs_source", "data": None, "url": "", "message": "공식 공고 페이지에서 원문 PDF를 가져오지 못했습니다."}
+
+
+def parse_pdf(data: bytes, notice_id: str, source_url: str = "", columns: int = 1) -> dict:
+    """공고 PDF 전체를 색인하고, 원문 텍스트가 없는 쪽을 OCR 필요로 표시합니다."""
+    digest = sha256(data).hexdigest()
+    source = {
+        "key": notice_id,
+        "notice_id": notice_id,
+        "file_id": digest[:16],
+        "sha256": digest,
+        "page_count": None,
+        "columns": columns,
+        "source_url": source_url,
+    }
+    # 기존 추출기의 정확한 페이지 수 검사를 위해 PDF 원문에서 페이지 수를 구합니다.
+    from io import BytesIO
+    from pypdf import PdfReader
+    reader = PdfReader(BytesIO(data), strict=False)
+    if reader.is_encrypted or not reader.pages:
+        raise ValueError("암호화됐거나 비어 있는 PDF입니다.")
+    source["page_count"] = len(reader.pages)
+    document = extract_document(data, source)
+    # 표의 열 정렬을 보존해 공급금액·납부일정처럼 숫자 열이 많은 표를 읽습니다.
+    for parsed_page, pdf_page in zip(document.get('pages', []), reader.pages):
+        parsed_page['layout_text'] = pdf_page.extract_text(extraction_mode='layout') or parsed_page.get('text', '')
+    # 텍스트 기반 표는 셀과 병합 셀 정보를 보존하는 pdfplumber 표 결과를 함께 저장합니다.
+    import pdfplumber
+    from subscription_document_tables import extract_three_installment_rows
+    with pdfplumber.open(BytesIO(data)) as table_pdf:
+        carry=None
+        for page_number,(parsed_page, pdf_page) in enumerate(zip(document.get('pages', []), table_pdf.pages),start=1):
+            page_text = parsed_page.get('layout_text', '')
+            if re.search(r'공급\s*금액.*납부\s*일정|계약금.*중도금.*잔금', page_text, re.S):
+                parsed_page['layout_tables'] = pdf_page.extract_tables({
+                    'vertical_strategy': 'text', 'horizontal_strategy': 'lines',
+                    'min_words_vertical': 2})
+            if (re.search(r'공급\s*금액\s*표',page_text) and
+                    re.search(r'계약금',page_text) and re.search(r'잔금',page_text)):
+                # 점선 표는 짧은 선 조각까지 연결해야 병합된 주택형 셀을 보존한다.
+                parsed_page['cash_only_tables'] = pdf_page.extract_tables({
+                    'vertical_strategy':'lines','horizontal_strategy':'lines',
+                    'edge_min_length':0.2,'edge_min_length_prefilter':0.1,'join_tolerance':3})
+            if re.search(r'계약금.*중도금.*잔금',page_text,re.S) and re.search(r'1회\s*\(\s*20\s*%\s*\)',page_text):
+                parsed_page['three_installment_rows'],carry=extract_three_installment_rows(pdf_page,page_number,carry)
+            else:
+                carry=None
+    document["attachment_role"] = "notice"
+    document["ocr_status"] = ("needs_ocr" if any(not page["text"].strip()
+                                                   for page in document["pages"])
+                              else "text_available")
+    return document
+
+
+def attachment_role(title: str) -> str:
+    for pattern, role in ((r'신청서|위임장|서식|양식', 'form'), (r'정정|변경', 'correction'),
+                          (r'가격|옵션|분양가', 'price'), (r'공급.*목록|주택.*목록|공급.*내역', 'supply'),
+                          (r'공고|입주자.*모집', 'notice')):
+        if re.search(pattern, title):
+            return role
+    return 'guide'
+
+
+def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[str, str, bytes]]:
+    """공식 상세에 연결된 파일을 모은다. LH 함수 링크와 SH/GH 직접 링크를 지원한다."""
+    candidates = _applyhome_attachment_candidates(notice) if notice.get('house_manage_no') else []
+    page_url = notice.get('notice_url') or notice.get('homepage') or ''
+    if page_url:
+        try:
+            response = requests.get(page_url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'})
+            response.raise_for_status()
+            parser = _AttachmentLinks()
+            parser.feed(response.text)
+            for link in parser.links:
+                href, title = link['href'], link['text']
+                if not re.search(r'pdf|xlsx|hwpx|hwp|공고|가격|옵션|목록', title + href, re.I):
+                    continue
+                lh = re.search(r"fileDownLoad\s*\(\s*['\"]([A-Za-z0-9_-]+)", href)
+                if lh and urlparse(page_url).hostname == 'apply.lh.or.kr':
+                    url = 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid=' + lh.group(1)
+                else:
+                    url = urljoin(response.url, href)
+                if urlparse(url).scheme in ('https', 'http'):
+                    candidates.append((title, url))
+        except requests.RequestException:
+            pass
+    supplied = list(supplied_attachments or [])
+    supplied_urls = {item.source_url for item in supplied}
+    found = [(item.title, item.source_url, item.data) for item in supplied]
+    for title, url in dict.fromkeys(candidates):
+        if attachment_role(title) == 'form' or url in supplied_urls:
+            continue
+        try:
+            response = requests.get(url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'}, stream=True)
+            response.raise_for_status()
+            parts, size = [], 0
+            for chunk in response.iter_content(65536):
+                size += len(chunk)
+                if size > MAX_NOTICE_BYTES:
+                    break
+                parts.append(chunk)
+            response.close()
+            data = b''.join(parts)
+            if size <= MAX_NOTICE_BYTES and (data.lstrip().startswith(b'%PDF-') or data.startswith(b'PK')):
+                found.append((title, url, data))
+        except requests.RequestException:
+            continue
+    return found
+
+
+def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, supplied_attachments=None):
+    from notice_contracts import NoticeKey, NoticeBundle, Attachment
+    from notice_repository import fingerprint, open_repository
+    owned = repo is None
+    repo = repo or open_repository()
+    try:
+        key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
+        observed = repo.get_current_bundle(key)
+        notice_fingerprint = fingerprint(notice)
+        if (observed and observed.status == 'fetched' and cache_ttl_seconds > 0
+                and observed.metadata.get('document_processor_version') == DOCUMENT_PROCESSOR_VERSION):
+            cached_at = observed.metadata.get('checked_at')
+            if (observed.metadata.get('notice_fingerprint') == notice_fingerprint and cached_at):
+                try:
+                    age = (datetime.now(timezone.utc) - datetime.fromisoformat(cached_at)).total_seconds()
+                    if 0 <= age < cache_ttl_seconds:
+                        return observed
+                except (TypeError, ValueError):
+                    pass
+        files = (official_attachments(notice, supplied_attachments=supplied_attachments)
+                 if supplied_attachments else official_attachments(notice))
+        key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
+        attachments = []
+        main = []
+        for title, url, data in files:
+            role = attachment_role(title)
+            digest = repo.save_bytes(data)
+            media = 'application/pdf' if data.lstrip().startswith(b'%PDF-') else ('application/hwpx' if 'hwpx' in (title + url).lower() else 'application/xlsx')
+            item = Attachment(digest, digest, role, url, media, title)
+            attachments.append(item)
+            if role == 'notice':
+                if media == 'application/pdf':
+                    score = _notice_pdf_match_score(data, title, {**notice, 'name': notice.get('name') or notice.get('title')})
+                else:
+                    parsed = parse_attachment(data, key.source_id, media, url)
+                    expected = _normalized_title(notice.get('name') or notice.get('title'))
+                    body = _normalized_title(' '.join(p['text'] for p in parsed['pages']))
+                    score = 100 if expected and expected in body else 0
+                main.append((score, digest))
+        main = sorted(set(main), reverse=True)
+        status = 'fetched' if main and main[0][0] >= 30 and (len(main) == 1 or main[0][0] > main[1][0]) else 'needs_source'
+        # 여러 본문이 동점이면 회차/정정 관계를 확인하기 전까지 결론을 만들지 않는다.
+        version = fingerprint(sorted((a.sha256, a.role, a.source_url) for a in attachments))
+        bundle = NoticeBundle(key, version, attachments, status=status, facts=notice,
+                              metadata={'main_sha256': main[0][1] if status == 'fetched' else None,
+                                        'source_status': '공식 원문 확보' if status == 'fetched' else '본문 식별 또는 공식 첨부 확인 필요',
+                                        'document_processor_version': DOCUMENT_PROCESSOR_VERSION,
+                                        'checked_at': datetime.now(timezone.utc).isoformat(),
+                                        'notice_fingerprint': notice_fingerprint})
+        if status == 'fetched':
+            repo.save_bundle(bundle)
+        else:
+            if observed:
+                repo.mark_status(key, status, version=observed.version)
+        return bundle
+    finally:
+        if owned:
+            repo.close()
+
+
+def parse_attachment(data: bytes, notice_id: str, media_type: str, source_url: str) -> dict:
+    if media_type == 'application/pdf':
+        document = parse_pdf(data, notice_id, source_url)
+        from document_ocr import needs_ocr, ocr_pages
+        targets = [p['pdf_page'] for p in document['pages'] if needs_ocr(p['text'])]
+        for result in ocr_pages(data, targets) if targets else []:
+            page = next(p for p in document['pages'] if p['pdf_page'] == result['pdf_page'])
+            page['ocr'] = result
+            if result['text']:
+                page['text'] = result['text']
+                document['chunks'].append({'kind': 'ocr', 'text': result['text'], 'sources': [{'pdf_page': result['pdf_page']}]})
+        if targets:
+            document['ocr_status'] = 'needs_review'
+        return document
+    from io import BytesIO
+    from zipfile import ZipFile
+    import xml.etree.ElementTree as ET
+    pages = []
+    if media_type == 'application/hwpx':
+        with ZipFile(BytesIO(data)) as archive:
+            if sum(f.file_size for f in archive.infolist()) > MAX_NOTICE_BYTES * 4:
+                raise ValueError('HWPX 압축 해제 크기 초과')
+            for name in sorted(n for n in archive.namelist() if re.fullmatch(r'Contents/section\d+\.xml', n)):
+                root = ET.fromstring(archive.read(name))
+                texts = [node.text for node in root.iter() if node.tag.rsplit('}', 1)[-1] == 't' and node.text]
+                tables = []
+                for table in root.iter():
+                    if table.tag.rsplit('}', 1)[-1] == 'tbl':
+                        tables.append([[ ''.join(cell.itertext()) for cell in row if cell.tag.rsplit('}', 1)[-1] == 'tc'] for row in table.iter() if row.tag.rsplit('}', 1)[-1] == 'tr'])
+                pages.append({'pdf_page': len(pages) + 1, 'text': '\n'.join(texts), 'tables': tables, 'location_kind': 'section'})
+    elif media_type == 'application/xlsx':
+        from openpyxl import load_workbook
+        book = load_workbook(BytesIO(data), read_only=True, data_only=True)
+        for sheet in book:
+            rows = [[str(c) if c is not None else '' for c in row] for row in sheet.iter_rows(values_only=True)]
+            pages.append({'pdf_page': len(pages) + 1, 'text': '\n'.join(' | '.join(r) for r in rows), 'tables': [rows], 'location_kind': 'sheet', 'sheet_name': sheet.title})
+        book.close()
+    else:
+        return {'sha256': sha256(data).hexdigest(), 'pages': [], 'chunks': [], 'ocr_status': 'unsupported_format', 'page_count': 0}
+    return {'sha256': sha256(data).hexdigest(), 'source_url': source_url, 'pages': pages, 'page_count': len(pages),
+            'ocr_status': 'text_available', 'chunks': [{'text': p['text'], 'sources': [{'pdf_page': p['pdf_page']}]} for p in pages]}
+
+
+def prepare_documents(bundle, repo):
+    """묶음 안의 본문·조건 자료를 해시/파서 버전으로 캐시해 파싱한다."""
+    from notice_repository import fingerprint
+    documents = []
+    main_sha256 = bundle.metadata.get('main_sha256')
+    for attachment in bundle.attachments:
+        if attachment.role in ('form', 'guide'):
+            continue
+        if attachment.role == 'notice' and main_sha256 and attachment.sha256 != main_sha256:
+            continue
+        identity = fingerprint([attachment.sha256, attachment.media_type, DOCUMENT_PROCESSOR_VERSION])
+        document = repo.get_record('document', identity)
+        if document is None:
+            data = repo.read_bytes(attachment.sha256)
+            if data is None:
+                raise ValueError('저장된 원문을 찾을 수 없습니다.')
+            document = parse_attachment(data, bundle.key.source_id, attachment.media_type, attachment.source_url)
+            # 파싱 캐시는 같은 바이트의 문서 구조만 공유한다. 공고 키·URL은 아래에서 다시 묶는다.
+            cached = dict(document)
+            cached.pop('notice_id', None)
+            cached.pop('key', None)
+            cached.pop('source_url', None)
+            repo.save_record('document', identity, cached)
+            document = cached
+        else:
+            document = dict(document)
+        document['notice_id'] = bundle.key.source_id
+        document['key'] = bundle.key.source_id
+        document['source_url'] = attachment.source_url
+        documents.append(document)
+    return documents

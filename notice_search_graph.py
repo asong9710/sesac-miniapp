@@ -35,6 +35,7 @@ class SearchSteps:
     screen: Callable[[dict], dict]                        # dict(result=자동 판단 불가) 또는 dict(rules=…)
     type_result: Callable[[dict, dict, object], dict]    # 공고 유형별 자격 규칙
     finish: Callable[[dict, dict, dict, object], dict]   # 판정에 내 조건 값 붙이기
+    resolve: Callable[[dict], object] | None = None      # 선택된 승인 규칙 출처(구현 중 전환 지원)
 
 
 class SearchState(TypedDict, total=False):
@@ -75,8 +76,12 @@ def build_review_graph(steps: SearchSteps):
     """공고 하나를 비교하는 하위 그래프: 원문 준비 → 가리기 → 자동 판단 불가 또는 유형 규칙."""
 
     def prepare_doc(state: ReviewState):
-        steps.prepare([state["notice"]], state.get("from_store", False))
-        return {}
+        original = state["notice"]
+        steps.prepare([original], state.get("from_store", False))
+        notice = dict(original)
+        if steps.resolve:
+            notice["_rule_source_context"] = steps.resolve(notice)
+        return {"notice": notice}
 
     def check_source(state: ReviewState):
         return {"screened": steps.screen(state["notice"])}
