@@ -172,6 +172,7 @@ def _sync_log_summary(result):
     """원문이나 상세 검토 내용 대신 운영에 필요한 상태만 기록한다."""
     rental = result.get('rental') or {}
     subscription = result.get('subscription') or {}
+    rental_sync = rental.get('sync') or {}
     items = (subscription.get('subscription') or {}).get('results') or []
     safe_items = []
     for item in items:
@@ -182,7 +183,8 @@ def _sync_log_summary(result):
         safe_items.append(safe)
     return {
         'ok': result.get('ok'),
-        'rental': {key: rental[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in rental},
+        'rental': {**{key: rental[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in rental},
+                   'sync': {key: rental_sync[key] for key in ('status', 'notices', 'added', 'kept', 'no_pdf', 'failed', 'listed', 'unchanged', 'error') if key in rental_sync}},
         'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in subscription},
                          'results': safe_items},
     }
@@ -226,7 +228,8 @@ def run_scheduled_sync(store, repo, as_of=None):
                 results['rental']['failed'] += 1
                 results['rental']['statuses'].append(type(exc).__name__)
         results['rental']['count'] = len(listings)
-        results['rental']['ok'] = results['rental']['failed'] == 0 and not (synced or {}).get('error')
+        results['rental']['ok'] = (results['rental']['failed'] == 0 and not (synced or {}).get('error')
+                                    and not (synced or {}).get('failed'))
     except Exception as exc:
         results['rental']['error'] = type(exc).__name__
     print(f"공공임대 공고 동기화 완료: {_sync_log_summary(results)['rental']}", flush=True)

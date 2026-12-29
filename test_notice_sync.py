@@ -258,3 +258,12 @@ def test_sync_log_summary_excludes_original_content():
     assert '원문 상세 내용' not in str(summary)
     item = summary['subscription']['results'][0]
     assert item['database_verified'] and item['special_analysis']['database_verified']
+
+
+def test_rental_download_failure_marks_scheduled_sync_failed(monkeypatch):
+    import notice_sync, subscription_pipeline
+    monkeypatch.setattr(notice_sync, 'sync', lambda *a, **k: {'failed': 1})
+    monkeypatch.setattr(subscription_pipeline, 'sync_subscription_notices', lambda *a, **k: {'count': 0, 'results': []})
+    store = type('Store', (), {'load_listings': lambda self: []})()
+    result = notice_sync.run_scheduled_sync(store, object())
+    assert not result['rental']['ok'] and not result['ok']

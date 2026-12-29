@@ -356,3 +356,7 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-29 | 전체 원문 처리 회귀 검증 | test_verified_eligibility.py, README.md | 전체 공고문 페이지 수에 맞춰 기존 테스트 기대값 갱신 |
 
 | 2026-12-29 | 예약 동기화 실행 로그 정리 | notice_sync.py, test_notice_sync.py, README.md | 원문 상세 대신 공고별 상태와 DB 저장 검증 결과만 기록 |
+
+| 2026-12-29 | 임대 수집 로그 확인 보완 | notice_sync.py, README.md | 수집 건수와 실패 건수를 요약 로그에 유지 |
+
+| 2026-12-29 | 예약 실행 실패 판정 검증 | notice_sync.py, test_notice_sync.py, README.md | 임대 공고 수집 실패를 전체 실행 실패에 반영 |
