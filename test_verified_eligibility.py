@@ -42,7 +42,7 @@ class VerifiedEligibilityTests(TestCase):
             pages, url, digest = fetch_notice_document({})
         self.assertEqual(url, "공식 PDF")
         self.assertEqual(digest, source["sha256"])
-        self.assertEqual(len(pages), 16)
+        self.assertEqual(len(pages), 25)  # 원문 전체를 읽어 기준 누락을 방지합니다.
 
     def test_both_notices_use_verified_amounts_and_original_pages(self):
         for source, expected_page in zip(SOURCES, ("PDF 3쪽 · 인쇄 3쪽", "PDF 2쪽 · 인쇄 4쪽 오른쪽")):

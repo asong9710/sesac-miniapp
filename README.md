@@ -352,3 +352,5 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-29 | 승인 공고의 예약 동기화와 DB 저장 검증 | `notice_sync.py`, `subscription_pipeline.py`, `test_notice_sync.py`, `test_subscription_special_analysis.py`, `README.md` | 청약과 특별공급의 승인 결과를 동기화하고 저장된 분석과 검토를 다시 읽어 확인합니다. 특별공급 처리 실패도 예약 작업 실패로 집계합니다. |
 
 | 2026-12-29 | 예약 동기화 실제 실행 검증 | notice_sync.py, test_notice_sync.py, README.md | 청약을 먼저 동기화하고 단계별 결과를 기록 |
+
+| 2026-12-29 | 전체 원문 처리 회귀 검증 | test_verified_eligibility.py, README.md | 전체 공고문 페이지 수에 맞춰 기존 테스트 기대값 갱신 |
