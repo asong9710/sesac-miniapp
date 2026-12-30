@@ -13,7 +13,7 @@ from notice_index import extract_document
 
 SOURCE_TIMEOUT = 20
 MAX_NOTICE_BYTES = 30 * 1024 * 1024
-DOCUMENT_PROCESSOR_VERSION = '13'
+DOCUMENT_PROCESSOR_VERSION = '14'
 APPLYHOME_LIST_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancListView.do"
 APPLYHOME_DETAIL_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do"
 EXCLUDED_ATTACHMENT = re.compile(r"Q\s*&?\s*A|FAQ|질의|문답|팸플릿|팜플렛|리플렛|홍보|별첨|양식|서식|위임장|신청서|체크리스트", re.I)
@@ -212,8 +212,13 @@ def parse_pdf(data: bytes, notice_id: str, source_url: str = "", columns: int = 
                 parsed_page['layout_tables'] = [table.extract() for table in found]
                 # 표마다 그 위의 ■ 제목을 함께 적어, 분양대금 표와 발코니·옵션 표를 가릅니다.
                 parsed_page['layout_row_titles'] = [table_row_headings(pdf_page, table) for table in found]
-                # 같은 표를 선으로도 뽑습니다. 열을 글자로 잡으면 129,069,809 가
-                # "1 129" + ",069,809" 로 쪼개지는데, 테두리를 따라 자르면 칸이 온전합니다.
+
+            # 선으로도 뽑습니다. 열을 글자로 잡으면 129,069,809 가 "1 129" + ",069,809" 로
+            # 쪼개지는데, 테두리를 따라 자르면 칸이 온전합니다. 공급금액 표는 여러 쪽에
+            # 걸치고 이어지는 쪽에는 설명 글이 없으므로, 표 머리글만 보고도 엽니다.
+            if (re.search(r'공급\s*금액.*납부\s*일정|계약금.*중도금.*잔금', page_text, re.S)
+                    or (re.search(r'약식\s*표기', page_text)
+                        and re.search(r'분양\s*가격|공급\s*금액|분양\s*대금', page_text))):
                 ruled = pdf_page.find_tables({'vertical_strategy': 'lines',
                                               'horizontal_strategy': 'lines'})
                 parsed_page['supply_tables'] = [table.extract() for table in ruled]
