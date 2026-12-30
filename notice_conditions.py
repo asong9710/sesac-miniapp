@@ -213,11 +213,15 @@ def _supply_table_rows(page, table_index, table, titles):
     unit_at, floor_at, price_at, payment_at = _supply_columns(labels)
     if unit_at is None or price_at is None or not payment_at:
         return []
-    dates = []
+    # 회차마다 열이 하나씩이므로 날짜와 시기도 열에서 바로 짝지어 둡니다. 날짜만 모아
+    # 넘기면 "계약시"처럼 날짜 없는 회차에서 한 칸씩 밀려 엉뚱한 날이 붙습니다.
+    dates, periods = [], []
     for label in (labels[index] for index in payment_at):
         found = re.search(r"(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})", label)
         dates.append(f"{found.group(1)}-{int(found.group(2)):02d}-{int(found.group(3)):02d}"
                      if found else "")
+        periods.append("계약 시" if "계약시" in label
+                       else "입주 지정일" if re.search(r"입주지정", label) else "")
     rows, current_type = [], ""
     for row_index, cells in enumerate(table):
         if not _is_supply_table(titles[row_index] if row_index < len(titles) else ""):
@@ -247,7 +251,8 @@ def _supply_table_rows(page, table_index, table, titles):
         rows.append({"page": int(page.get("pdf_page") or 0), "line": row_index,
                      "table_id": f"applyhome-payment-schedule:ruled:{table_index}",
                      "quote": quote, "unit_scope": scope, "price": price,
-                     "payments": payments, "dates": [d for d in dates if d]})
+                     "payments": payments, "dates": [d for d in dates if d],
+                     "reference_dates": dates, "periods": periods})
     return rows
 
 
