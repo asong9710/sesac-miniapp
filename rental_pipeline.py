@@ -8,6 +8,7 @@ from notice_contracts import RuleSourceSnapshot
 from rental_conditions import build_rental_rules, required_rental_fields
 from notice_repository import fingerprint, plain
 from rental_dispatch import review_rental_rules
+from document_condition_candidates import income_candidate_review_context
 
 
 def process_rental_notice(notice,repo,*,supplied_attachments=None):
@@ -18,6 +19,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     rules=get_or_extract_rules(bundle,documents,repo)
     required=required_rental_fields(notice.get('title',''))
     report=validate_rules(rules,documents,required_fields=required)
+    income_crosscheck=income_candidate_review_context(documents,rules)
     rules=build_rental_rules(bundle,rules)
     if not report.passed or any(r.missing_dependencies for r in rules.rules):
         repo.mark_status(bundle.key,'needs_review',version=bundle.version)
@@ -35,6 +37,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
             if not report.passed or any(r.missing_dependencies for r in rules.rules):
                 return {'status':'held','issues':report.issues or ['규칙 적용 범위 확인 필요']}
         facts={'core_status':'verified','verified_rules':rules.rules,'evidence':rules.evidence,'evidence_ids':list(rules.evidence),
+               'income_candidate_crosscheck':income_crosscheck,
                'scope':'공공임대 자격 기준. 개인 판정이 아니라 규칙·합산 대상·각주·예외의 원문 일치를 검토하세요.'}
         draft={'analysis_id':uuid4().hex,'key':asdict(bundle.key),'bundle_version':bundle.version,
                'evidence_version':evidence_version,'policy_version':'rental-1','citations':list(rules.evidence),

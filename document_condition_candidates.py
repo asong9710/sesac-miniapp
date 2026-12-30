@@ -76,6 +76,44 @@ def income_candidates(document):
     return found
 
 
+def income_candidate_review_context(documents, rules):
+    """임대 검토 에이전트에 결정적 소득표 후보와 기존 규칙 대조 결과를 전달한다.
+
+    후보를 개인 판정 규칙으로 자동 승격하지 않는다. 적용 범위를 사람이 확인할 수 있도록
+    페이지·인용·가구 조건과 함께 검토 초안에 싣는다.
+    """
+    existing = set()
+    for rule in rules.rules:
+        if rule.field != 'monthly_income' or type(rule.value) is not int:
+            continue
+        for evidence_id in rule.evidence_ids:
+            evidence = rules.evidence.get(evidence_id)
+            if evidence:
+                quote = re.sub(r'\s+', '', evidence.quote or '')
+                existing.add((rule.value, evidence.pdf_page, quote))
+    candidates = []
+    matched = 0
+    for document in documents:
+        for item in income_candidates(document):
+            evidence_ids = [identity for identity, evidence in rules.evidence.items()
+                            if evidence.document_sha256 == document.get('sha256')
+                            and evidence.pdf_page == item['pdf_page']
+                            and item['quote'] in evidence.quote]
+            candidate_quote = re.sub(r'\s+', '', item['quote'])
+            represented = any(value == item['value'] and page == item['pdf_page'] and quote
+                              and (candidate_quote in quote or quote in candidate_quote)
+                              for value, page, quote in existing)
+            matched += int(represented)
+            candidates.append({**item, 'document_sha256': document.get('sha256', ''),
+                               'source_url': document.get('source_url', ''),
+                               'evidence_ids': evidence_ids,
+                               'existing_rule_match': represented})
+    return {'mode': 'review_only', 'candidate_count': len(candidates),
+            'existing_rule_matches': matched,
+            'unmatched_count': len(candidates) - matched,
+            'candidates': candidates}
+
+
 def _period(label):
     compact = re.sub(r'\s+', '', label)
     if '입주지정일' in compact:
