@@ -11,6 +11,7 @@ from notice_processing import process_notice
 from subscription_experts import unsupported_walkability
 from subscription_conditions import exclusive_area
 from subscription_supply import supply_selection, scope_allowed
+from subscription_summary import overview_table, summary_markup, summary_sentences, with_notice_rules
 from subscription_special_analysis import special_result, prepare_special_analysis
 from notice_publication import report_has_detailed_unit_counts, report_has_supply_conflict, report_has_merged_numbers, report_has_balcony_conflict, report_has_personal_eligibility, report_has_uninformative_recommendations, report_has_restriction_as_strength, report_has_duplicate_audience, report_has_verbose_recommendations, report_has_neutral_strengths
 from search import today, money
@@ -257,43 +258,6 @@ def _plain_report_text(value):
     return str(value or "").replace("~", "\\~")
 
 
-def overview_rows(facts, notice=None):
-    """공고 한 장을 요약한 표의 줄들입니다.
-
-    공급 위치·규모·입주예정·규제가 화면 여기저기 흩어져 있어, 하나를 보려면
-    다른 것을 찾아 헤맵니다. 확인된 값만 적고 없는 칸은 아예 빼서, 빈칸이
-    "없음"으로 읽히지 않게 합니다."""
-    source = {**(notice or {}), **(facts or {})}
-    totals = facts.get('supply_totals') or {}
-    rows = []
-    if source.get('address'):
-        rows.append(('공급 위치', str(source['address'])))
-    if source.get('total_units'):
-        rows.append(('총 세대수', f"{int(source['total_units']):,}세대"))
-    parts = [f'{label} {totals[key]:,}세대' for key, label in (('special', '특별공급'), ('general', '일반공급'))
-             if isinstance(totals.get(key), int)]
-    if parts:
-        rows.append(('공급 구성', ' · '.join(parts)))
-    kinds = facts.get('housing_types') or []
-    if kinds:
-        rows.append(('주택형', f'{len(kinds)}개'))
-    move_in = str(source.get('move_in') or '').strip()
-    if move_in:
-        # 202701 처럼 붙어 오는 값을 사람이 읽는 말로 풉니다.
-        ym = re.fullmatch(r'(20\d{2})[.\-/]?(0[1-9]|1[0-2])', move_in)
-        rows.append(('입주 예정', f'{ym.group(1)}년 {int(ym.group(2))}월' if ym else move_in))
-    regulation = facts.get('regulation') or {}
-    if regulation.get('regulated_area') is not None:
-        rows.append(('규제지역', '해당' if regulation['regulated_area'] else '비해당'))
-    return rows
-
-
-def overview_table(rows):
-    """요약 표를 한 덩이로 그립니다."""
-    cells = ''.join(f'<tr><th>{escape(label)}</th><td>{escape(value)}</td></tr>' for label, value in rows)
-    return f'<table class="ov">{cells}</table>'
-
-
 def safety_margin(comparison):
     """분양가와 주변 중위 실거래가의 차이를 한 줄로 읽어 줍니다.
 
@@ -384,13 +348,7 @@ def payment_table(unit, rows):
     return f'<table class="u-tb"><tr><th>회차</th><th>언제</th><th class="n">금액</th></tr>{body}{total}</table>'
 
 
-def _first_sentences(text, count=2):
-    parts = re.split(r'(?<=[다요])\.\s+', str(text or '').strip())
-    head = '. '.join(parts[:count]).rstrip('.')
-    return (head + '.' if head else ''), len(parts) > count
-
-
-def render_analysis(analysis, selection=None, all_rows=None, source_footer=None):
+def render_analysis(analysis, selection=None, all_rows=None, source_footer=None, route_label='특별공급', models=None, base_facts=None):
     """상세 보고서를 요약 · 시세 전문가 · 입지 전문가 · 돈 · 원문 다섯 탭으로 나눕니다.
 
     한 장에 모두 쌓으면 회차별 현금 부담만 수십 개, 같은 주의 문장이 주택형마다 되풀이돼
@@ -422,49 +380,35 @@ def render_analysis(analysis, selection=None, all_rows=None, source_footer=None)
     summary_tab, market_tab, location_tab, money_tab, source_tab = st.tabs(REPORT_TABS)
 
     with summary_tab:
-        # 숫자는 세 칸만 둡니다. 나머지 공고 사실은 원문 탭과 전문가 탭에 있습니다.
-        tiles = [row for row in overview_rows(facts) if row[0] in {'총 세대수', '입주 예정', '규제지역'}]
-        if tiles:
-            st.html(f'<div class="rp-tiles" style="grid-template-columns:repeat({len(tiles)},1fr)">' + ''.join(f'<div><small>{escape(k)}</small><b>{escape(v)}</b></div>'
-                                                     for k, v in tiles) + '</div>')
+        # 특별공급 분석에는 일반공급 물량이 빠져 있어, 공고 전체 물량은 카드와 같은 청약홈 자료로 채웁니다.
+        whole = {kind: supply_selection(models or [], kind)['total'] for kind in ('special', 'general')}
+        facts['supply_totals'] = {**(facts.get('supply_totals') or {}), **{kind: n for kind, n in whole.items() if n is not None}}
+        # 결론 → 추천·비추천 → 한눈에 보기 → 위험. 문장은 저장된 자료로만 만들어 유형별로 걸러도 그대로 맞습니다.
+        st.html(summary_markup(summary_sentences(facts, contexts, selection, route_label, today()))
+                + overview_table(with_notice_rules(facts, base_facts), selection, route_label))
         if partial:
-            st.caption('결론은 공고 전체 기준입니다. 유형별로 분리되지 않은 종합 의견은 표시하지 않습니다.')
+            st.caption('위험과 분석 원문은 공고 전체 기준이라 이 공급 유형에서는 표시하지 않습니다.')
         else:
-            short, longer = _first_sentences(analysis.get('summary', ''))
-            st.write(_plain_report_text(short))
-            if longer:
-                with st.expander('요약 전체 보기'):
-                    st.write(_plain_report_text(analysis.get('summary', '')))
-            columns = st.columns(3)
-            for column, (heading, field, tone) in zip(columns, [('이런 분에게 추천', 'recommended_for', 'good'),
-                                                                ('이런 경우 신중하게', 'caution_for', 'warn'),
-                                                                ('확인할 위험', 'risks', 'risk')]):
-                items = [item for item in analysis.get(field) or [] if item]
-                with column:
-                    st.html(f'<div class="rp-col {tone}"><p>{escape(heading)}</p><ul>' +
-                            ''.join(f'<li>{escape(str(item))}</li>' for item in items[:2]) + '</ul></div>')
-                    if len(items) > 2:
-                        with st.expander(f'{len(items) - 2}개 더 보기'):
-                            for item in items[2:]:
-                                st.write('• ' + _plain_report_text(item))
+            risks = [item for item in analysis.get('risks') or [] if item]
+            if risks:
+                st.html('<div class="rp-col risk"><p>확인할 위험</p><ul>' +
+                        ''.join(f'<li>{escape(str(item))}</li>' for item in risks[:2]) + '</ul></div>')
+                if len(risks) > 2:
+                    with st.expander(f'위험 {len(risks) - 2}개 더 보기'):
+                        for item in risks[2:]:
+                            st.write('• ' + _plain_report_text(item))
+            with st.expander('분석 원문 전체 보기'):
+                st.write(_plain_report_text(analysis.get('summary', '')))
+                for heading, field in [('이런 분에게 추천', 'recommended_for'), ('이런 경우 신중하게', 'caution_for'), ('장점', 'strengths'),
+                                       ('생활 관점', 'life'), ('투자 관점', 'investment'), ('판단이 달라지는 조건', 'branches')]:
+                    items = analysis.get(field) or []
+                    items = [item for item in (items if isinstance(items, list) else [items]) if item]
+                    if items:
+                        st.write(f'**{heading}**')
+                        for item in items:
+                            st.write('• ' + _plain_report_text(item))
             if facts.get('verification_warnings'):
                 st.caption('일부 선택 기준은 원문 확인이 끝나지 않아 결론에서 제외하거나 확인 필요로 표시했습니다.')
-            strengths = [item for item in analysis.get('strengths') or [] if item]
-            views = [(heading, items if isinstance(items, list) else [items])
-                     for heading, items in [('생활 관점', analysis.get('life', [])), ('투자 관점', analysis.get('investment', []))]]
-            if strengths or any(items for _, items in views):
-                with st.expander('장점 · 생활 관점 · 투자 관점'):
-                    for heading, items in [('장점', strengths), *views]:
-                        items = [item for item in items if item]
-                        if items:
-                            st.write(heading)
-                            for item in items:
-                                st.write('• ' + _plain_report_text(item))
-            branches = analysis.get('branches', [])
-            if branches:
-                with st.expander(f'판단이 달라지는 조건 · {len(branches)}가지'):
-                    for branch in branches:
-                        st.write('• ' + _plain_report_text(branch))
 
     with market_tab:
         comparisons = (contexts.get('market') or {}).get('unit_comparisons') or []
@@ -720,9 +664,9 @@ def notice_detail(item, group):
                           on_click=st.session_state.update,kwargs={pipeline_flag:True})
 
         if analysis and route['kind']=='special' and scoped and scoped.get('status')=='published':
-            render_analysis(scoped['analysis'],source_footer=operator_tools)
+            render_analysis(scoped['analysis'],source_footer=operator_tools,models=models,base_facts=analysis.get('facts'))
         elif analysis and route['kind']!='special':
-            render_analysis(analysis,selection,models,source_footer=operator_tools)
+            render_analysis(analysis,selection,models,source_footer=operator_tools,route_label=route['label'],models=models)
         else:
             st.info('특별공급에 해당하는 주택형으로 분석·검토가 완료되면 추천과 결론이 표시됩니다.' if analysis
                     else '원문 검증과 검토가 끝난 분석에만 결론과 별점이 표시됩니다.')

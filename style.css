@@ -743,16 +743,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
   border-radius:999px;padding:3px 9px}
 .sub-score.off small{color:var(--muted);font-weight:500}
 
-/* 청약 한 눈에 보기 — 공고의 뼈대를 결론 바로 아래 한 표에 모읍니다.
-   아래 글을 읽기 전에 어떤 집인지부터 알게 합니다. */
-.ov{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.5px}
-.ov th,.ov td{border-top:1px solid var(--line);padding:9px 2px;text-align:left;
-  vertical-align:top;line-height:1.55}
-.ov tr:last-child th,.ov tr:last-child td{border-bottom:1px solid var(--line)}
-.ov th{width:92px;color:var(--ink-2);font-weight:600;letter-spacing:-.01em;
-  white-space:nowrap}
-.ov td{color:var(--ink);letter-spacing:-.01em}
-
 /* 상세 보고서(T2) — 요약 · 시세 전문가 · 입지 전문가 · 돈 · 원문 다섯 탭. */
 .op.one{grid-template-columns:1fr;margin:0}
 .rp-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
@@ -974,3 +964,18 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .st-key-q_others button{padding:4px 0!important;min-height:0!important}.st-key-q_others button>div>span,.st-key-q_others button>div{flex-direction:row-reverse}
 .q-foot{margin:0;font-size:12px;color:#7A746A}
 @media (max-width:640px){.q-checks li{grid-template-columns:22px 1fr}.q-checks span,.q-checks em{grid-column:2;text-align:left}}
+
+/* ── 분양 청약 상세 요약: 결론 → 추천·비추천 → 한눈에 보기 표 ───── */
+.s-talk .lead{margin:0;font-size:16px;line-height:1.6;letter-spacing:-.01em;color:var(--ink)}
+.s-talk .lead span,.s-duo p span{display:block;word-break:keep-all;text-wrap:pretty}
+.s-talk .lead span+span{margin-top:8px}.s-duo p span+span{margin-top:6px}
+.s-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:16px 0 0}
+.s-duo>div{border-radius:12px;padding:14px 16px}.s-duo .good{background:#E9F5EE}.s-duo .other{background:#F4F2ED}
+.s-duo h6{margin:0 0 6px;padding:0;font-size:15px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}.s-duo .good h6{color:#1E5136}
+.s-duo p{margin:0;font-size:14.5px;line-height:1.7}.s-note{margin:10px 0 0;font-size:13px;color:#6B655B;line-height:1.6}
+.s-h{margin:26px 0 10px;padding:0;font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.s-t{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14.5px;line-height:1.55;border-top:2px solid var(--ink)}
+.s-t th,.s-t td{padding:11px 14px;border:0;border-bottom:1px solid var(--u-line,#E8E3D8);text-align:left;vertical-align:middle;word-break:keep-all}
+.s-t th{width:104px;background:#FBF8F1;font-weight:600;color:#57524A;white-space:nowrap}
+.s-t small{font-size:13px;color:#6B655B}.s-unk{font-size:13px;font-weight:600;color:var(--u-warn)}
+@media (max-width:640px){.s-t tr{display:grid;grid-template-columns:92px 1fr}.s-t th,.s-t td{width:auto;padding:11px 10px}}
