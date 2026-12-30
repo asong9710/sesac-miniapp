@@ -559,3 +559,5 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-30 | 특별공급 없는 공고 구분 | subscription_view.py, subscription_special_analysis.py | 특별공급 0세대인 공고에 "특별공급 없음" 딱지를 달아 확인 못 한 공고와 가름 |
 | 2026-12-30 | 접수 기간 겹침으로 거르기 | subscription_api.py | 앞으로 3주와 접수 기간이 하루라도 겹치는 공고를 남기도록 고침 |
 | 2026-12-30 | 공급 유형 여섯으로 나누기 | subscription_api.py, subscription_view.py, test_housing_journey.py | 청약홈과 같이 특별공급·1순위·2순위·무순위·임의공급·불법행위재공급으로 가름 |
+| 2026-12-30 | 반포124가 안 열리는 원인 | subscription_pipeline.py | 밀린(superseded) 결과가 outcome 기록과 done 작업에 굳어 재실행이 막히던 것을 고침. 반포124 공개됨 |
+| 2026-12-30 | 특별공급 없는 공고 숨기고 자동 조회 | subscription_view.py | 특별공급 0세대 공고를 목록에서 빼고, 불러오기 버튼 없이 탭 진입 시 바로 조회 |
