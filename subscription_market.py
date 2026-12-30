@@ -25,7 +25,10 @@ def compare_transactions(rows, facts, as_of):
         return {'status':'needs_source','reason':'비교 면적·준공연도·생활권 확인 필요','transactions':[]}
     def eligible(row, months):
         try:
-            return (not row.get('cancelled') and row['district'] in target['districts']
+            # 읍·면 지역은 실거래 응답의 동 이름이 "진위면 갈곶리"처럼 리까지 붙어 옵니다.
+            # 이름이 정확히 같아야만 받으면 진위역 서희스타힐스처럼 읍·면 단지는 거래가 0건이 됩니다.
+            return (not row.get('cancelled')
+                    and any(row['district']==d or str(row['district']).startswith(d+' ') for d in target['districts'])
                     and .9 * target['area'] <= row['area'] <= 1.1 * target['area']
                     and abs(row['build_year'] - target['build_year']) <= 5
                     and months_before(as_of,months) <= date.fromisoformat(row['date']) <= as_of)

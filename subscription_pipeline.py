@@ -201,6 +201,14 @@ def prepare_analysis(key: NoticeKey, repo):
             reports={kind:job.result() for kind,job in jobs.items()}
         facts['expert_reports']=reports
         contexts['expert_reports']=reports
+        # 자료는 있는데 전문가 보고서만 비었으면 일시적인 응답 실패입니다. 이대로 초안을 쓰면
+        # "판단 근거 부족"으로 굳습니다(장안 솔렌시아 입지). 작업을 재시도 가능하게 닫고 물러납니다.
+        stalled=[kind for kind,context in (('market',market),('location',location))
+                 if context.get('status') in {'verified','partial'}
+                 and reports[kind]['status']=='needs_review']
+        if stalled:
+            repo.finish_owned_job(lease,'전문가 보고서 비어 있음')
+            return {'status':'needs_review','issues':['전문가 의견을 다시 받아야 합니다.']}
         checkpoint=next((record for n in range(MAX_REVIEW_ATTEMPTS,0,-1)
                          if (record:=repo.get_record('analysis_checkpoint',f'{outcome_id}:{n}'))), {})
         feedback=checkpoint.get('feedback') or []

@@ -68,3 +68,28 @@ def test_comparison_lists_real_buildings_and_never_calls_difference_profit():
     assert [x['name'] for x in result['nearby_apartments']]==['비교단지']
     assert result['nearby_apartments'][0]['date']=='2026-06-01'
     assert '확정 수익이 아닙니다' in result['limitations']
+
+
+def test_market_accepts_eup_myeon_rows_that_carry_village_name():
+    # 읍·면 지역 실거래는 동 이름이 "진위면 갈곶리"처럼 리까지 붙어 옵니다.
+    from subscription_market import compare_transactions
+    row={'district':'진위면 갈곶리','area':59.8,'build_year':2024,'date':'2026-10-01','price_won':400000000,'name':'가'}
+    other={**row,'district':'진위동'}
+    target={'comparison':{'area':59.8,'build_year':2027,'districts':['진위면']}}
+    assert compare_transactions([row]*3,target,date(2026,12,30))['status']=='verified'
+    assert compare_transactions([other]*3,target,date(2026,12,30))['status']=='needs_source'
+
+
+def test_location_falls_back_to_complex_name_only_when_it_points_to_one_address(monkeypatch):
+    # 공고 지번이 지도에 없으면 단지 이름으로 찾되, 같은 구의 한 주소로 모일 때만 씁니다.
+    import surroundings
+    from subscription_location import _named_candidates
+    one=[{'address':'서울 영등포구 영등포로11길 19 (영등포자이디그니티아파트)','point':(37.5,126.8)},
+         {'address':'서울 영등포구 영등포로11길 19 (영등포자이디그니티아파트 정문)','point':(37.5,126.8)}]
+    monkeypatch.setattr(surroundings,'kakao_candidates',lambda _: one)
+    found=_named_candidates('영등포자이 디그니티(조합원 취소분)','서울특별시 영등포구 양평동1가 265-1 일원')
+    assert found==[one[0]]
+    split=one+[{'address':'서울 영등포구 다른로 3 (영등포자이디그니티아파트)','point':(37.6,126.9)}]
+    monkeypatch.setattr(surroundings,'kakao_candidates',lambda _: split)
+    assert _named_candidates('영등포자이 디그니티','서울특별시 영등포구 양평동1가 265-1') == []
+    assert _named_candidates('영등포자이 디그니티','서울특별시 마포구 양평동1가 265-1') == []

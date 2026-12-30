@@ -1,10 +1,31 @@
 """기존 입지 조회 결과를 출처·확인일과 함께 분석 입력으로 변환한다."""
 
+def _named_candidates(name, address):
+    """공고 지번이 지도에서 안 찾아지면(재개발로 바뀐 지번 등) 단지 이름으로 찾습니다.
+    같은 시·군·구에 있고 이름이 들어간 결과가 한 주소로 모일 때만 씁니다(영등포자이 디그니티)."""
+    import re
+    from surroundings import kakao_candidates
+    core = re.sub(r'\([^)]*\)', '', str(name or '')).strip()
+    tokens = str(address or '').split()
+    if not core or len(tokens) < 2:
+        return []
+    county = tokens[1]
+    compact = re.sub(r'\s+', '', core)
+    found = [c for c in kakao_candidates(core)
+             if county in c['address'] and compact in re.sub(r'\s+', '', c['address'])]
+    roads = {c['address'].split(' (')[0] for c in found}
+    if len(roads) != 1:
+        return []
+    return [next((c for c in found if '아파트' in c['address']), found[0])]
+
+
 def build_location_context(facts, as_of):
     from surroundings import address_candidates, analyze
     try:
         address = facts.get('address') or ''
         candidates = address_candidates(address)
+        if len(candidates) != 1:
+            candidates = _named_candidates(facts.get('name'), address) or candidates
         if len(candidates) != 1:
             return {'status':'needs_source','reason':'단지 주소를 하나의 위치로 확인할 수 없습니다.'}
         result = analyze(address, point=candidates[0]['point'])
