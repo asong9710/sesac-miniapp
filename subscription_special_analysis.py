@@ -14,7 +14,7 @@ from subscription_cash import build_cash_scenarios
 from subscription_experts import expert_report, context_evidence, EXPERT_VERSION
 from subscription_supply import supply_selection, scope_allowed, _type_key
 
-SPECIAL_ANALYSIS_VERSION = '8'
+SPECIAL_ANALYSIS_VERSION = '10'
 MAX_ATTEMPTS = 3
 
 
@@ -102,9 +102,17 @@ def scope_issues(draft, models, selection):
             for text in value if isinstance(value,list) else [value]:
                 for part in re.split(r'(?<!\d)\.(?!\d)|[!?。;]',str(text)):
                     has_category=re.search(r'(?:세부\s*)?유형별\s*물량',part)
-                    explicitly_confirmed=re.search(r'유형별\s*물량(?:은|이|도)?\s*확인(?:되|됐|되었|됨)',part)
+                    # 숫자를 괄호로 적어 둔 것도 확인된 것으로 봅니다. 같은 문장의 "층 배정
+                    # 미확인"에 걸려 진위역 서희스타힐스가 검토를 한 번 더 돌았습니다.
+                    explicitly_confirmed=(re.search(r'유형별\s*물량(?:은|이|도)?\s*확인(?:되|됐|되었|됨)',part)
+                                          or re.search(r'유형별\s*물량\s*\([^)]*\d',part))
                     if has_category and not explicitly_confirmed and re.search(r'미확인|확인되지\s*않|확인하지\s*못',part):
-                        return [f'확인된 특별공급 세부 유형별 물량을 미확인으로 표시했습니다: {part[:140]}']
+                        # 무엇이 틀렸는지만 말하면 초안은 같은 문장을 되풀이합니다(디에이치
+                        # 반포124가 두 번 연속 같은 문장으로 떨어졌습니다). 확인된 숫자를 함께 줍니다.
+                        counts=', '.join(f'{name} {count}세대' for name,count in categories.items())
+                        return [f'확인된 특별공급 세부 유형별 물량을 미확인으로 표시했습니다: {part[:140]} '
+                                f'→ 세부 유형별 물량은 청약홈에서 확인됐습니다({counts}). 이 숫자를 그대로 '
+                                f'적고, 미확인은 층 배정처럼 실제로 확인하지 못한 것에만 붙이세요.']
     allowed={_type_key(item['type']) for item in selection['items']}
     excluded={_type_key(row.get('HOUSE_TY') or row.get('TP')) for row in models} - allowed - {None}
     if any(re.search(r'(?<!\d)\d+(?:\s*[~,·]\s*\d+)?\s*층',str(item)) for item in (draft.get('recommended_for') or [])):
@@ -162,7 +170,7 @@ def prepare_special_analysis(repo, key, base, models):
         current=repo.get_published(key)
         bundle=repo.get_current_bundle(key)
         if not current or current['analysis_id']!=base['analysis_id'] or not bundle or bundle.version!=base['bundle_version']:
-            repo.finish_owned_job(lease)
+            repo.finish_owned_job(lease,'공고 분석 변경')
             return {'status':'superseded','issues':['공고 분석이 변경돼 특별공급 분석을 다시 확인해야 합니다.']}
         facts,cash,market,location=scoped_inputs(base,models,selection)
         if not facts['housing_types'] or not facts['unit_plans']:
@@ -188,8 +196,10 @@ def prepare_special_analysis(repo, key, base, models):
         stalled=[kind for kind,context in (('market',market),('location',location))
                  if context.get('status') in {'verified','partial'}
                  and reports[kind]['status']=='needs_review']
+        # 아무것도 이루지 못하고 물러나는 자리에서는 작업을 done 으로 닫지 않습니다.
+        # done 인 작업은 다시 잡을 수 없어, 다음에 불러도 "진행 중"이라고만 답합니다.
         if stalled:
-            repo.finish_owned_job(lease)
+            repo.finish_owned_job(lease,'전문가 보고서 비어 있음')
             return {'status':'needs_review','issues':['전문가 의견을 다시 받아야 합니다.']}
         checkpoint=next((record for n in range(MAX_ATTEMPTS,0,-1)
                          if (record:=repo.get_record('special_analysis_checkpoint',f'{identity}:{n}'))),{})
@@ -223,7 +233,7 @@ def prepare_special_analysis(repo, key, base, models):
             result={'status':'held','issues':user_hold_reasons(feedback),'review_attempts':attempts}
         current=repo.get_published(key)
         if not current or current['analysis_id']!=base['analysis_id']:
-            repo.finish_owned_job(lease)
+            repo.finish_owned_job(lease,'공고 분석 변경')
             return {'status':'superseded','issues':['공고 분석이 변경돼 특별공급 분석을 다시 확인해야 합니다.']}
         result['seconds']=perf_counter()-started
         result['base_analysis_id']=base['analysis_id']

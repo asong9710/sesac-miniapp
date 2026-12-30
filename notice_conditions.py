@@ -16,7 +16,7 @@ SCHEMA_VERSION = "5"
 DOCUMENT_SCHEMA_VERSION = "13"
 # 저장된 규칙을 통째로 버리고 새로 뽑고 싶을 때 올립니다. 저장소는 덮어쓰기를 막으므로
 # 이 수가 유일한 되돌리기 수단입니다.
-EXTRACTION_ROUND = "7"
+EXTRACTION_ROUND = "8"
 # 사유가 남으면 몇 번까지 다시 뽑아 볼지입니다. 깨끗하게 나오면 거기서 멈춥니다.
 EXTRACTION_TRIES = 3
 TERMS = ("자격", "소득", "자산", "무주택", "자동차", "거주", "청약통장", "전매", "거주의무",
@@ -396,6 +396,11 @@ def _summary_box_rows(document):
                 # 인용은 원문에 있는 글자여야 합니다. 띄어쓰기만 무시되므로 칸을 그대로 잇습니다.
                 quote = (" ".join(head for head in heads if head) + " "
                          + " ".join(value for value in cells if value))
+                # 병합 칸이 있으면 쪽 글의 순서가 표와 달라 이 인용이 원문에서 안 찾아집니다.
+                # 그런 규칙은 검증에서 떨어지면서 "원문 인용 확인 실패" 경고만 남겨, 모델이
+                # 멀쩡히 읽은 같은 값까지 미확인처럼 보이게 합니다(디에이치 반포124).
+                if not exact_quote(str(page.get("text") or ""), quote):
+                    continue
                 for head, value in pairs:
                     if head in SUMMARY_FIELDS:
                         found.append({"page": int(page.get("pdf_page") or 0), "line": index,
