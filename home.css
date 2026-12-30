@@ -411,3 +411,6 @@
   border-radius:14px;color:var(--muted);font-size:14.5px;line-height:1.75;background:var(--surface-2)}
 /* 분석 근거 보기는 화면을 옮기는 링크입니다. */
 .salpyujip-home a.btn-sm{text-decoration:none}
+/* 양쪽 설명 길이가 달라(왼쪽 두 줄, 오른쪽 한 줄) 가운데 맞춤일 때 두 버튼 높이가 어긋났습니다.
+   설명 칸을 두 줄 높이로 고정해 양쪽 칸 높이를 같게 둡니다. */
+.salpyujip-home .side .sub{min-height:calc(13px * 1.7 * 2)}
