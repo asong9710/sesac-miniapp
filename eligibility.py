@@ -9,7 +9,7 @@ from general_purchase import extract_general_purchase
 from notice_index import SOURCES
 from notice_rules import DEFAULT_RULES
 from solar import chat
-from search import UNKNOWN, age_on, money, PASS, REVIEW, MANUAL, FAIL, STATUSES, row_review
+from search import UNKNOWN, age_on, money, PASS, REVIEW, MANUAL, FAIL, NOT_TARGET, STATUSES, row_review
 from saved_documents import page_label, review_sources
 
 OK, NO, CHECK = "충족", "미충족", "확인 필요"
@@ -1087,11 +1087,28 @@ def independent_living_result(pages, p):
     return result
 
 
+# 공고 기준을 쓸 수 없는 까닭과, 그래서 사용자가 할 일입니다.
+# 기다리면 되는 것과 직접 봐야 하는 것을 가릅니다.
+CONTEXT_REASONS = {
+    "cancelled": "이 공고는 취소됐습니다. 신청을 받지 않습니다.",
+    "pending": "이 공고의 자격 기준을 검토하는 중입니다. 검토가 끝나면 자동으로 비교해 드립니다.",
+    "conflict": "공고 원문과 저장된 기준이 서로 달라 비교를 멈췄습니다. 공식 공고의 자격 기준을 확인하세요.",
+    "error": "이 공고의 자격 기준을 읽지 못했습니다. 공식 공고의 자격 기준을 확인하세요.",
+}
+
+
 def screen_source(notice):
     """원문·검증 상태로 자동 비교를 할 수 있는지 가립니다(그래프의 check_source).
 
     자동 비교를 못 하면 dict(result=자동 판단 불가 결과), 할 수 있으면 dict(rules=청년매입임대 규칙 또는 None).
     """
+    context = notice.get("_rule_source_context")
+    if context and context.state == "ready" and context.engine == "normalized" and context.rules:
+        return dict(rules=context.rules, rule_source=context)
+    # 네 상태는 사용자가 할 일이 서로 다르므로 한 문장으로 뭉뚱그리지 않습니다.
+    # superseded 는 아래 정정공고 분기가 대체 공고 링크까지 붙여 주므로 여기서 가로채지 않습니다.
+    if context and context.state in ("cancelled", "conflict", "error", "pending"):
+        return dict(result=manual(CONTEXT_REASONS[context.state]))
     title = compact(notice["title"])
     pages = [compact(s) for s in notice.get("pages", [])]
     rules = youth_program(title, pages)
@@ -1114,6 +1131,9 @@ def screen_source(notice):
             result["replacement_notice_url"] = (
                 "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do"
                 f"?aisTpCd=26&ccrCnntSysDsCd=03&panId={successor}&uppAisTpCd=13")
+        elif context is not None and context.state == "superseded":
+            result = manual("이 공고에 새 공고문이 올라왔습니다. 새 기준을 검토하는 동안에는"
+                            " 이전 기준으로 비교하지 않습니다. 공식 공고를 확인하세요.")
         elif verification.get("status") == "unavailable":
             result = manual("공식 PDF 또는 정정 관계를 확인하지 못했습니다. 공식 공고를 확인하세요.")
         elif verification.get("candidate_status") == "error":
@@ -1123,6 +1143,10 @@ def screen_source(notice):
         else:
             result = manual("검증된 공고의 PDF 버전 또는 기준표를 확인할 수 없습니다. 공식 공고를 확인하세요.")
         return dict(result=result)
+    # 청년매입임대가 아닌 공고의 superseded 도 이전 기준으로 비교하지 않습니다.
+    if context is not None and context.state == "superseded":
+        return dict(result=manual("이 공고에 새 공고문이 올라왔습니다. 새 기준을 검토하는 동안에는"
+                                  " 이전 기준으로 비교하지 않습니다. 공식 공고를 확인하세요."))
     if not any(pages):
         return dict(result=manual("자격 기준이 있는 원문을 확보하지 못했습니다. 공식 공고를 확인하세요."))
     return dict(rules=rules)
@@ -1130,8 +1154,21 @@ def screen_source(notice):
 
 def type_result(notice, profile, rules=None):
     """공고 유형별 자격 규칙을 적용합니다(그래프의 type_rules). 규칙이 없거나 기준표를 못 읽으면 자동 판단 불가."""
+    from rental_conditions import stored_rental_result, legacy_result
+    context = notice.get("_rule_source_context")
+    if context and context.state == "ready" and context.engine == "normalized" and context.rules:
+        return legacy_result(profile, context.rules)
+    try:
+        stored_result = stored_rental_result(notice, profile, context=context)
+    except Exception:
+        stored_result = manual("공고 기준 저장소 연결을 확인할 수 없습니다.")
+    if stored_result is not None:
+        return stored_result
     title = compact(notice["title"])
     pages = [compact(s) for s in notice.get("pages", [])]
+    # 유형 분기를 탔는지 기록합니다. 안 탔으면 "규칙이 없는 유형",
+    # 탔는데 빈손이면 "기준표를 못 읽음"이라 사용자에게 할 일이 다릅니다.
+    known_type = True
     if rules:
         result = youth_result(rules,profile)
     elif family_program(title):
@@ -1152,8 +1189,10 @@ def type_result(notice, profile, rules=None):
         result = independent_living_result(pages, profile)
     else:
         result = family_result(title,pages,profile)
+        known_type = result is not None
     if not result:
-        result = manual("아직 자동 비교 규칙이 없는 공고 유형이거나, 기준표 형식을 읽지 못했어요. 공식 공고의 신청 자격을 확인하세요.")
+        result = manual("기준표 형식을 읽지 못했어요. 공식 공고의 신청 자격을 확인하세요." if known_type else
+                        "이 공고 유형은 아직 자동 비교를 지원하지 않아요. 공식 공고의 신청 자격을 확인하세요.")
     return result
 
 
@@ -1163,11 +1202,23 @@ def finish_review(notice, profile, result, rules=None):
         result["excluded"] = [1]
     result = review_sources(result, notice.get("pages", []))
     return dict(result, gender=profile.get("gender"), priority=profile.get("priority"), earned=profile.get("earned"),
-                household=profile.get("household") if profile.get("household_known") else None)
+                household=profile.get("household") if profile.get("household_known") else None,
+                profile={key:profile.get(key) for key in ("marriage","wedding","children","age")})
 
 
-def compare(notice, profile):
-    """공고 하나와 내 조건을 비교합니다. 검색 그래프의 review_notice 와 같은 순서(가리기 → 유형 규칙 → 마무리)입니다."""
+def compare(notice, profile, context=None):
+    """공고 하나를 현재 승인 출처로 비교합니다. context는 검색 그래프와 같은 선택 결과입니다."""
+    notice = dict(notice)
+    if context is None and notice.get("notice_id"):
+        from notice_repository import open_repository
+        from rental_dispatch import resolve_rental_context
+        repo = open_repository()
+        try:
+            context = resolve_rental_context(notice, repo)
+        finally:
+            repo.close()
+    if context is not None:
+        notice["_rule_source_context"] = context
     screened = screen_source(notice)
     rules = screened.get("rules")
     result = screened["result"] if "result" in screened else type_result(notice, profile, rules)
@@ -1176,6 +1227,36 @@ def compare(notice, profile):
 
 def result_for_row(row, review):
     result = row_review(row, review)
+    # 명확한 공급 대상 탈락은 추가 질문으로 뒤집히지 않으므로 가장 먼저 확정합니다.
+    target = str(row.get("supply_target") or row.get("target") or "")
+    if not target:
+        title = compact(str(row.get("title") or row.get("notice_title") or ""))
+        target = ("신혼·신생아" if "신혼" in title or "신생아" in title else
+                  "다자녀" if "다자녀" in title else "청년" if "청년" in title else
+                  "고령자" if "고령자" in title else "")
+    elif "신혼" in target or "신생아" in target:
+        target="신혼·신생아"
+    elif "다자녀" in target:
+        target="다자녀"
+    elif "청년" in target or "대학생" in target:
+        target="청년"
+    elif "고령자" in target:
+        target="고령자"
+    profile = review.get("profile") or {}
+    children = profile.get("children")
+    marriage = profile.get("marriage")
+    wedding = profile.get("wedding")
+    excluded = ((target == "신혼·신생아" and marriage == "미혼" and wedding != "예" and children == "없음") or
+                (target == "다자녀" and children not in (None, UNKNOWN, "2명 이상")))
+    age_match = re.search(r"(\d{2})\s*[~∼-]\s*(\d{2})\s*세", str(row.get("target_age_range") or ""))
+    if target in ("청년", "고령자") and age_match and profile.get("age") is not None:
+        excluded = excluded or not (int(age_match[1]) <= profile["age"] <= int(age_match[2]))
+    if excluded:
+        label = "혼인·미성년 자녀 조건" if target == "신혼·신생아" else "미성년 자녀 2명 이상" if target == "다자녀" else "연령 범위"
+        return dict(result, status=NOT_TARGET, qualification_status=NOT_TARGET,
+                    summary=f"입력한 {label}이 공급 대상 기준과 맞지 않아 여기서 제외합니다.",
+                    qualification_summary=f"입력한 {label}이 공급 대상 기준과 맞지 않아 여기서 제외합니다.",
+                    checks=[], missing=[])
     if "general_districts" in result and result.get("general_registered_district") not in (None, UNKNOWN):
         district = result["general_registered_district"]
         row_district = next((value for value in result["general_districts"]

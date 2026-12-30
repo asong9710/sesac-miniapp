@@ -13,24 +13,24 @@ from neighborhood_view import CATEGORIES, LABELS, MAP_HEIGHT, NEAR_MINUTES, WALK
 
 CSS = """
 .km-root{position:relative;width:100%}
-.km-box{position:relative;width:100%;height:MAP_HEIGHTpx;background:#e8eceb}
-.km-ring{position:absolute;right:10px;bottom:10px;z-index:3;background:#fff;border:1px solid #d5dbe0;border-radius:999px;padding:3px 10px;font-size:12px;color:#596570}
-.km-pin.on .km-label{border-color:#08765e;background:#e5f5ee;color:#065c49;box-shadow:0 0 0 1px #08765e}
+.km-box{position:relative;width:100%;height:MAP_HEIGHTpx;background:var(--warm-paper,#F6F1E3)}
+.km-ring{position:absolute;right:10px;bottom:10px;z-index:3;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--warm-muted,#706D67)}
+.km-pin.on .km-label{border-color:var(--ac-text,#8F6200);background:var(--ac-soft,#FFF6D6);color:var(--ac-text,#8F6200);box-shadow:0 0 0 1px var(--ac-text,#8F6200)}
 .km-pin.on{z-index:4}
 .km-pin.dim{opacity:.35}
 .km-map{position:absolute;inset:0}
-.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid #bcc4cb;border-radius:8px;padding:6px 12px;font-size:13px;color:#2b3137;pointer-events:none;opacity:0;transition:opacity .2s}
+.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--warm-ink,#1A1814);pointer-events:none;opacity:0;transition:opacity .2s}
 .wheel-hint.show{opacity:1}
-.km-loading{position:absolute;inset:0;display:grid;place-items:center;color:#596570;font-size:14px}
-.km-home{width:30px;height:30px;border-radius:50%;background:#08765e;border:3px solid #fff;box-shadow:0 2px 6px #0003;display:grid;place-items:center;color:#fff;box-sizing:border-box}
+.km-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--warm-muted,#706D67);font-size:14px}
+.km-home{width:30px;height:30px;border-radius:50%;background:var(--ac,#FFC400);border:3px solid var(--ac-on,#1A1814);box-shadow:0 2px 8px var(--warm-shadow,rgba(26,24,20,.26));display:grid;place-items:center;color:var(--ac-on,#1A1814);box-sizing:border-box}
 .km-icon{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .km-home .km-icon{width:15px;height:15px;stroke-width:2.2}
 .km-pin{position:relative;width:0;height:0;font-family:inherit}
-.km-dot{position:absolute;left:-6px;top:-6px;z-index:2;width:12px;height:12px;border-radius:50%;background:#444b52;border:2px solid #fff;box-shadow:0 1px 3px #0003;box-sizing:border-box}
-.km-line{position:absolute;left:0;top:-1px;height:2px;background:#7d8790;transform-origin:0 50%;display:none;z-index:1}
-.km-label{position:absolute;left:0;top:0;z-index:3;cursor:pointer;display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #bcc4cb;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;color:#19232e;white-space:nowrap;box-shadow:0 1px 4px #0000001a}
-.km-label .km-icon{color:#596570}
-.km-time{color:#065c49}
+.km-dot{position:absolute;left:-6px;top:-6px;z-index:2;width:12px;height:12px;border-radius:50%;background:var(--warm-body,#4A4845);border:2px solid #fff;box-shadow:0 1px 4px var(--warm-shadow,rgba(26,24,20,.26));box-sizing:border-box}
+.km-line{position:absolute;left:0;top:-1px;height:2px;background:var(--warm-faint,#C0B9A6);transform-origin:0 50%;display:none;z-index:1}
+.km-label{position:absolute;left:0;top:0;z-index:3;cursor:pointer;display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;color:var(--warm-ink,#1A1814);white-space:nowrap;box-shadow:0 1px 5px rgba(60,44,28,.14)}
+.km-label .km-icon{color:var(--warm-muted,#706D67)}
+.km-time{color:var(--warm-ink,#1A1814)}
 """.replace("MAP_HEIGHT", str(MAP_HEIGHT))
 
 JS = """
@@ -109,7 +109,7 @@ function draw(root, data, center, nearby) {
   homeEl.innerHTML = svg(data.icons['단지']);
   new K.CustomOverlay({position: home, content: homeEl, xAnchor: 0.5, yAnchor: 0.5, zIndex: 3, map});
   // 단지에서 걸어서 10분 거리(직선)를 점선 원으로 그립니다.
-  new K.Circle({center: home, radius: 10 * data.walk, strokeWeight: 1.5, strokeColor: '#1d9e75', strokeOpacity: 0.9,
+  new K.Circle({center: home, radius: 10 * data.walk, strokeWeight: 1.5, strokeColor: '#8F6200', strokeOpacity: 0.9,
                 strokeStyle: 'dash', fillOpacity: 0, map});
   const bounds = new K.LatLngBounds();
   bounds.extend(home);

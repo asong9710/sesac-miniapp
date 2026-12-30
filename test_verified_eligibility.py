@@ -42,7 +42,7 @@ class VerifiedEligibilityTests(TestCase):
             pages, url, digest = fetch_notice_document({})
         self.assertEqual(url, "공식 PDF")
         self.assertEqual(digest, source["sha256"])
-        self.assertEqual(len(pages), 16)
+        self.assertEqual(len(pages), 25)  # 원문 전체 25쪽: 기준 취득 단계에서 자르지 않습니다.
 
     def test_both_notices_use_verified_amounts_and_original_pages(self):
         for source, expected_page in zip(SOURCES, ("PDF 3쪽 · 인쇄 3쪽", "PDF 2쪽 · 인쇄 4쪽 오른쪽")):
@@ -51,7 +51,7 @@ class VerifiedEligibilityTests(TestCase):
                 self.assertTrue(result["verified_limits"])
                 self.assertEqual(result["rank"], 3)
                 income = item(result, "3순위 본인 월평균소득 (1인)")
-                self.assertEqual(income["공고 기준"], "431.7797만 원 이하")
+                self.assertEqual(income["공고 기준"], "431만 7,797원 이하")
                 self.assertEqual(income["근거"], expected_page)
                 self.assertEqual(result["verified_table_url"].split("#")[-1],
                                  "page=3" if source["key"] == "seoul" else "page=2")
@@ -98,7 +98,7 @@ class VerifiedEligibilityTests(TestCase):
         new_result = compare(seoul, profile(monthly=440, car=4400))
         self.assertTrue(new_result["verified_limits"])
         self.assertEqual(new_result["rank"], 3)
-        self.assertEqual(item(new_result, "3순위 본인 월평균소득 (1인)")["공고 기준"], "457.6036만 원 이하")
+        self.assertEqual(item(new_result, "3순위 본인 월평균소득 (1인)")["공고 기준"], "457만 6,036원 이하")
         self.assertEqual(item(new_result, "3순위 본인 차량가액")["결과"], OK)
         previous = compare(original, profile())
         self.assertEqual(previous["status"], "자동 판단 불가")

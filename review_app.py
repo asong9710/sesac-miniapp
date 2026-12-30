@@ -9,6 +9,9 @@ st.set_page_config(page_title="공고 검증 기록", layout="wide")
 st.title("검색된 공고 검증 기록")
 st.caption("검색 결과에서 발견한 LH 청년매입임대 PDF 버전의 색인과 자동 검사 결과입니다.")
 
+from subscription_view import render_operations
+render_operations()
+
 jobs = recent_candidates()
 if not jobs:
     st.info("검색 결과에서 새 공고나 변경된 PDF가 발견되면 여기에 표시됩니다.")

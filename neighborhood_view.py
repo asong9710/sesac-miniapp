@@ -34,18 +34,18 @@ ICONS = {
     "철도": '<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M6 10h12M9 20l-2 2M15 20l2 2M9 20h6"/>',
 }
 MAP_STYLE = """<style>
-.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid #bcc4cb;border-radius:8px;padding:6px 12px;font-size:13px;color:#2b3137;pointer-events:none;opacity:0;transition:opacity .2s}
+.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--warm-ink,#1A1814);pointer-events:none;opacity:0;transition:opacity .2s}
 .wheel-hint.show{opacity:1}
 .leaflet-container{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 .pin-wrap,.home-wrap{background:none;border:0}
 .icon{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.home-marker{width:30px;height:30px;border-radius:50%;background:#08765e;border:3px solid #fff;box-shadow:0 2px 6px #0003;display:grid;place-items:center;color:#fff;box-sizing:border-box}
+.home-marker{width:30px;height:30px;border-radius:50%;background:var(--ac,#FFC400);border:3px solid var(--ac-on,#1A1814);box-shadow:0 2px 8px var(--warm-shadow,rgba(26,24,20,.26));display:grid;place-items:center;color:var(--ac-on,#1A1814);box-sizing:border-box}
 .home-marker .icon{width:15px;height:15px;stroke-width:2.2}
 .pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;transform:translateY(-50%);cursor:pointer}
-.pin-dot{flex:0 0 auto;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#444b52;border:2px solid #fff;box-shadow:0 1px 3px #0003;box-sizing:border-box}
-.pin-label{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #bcc4cb;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;color:#19232e;white-space:nowrap;box-shadow:0 1px 4px #0000001a}
-.pin-label .icon{color:#596570}
-.pin-time{color:#065c49}
+.pin-dot{flex:0 0 auto;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--warm-body,#4A4845);border:2px solid #fff;box-shadow:0 1px 4px var(--warm-shadow,rgba(26,24,20,.26));box-sizing:border-box}
+.pin-label{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;color:var(--warm-ink,#1A1814);white-space:nowrap;box-shadow:0 1px 5px rgba(60,44,28,.14)}
+.pin-label .icon{color:var(--warm-muted,#706D67)}
+.pin-time{color:var(--warm-ink,#1A1814)}
 .pin.stacked .pin-label{flex-direction:column;align-items:flex-start;gap:0;border-radius:10px;padding:4px 9px;line-height:1.3}
 .pin.stacked .pin-label .icon{display:none}
 .pin.flip{flex-direction:row-reverse;transform:translate(-100%,-50%)}

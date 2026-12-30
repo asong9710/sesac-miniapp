@@ -112,14 +112,17 @@ class MatchPresentationTests(TestCase):
         self.assertIn("희망 조건 1/1", html)
         self.assertEqual(html.count('class="segs"'), 2)
 
-    def test_summary_percentage_is_only_shown_for_available_or_check_needed_notices(self):
+    def test_summary_percentage_is_only_shown_for_available_notices(self):
+        # 그 %는 희망 조건까지 함께 센 값이라, 자격을 못 가린 공고에 100%가 붙을 수 있습니다.
+        # 판정 바로 옆에서 읽히면 숫자가 판정을 뒤집는 것처럼 보여, 지원 가능에만 답니다.
         badge = self.scope.get("card_match_badge", self.scope["match_badge"])
-        for status in (PASS, REVIEW, MANUAL):
+        html = badge(review(PASS, [OK, OK, CHECK]), dict(self.row, missing=["월세"]))
+        self.assertIn("조건 일치 <b>60%</b>", html)
+        self.assertIn("당첨 확률", html)
+        for status in (REVIEW, MANUAL, FAIL):
             with self.subTest(status=status):
-                html = badge(review(status, [OK, OK, CHECK]), dict(self.row, missing=["월세"]))
-                self.assertIn("조건 일치 <b>60%</b>", html)
-                self.assertIn("당첨 확률", html)
-        self.assertEqual(badge(review(FAIL, [OK, NO]), self.row), "")
+                self.assertEqual(badge(review(status, [OK, OK, CHECK]),
+                                       dict(self.row, missing=["월세"])), "")
         qualified_failure = dict(review(MANUAL, [OK]), qualification_status=FAIL)
         self.assertEqual(badge(qualified_failure, self.row), "")
 
@@ -148,12 +151,14 @@ class MatchPresentationTests(TestCase):
     def test_unknown_rent_keeps_qualification_filter_badge_and_summary_consistent(self):
         app = AppTest.from_string('''
 from pathlib import Path
+from datetime import date
 import streamlit as st
 from test_notice_cards import card_data
 root = Path.cwd()
 scope = {"__file__":str(root / "app.py"), "__name__":"분리표시검사"}
 exec(compile((root / "app.py").read_text().split("# 바꿀 자리: 화면 글")[0], "app.py", "exec"), scope)
 scope["state"] = st.session_state
+scope["today"] = lambda: date(2026, 12, 18)
 # 카드 입지 칸은 시험에서 주변을 실제로 조회하지 않게 막아 둬요.
 scope["analyze"] = lambda address, point=None: dict(error="시험에서는 조회하지 않아요")
 n, rows, review, filters = card_data("single")
@@ -176,19 +181,12 @@ scope["results"]()
         self.assertFalse(app.exception)
         self.assertIn("화면 검사 공고", markup(app))
 
-    def test_saved_qualification_is_independent_of_unknown_rent(self):
-        notice, rows, checked, _ = card_data("single")
+    def test_qualification_is_independent_of_unknown_rent(self):
+        # 비교 화면을 걷어내어, 월세를 모르는 행의 자격 판정을 판정 함수에서 바로 봅니다.
+        _, rows, checked, _ = card_data("single")
         row = dict(rows[0], missing=["월세"])
-        row["review"] = result_for_row(row, checked)
-        self.scope["state"].saved = {"1": (notice["notice_id"], notice["title"], notice["notice_url"], row)}
-        self.scope["state"].geo = {}
-        ui = mock.MagicMock()
-        ui.button.return_value = False  # 모두 비우기·비교에서 빼기를 누르지 않은 화면
-        with mock.patch.dict(self.scope, st=ui):
-            self.scope["favorites"]()
-        data = ui.dataframe.call_args.args[0]
-        saved = next(item for item in data if item["비교 항목"] == "저장 당시 자격")
-        self.assertEqual(saved["주택 1"], "지원 가능")
+        status = self.scope["qualification_status"](result_for_row(row, checked))
+        self.assertEqual(self.scope["BADGES"][status], "지원 가능")
 
 
 class ResultQualityTests(TestCase):
@@ -198,8 +196,9 @@ class ResultQualityTests(TestCase):
 
     def test_sort_uses_the_same_percent_as_the_card(self):
         # 희망 조건(접수 중 공고)만 보면 둘 다 100%라 같지만, 카드의 조건 일치 %는 자격 항목까지 합쳐 달라요.
-        low = review(REVIEW, [CHECK, CHECK, CHECK, CHECK, OK])
-        high = review(REVIEW, [OK, OK, OK, CHECK, OK])
+        # 카드에 %가 붙는 것은 지원 가능뿐이라, 띠와 카드를 견주려면 지원 가능으로 둡니다.
+        low = review(PASS, [CHECK, CHECK, CHECK, CHECK, OK])
+        high = review(PASS, [OK, OK, OK, CHECK, OK])
         self.assertEqual(self.scope["match_rate"](low, self.row), self.scope["match_rate"](high, self.row))
         self.assertGreater(self.scope["match_percent"](high, self.row)[0], self.scope["match_percent"](low, self.row)[0])
         self.assertIn(f'조건 일치 <b>{self.scope["match_percent"](high, self.row)[0]}%</b>',

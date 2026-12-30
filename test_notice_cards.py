@@ -114,16 +114,14 @@ class NoticeCardTests(TestCase):
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state.extras["registered_district"], "성동구")
 
-    def test_single_bookmark_works_while_collapsed_and_uses_same_comparison(self):
+    def test_collapsed_card_opens_the_place_without_expanding(self):
         app = card_app("single")
         key = app.session_state.fixture_key
-        app.button(key="save"+key).click().run()
-        self.assertEqual(len(app.session_state.saved), 1)
+        # 비교 기능을 걷어내어 담기 버튼은 없습니다.
+        self.assertFalse([b for b in app.button if b.key == "save"+key])
         self.assertEqual(app.session_state.opened, set())
-        self.assertEqual(app.button(key="save"+key).label, "비교 중")
-        app.button(key="save"+key).click().run()
-        self.assertEqual(app.session_state.saved, {})
-        # 집이 하나인 공고는 자세히의 입지 칸에서 입지 분석 탭으로 가요.
+        # 시안대로 접힌 카드에도 단지 입지 보기를 둡니다. 펼치지 않아도 그 주소의 입지를 띄워요.
+        self.assertTrue([b for b in app.button if b.key == "place"+key])
         self.assertFalse([b for b in app.button if b.key == "geo"+key])
         app.button(key="open"+key).click().run()
         app.button(key="geo"+key).click().run()
@@ -132,7 +130,7 @@ class NoticeCardTests(TestCase):
         self.assertEqual(app.session_state.area_popup, "서울특별시 동대문구 장안벚꽃로 317")
         self.assertNotIn("view", app.session_state)
 
-    def test_house_list_is_independent_and_bookmark_does_not_pick_arbitrary_house(self):
+    def test_house_list_opens_independently_of_the_card(self):
         app = card_app("many")
         key = app.session_state.fixture_key
         app.button(key="open"+key).click().run()
@@ -144,20 +142,14 @@ class NoticeCardTests(TestCase):
         self.assertEqual(app.session_state.opened, set())
         # 판단 근거는 자세히를 펼치지 않아도 카드에 하나만 있고, 주택 목록에는 따로 붙지 않습니다.
         self.assertEqual(len([b for b in app.button if b.label.startswith("판단 근거")]), 1)
-        self.assertEqual(len([b for b in app.button if b.label == "비교에 담기"]), 2)
-        next(b for b in app.button if b.label == "비교에 담기").click().run()
-        self.assertEqual(len(app.session_state.saved), 1)
+        self.assertFalse([b for b in app.button if "담기" in b.label])
         app.button(key="open"+key).click().run()
         self.assertIn("302호", markup(app))
         app.button(key="open"+key).click().run()
         self.assertIn("302호", markup(app))
         app.button(key="houses"+key).click().run()
-        app.button(key="choose"+key).click().run()
-        self.assertIn(key, app.session_state.house_opened)
-        self.assertNotIn(key, app.session_state.opened)
-        self.assertEqual(len(app.session_state.saved), 1)
-        app.button(key="houses"+key).click().run()
-        app.button(key="geo"+key).click().run()
+        # 여러 집 공고의 단지 입지 보기도 맺음 줄로 내려와 place 키를 씁니다.
+        app.button(key="place"+key).click().run()
         self.assertIn(key, app.session_state.house_opened)
         self.assertNotIn(key, app.session_state.opened)
         self.assertFalse(app.exception)
@@ -167,7 +159,8 @@ class NoticeCardTests(TestCase):
         app.button(key="open"+app.session_state.fixture_key).click().run()
         self.assertFalse(app.exception)
         text = markup(app) + " ".join(c.value for c in app.caption) + " ".join(m.value for m in app.markdown)
-        for value in ["수도권 기본 지원 한도", "12,000만 원", "공고상 기본 연이율", "PDF", "100호", "예시"]:
+        # 금액을 원 단위로 제대로 읽어 주면서 12,000만 원이 1억 2,000만 원으로 바뀌었습니다.
+        for value in ["수도권 기본 지원 한도", "1억 2,000만 원", "공고상 기본 연이율", "PDF", "100호", "예시"]:
             self.assertIn(value, text)
 
 
