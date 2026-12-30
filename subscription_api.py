@@ -125,16 +125,24 @@ def _application_start(value: Any) -> date | None:
 
 def filter_future_application_notices(notices: list[dict], today: date,
                                       within_days: int | None = None) -> list[dict]:
-    """접수 시작일이 오늘이거나 이후인 공급 유형만 남깁니다.
+    """접수 기간이 아직 남아 있는 공급 유형만 남깁니다.
 
-    within_days 를 주면 그날부터 그만큼 안에 접수를 시작하는 것만 남깁니다.
-    먼 공고까지 함께 세우면 지금 신청할 수 있는 공고가 묻힙니다."""
+    within_days 를 주면 오늘부터 그만큼 사이에 접수가 열려 있는 것만 남깁니다.
+    시작일만 보면 이미 접수 중인 공고가 빠집니다. 오늘 접수를 시작하는 것도,
+    오늘 끝나는 것도, 어제 시작해 다음 주에 끝나는 것도 지금 신청할 수 있습니다.
+    종료일을 못 읽으면 시작일 하루짜리로 봅니다."""
     last = today + timedelta(days=within_days) if within_days is not None else None
     upcoming = []
     for notice in notices:
-        routes = [route for route in notice.get("routes", [])
-                  if (start := _application_start(route.get("start"))) is not None and start >= today
-                  and (last is None or start <= last)]
+        routes = []
+        for route in notice.get("routes", []):
+            start = _application_start(route.get("start"))
+            if start is None:
+                continue
+            end = _application_start(route.get("end")) or start
+            # 접수 기간이 오늘부터 상한까지와 한 날이라도 겹치면 남깁니다.
+            if end >= today and (last is None or start <= last):
+                routes.append(route)
         if routes:
             upcoming.append({**notice, "routes": routes})
     return upcoming
