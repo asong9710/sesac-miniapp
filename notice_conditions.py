@@ -809,6 +809,8 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
         for page in document.get("pages", []):
             page_texts[(digest, page.get("pdf_page"))] = page.get("text", "")
     payment_rows = {}
+    from rental_asset_scopes import asset_scope_candidates
+    asset_rows = {document.get('sha256'): asset_scope_candidates(document) for document in documents}
     for document in documents:
         rows, _found_table = _payment_schedule_rows(document)
         for row in rows:
@@ -846,6 +848,16 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
                 quote_ok = _income_scope_quote_matches(
                     documents_by_digest.get(evidence.document_sha256, {}), evidence.pdf_page,
                     evidence.quote, text)
+            if evidence and rule.scope_constraints.get('asset_birth_scope'):
+                from document_condition_candidates import _income_scope_quote_matches
+                quote_ok = bool(any(
+                    item['field'] == rule.field and item['value'] == rule.value and rule.unit == '원'
+                    and item['pdf_page'] == evidence.pdf_page and item['quote'] == evidence.quote
+                    and item['scope_quote'] == evidence.scope_quote
+                    and item['asset_birth_scope'] == rule.scope_constraints['asset_birth_scope']
+                    for item in asset_rows.get(evidence.document_sha256, []))
+                    and _income_scope_quote_matches(documents_by_digest.get(evidence.document_sha256, {}),
+                                                   evidence.pdf_page, evidence.scope_quote, text))
             if evidence and evidence.table_id and evidence.table_id.startswith("applyhome-payment-schedule:"):
                 quote_ok = bool(table_row and table_row["quote"] == evidence.quote
                                 and table_row["unit_scope"] == rule.unit_scope)

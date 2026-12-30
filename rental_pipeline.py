@@ -6,6 +6,7 @@ from document_sources import prepare_documents
 from notice_conditions import validate_rules, get_or_extract_rules
 from notice_contracts import RuleSourceSnapshot
 from rental_conditions import build_rental_rules, required_rental_fields
+from rental_asset_scopes import add_asset_scope_rules
 from notice_repository import fingerprint, plain
 from rental_dispatch import review_rental_rules
 from document_condition_candidates import (add_income_candidate_rules,
@@ -13,7 +14,7 @@ from document_condition_candidates import (add_income_candidate_rules,
                                            income_candidates,
                                            resolve_unmapped_income_scopes)
 
-RENTAL_POLICY_VERSION = 'rental-7'
+RENTAL_POLICY_VERSION = 'rental-8'
 
 
 def process_rental_notice(notice,repo,*,supplied_attachments=None):
@@ -31,6 +32,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     income_items={str(document.get('sha256') or ''):income_candidates(document) for document in documents}
     income_items=resolve_unmapped_income_scopes(documents,income_items,repo=repo)
     rules=add_income_candidate_rules(bundle,documents,rules,candidates_by_document=income_items)
+    rules=add_asset_scope_rules(bundle,documents,rules)
     required=required_rental_fields(notice.get('title',''))
     report=validate_rules(rules,documents,required_fields=required)
     income_crosscheck=income_candidate_review_context(documents,rules,candidates_by_document=income_items)
@@ -43,6 +45,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
         if feedback:
             rules=get_or_extract_rules(bundle,documents,repo,feedback=feedback)
             rules=add_income_candidate_rules(bundle,documents,rules,candidates_by_document=income_items)
+            rules=add_asset_scope_rules(bundle,documents,rules)
             report=validate_rules(rules,documents,required_fields=required)
             income_crosscheck=income_candidate_review_context(documents,rules,candidates_by_document=income_items)
             rules=build_rental_rules(bundle,rules)

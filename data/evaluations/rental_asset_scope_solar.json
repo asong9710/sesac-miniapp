@@ -1,0 +1,408 @@
+{
+  "outcome": {
+    "status": "published",
+    "issues": []
+  },
+  "source_state": "ready",
+  "calls": [
+    {
+      "usage": {
+        "prompt_tokens": 14995,
+        "completion_tokens": 1342,
+        "total_tokens": 16337,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "rules": [
+          {
+            "field": "age",
+            "operator": "required",
+            "value": null,
+            "unit": "여부",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "본인으로",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "「민법」상 미성년자(19세 미만)는 공급 신청할 수 없습니다.",
+            "pdf_page": 1
+          },
+          {
+            "field": "monthly_income",
+            "operator": "<=",
+            "value": 5717900,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원(태아 포함)",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "70% 5,717,900",
+            "pdf_page": 1
+          },
+          {
+            "field": "monthly_income",
+            "operator": "<=",
+            "value": 6161541,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원(태아 포함)",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "6,161,541",
+            "pdf_page": 1
+          },
+          {
+            "field": "monthly_income",
+            "operator": "<=",
+            "value": 6528890,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원(태아 포함)",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "6,528,890",
+            "pdf_page": 1
+          },
+          {
+            "field": "monthly_income",
+            "operator": "<=",
+            "value": 6934384,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원(태아 포함)",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "6,934,384",
+            "pdf_page": 1
+          },
+          {
+            "field": "monthly_income",
+            "operator": "<=",
+            "value": 7339879,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원(태아 포함)",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "7,339,879",
+            "pdf_page": 1
+          },
+          {
+            "field": "monthly_income",
+            "operator": "<=",
+            "value": 7745373,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원(태아 포함)",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "7,745,373",
+            "pdf_page": 1
+          },
+          {
+            "field": "assets",
+            "operator": "<=",
+            "value": 345000000,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "총자산가액 345,000,000원 이하",
+            "pdf_page": 1
+          },
+          {
+            "field": "assets",
+            "operator": "<=",
+            "value": 379000000,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "379,000,000원 이하",
+            "pdf_page": 1
+          },
+          {
+            "field": "assets",
+            "operator": "<=",
+            "value": 413000000,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "413,000,000원 이하",
+            "pdf_page": 1
+          },
+          {
+            "field": "car_value",
+            "operator": "<=",
+            "value": 45420000,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "자동차가액 45,420,000원 이하",
+            "pdf_page": 1
+          },
+          {
+            "field": "car_value",
+            "operator": "<=",
+            "value": 49960000,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "49,960,000원 이하",
+            "pdf_page": 1
+          },
+          {
+            "field": "car_value",
+            "operator": "<=",
+            "value": 54510000,
+            "unit": "원",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "해당세대(세대구성원) 전원",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "54,510,000원 이하",
+            "pdf_page": 1
+          },
+          {
+            "field": "homeless",
+            "operator": "required",
+            "value": null,
+            "unit": "여부",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "본인으로",
+            "household_definition": "아래의 세대구성원에 해당하는 사람 전원이 주택을 소유하고 있지 않은 세대의 구성원",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "아래의 세대구성원에 해당하는 사람 전원이 주택을 소유하고 있지 않은 세대의 구성원",
+            "pdf_page": 1
+          },
+          {
+            "field": "residence",
+            "operator": "required",
+            "value": null,
+            "unit": "여부",
+            "route": "공통",
+            "target_group": "전체",
+            "subject": "본인으로",
+            "household_definition": "해당세대(세대구성원) 전원(태아 포함)",
+            "reference_date": "",
+            "exceptions": [],
+            "quote": "신청일로부터 최근 2년이내 출산한 자녀",
+            "pdf_page": 1
+          }
+        ],
+        "unit_scope": "전체",
+        "effective_period": "2026.03.24~2026.12.31",
+        "all_of": [],
+        "any_of": [],
+        "missing_dependencies": []
+      }
+    },
+    {
+      "usage": {
+        "prompt_tokens": 18762,
+        "completion_tokens": 11,
+        "total_tokens": 18773,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "approved": true,
+        "issues": []
+      }
+    }
+  ],
+  "pdf_sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+  "passed": true,
+  "mapped_rules": 6,
+  "checks": [
+    {
+      "choice": "없음",
+      "field": "assets",
+      "expected_limit": 345000000,
+      "actual_limit": 345000000,
+      "amount_won": 345000000,
+      "outcomes": [
+        "satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "없음",
+      "field": "assets",
+      "expected_limit": 345000000,
+      "actual_limit": 345000000,
+      "amount_won": 345000001,
+      "outcomes": [
+        "not_satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "없음",
+      "field": "car_value",
+      "expected_limit": 45420000,
+      "actual_limit": 45420000,
+      "amount_won": 45420000,
+      "outcomes": [
+        "satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "없음",
+      "field": "car_value",
+      "expected_limit": 45420000,
+      "actual_limit": 45420000,
+      "amount_won": 45420001,
+      "outcomes": [
+        "not_satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "1명",
+      "field": "assets",
+      "expected_limit": 379000000,
+      "actual_limit": 379000000,
+      "amount_won": 379000000,
+      "outcomes": [
+        "satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "1명",
+      "field": "assets",
+      "expected_limit": 379000000,
+      "actual_limit": 379000000,
+      "amount_won": 379000001,
+      "outcomes": [
+        "not_satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "1명",
+      "field": "car_value",
+      "expected_limit": 49960000,
+      "actual_limit": 49960000,
+      "amount_won": 49960000,
+      "outcomes": [
+        "satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "1명",
+      "field": "car_value",
+      "expected_limit": 49960000,
+      "actual_limit": 49960000,
+      "amount_won": 49960001,
+      "outcomes": [
+        "not_satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "2명 이상",
+      "field": "assets",
+      "expected_limit": 413000000,
+      "actual_limit": 413000000,
+      "amount_won": 413000000,
+      "outcomes": [
+        "satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "2명 이상",
+      "field": "assets",
+      "expected_limit": 413000000,
+      "actual_limit": 413000000,
+      "amount_won": 413000001,
+      "outcomes": [
+        "not_satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "2명 이상",
+      "field": "car_value",
+      "expected_limit": 54510000,
+      "actual_limit": 54510000,
+      "amount_won": 54510000,
+      "outcomes": [
+        "satisfied"
+      ],
+      "passed": true
+    },
+    {
+      "choice": "2명 이상",
+      "field": "car_value",
+      "expected_limit": 54510000,
+      "actual_limit": 54510000,
+      "amount_won": 54510001,
+      "outcomes": [
+        "not_satisfied"
+      ],
+      "passed": true
+    }
+  ],
+  "unknown_profile_keeps_pending": true,
+  "cutoff_dates": [
+    "2023-03-28"
+  ],
+  "total_tokens": 35110
+}

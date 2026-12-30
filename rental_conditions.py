@@ -110,6 +110,8 @@ def _normalized_rule_value(rule):
 
 def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]:
     import json
+    from rental_asset_scopes import select_asset_scope_rules
+    rules = select_asset_scope_rules(profile.values, rules)
     common_routes = {"공통", "전체", "모든 공급"}
     common_groups = {"전체", "신청자", "본인", ""}
     def scope_identity(rule):
@@ -180,7 +182,7 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
         missing, reasons, evidence = [], [], []
         def check(rule, seen=frozenset()):
             if rule.rule_id in seen or rule.state != 'verified' or rule.missing_dependencies or rule.exceptions:
-                missing.extend(rule.missing_dependencies or [rule.field + ' 적용 예외 확인'])
+                missing.extend(rule.missing_dependencies or rule.exceptions or [rule.field + ' 적용 예외 확인'])
                 return 'unknown'
             if rule.target_group not in ('전체', '신청자', '본인', '') and profile.values.get('target_group') != rule.target_group:
                 missing.append('target_group')
