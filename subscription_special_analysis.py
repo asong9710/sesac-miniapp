@@ -14,7 +14,7 @@ from subscription_cash import build_cash_scenarios
 from subscription_experts import expert_report, context_evidence, EXPERT_VERSION
 from subscription_supply import supply_selection, scope_allowed, _type_key
 
-SPECIAL_ANALYSIS_VERSION = '7'
+SPECIAL_ANALYSIS_VERSION = '8'
 MAX_ATTEMPTS = 3
 
 
@@ -176,6 +176,17 @@ def prepare_special_analysis(repo, key, base, models):
                   for kind,context in [('market',market),('location',location)]}
             reports={kind:job.result() for kind,job in jobs.items()}
         facts['expert_reports']=reports
+        # 전문가 보고서 호출이 실패하면 status 가 needs_review 로 돌아옵니다. 자료는
+        # 멀쩡한데 보고서만 비는 경우인데, 그걸로 초안을 쓰면 근거 없는 서술이 되어
+        # 검토에서 떨어집니다. 그 보류는 기록에 그대로 굳어, 다음에 보고서가 멀쩡히
+        # 나와도 영영 풀리지 않습니다. 그러니 초안을 쓰지 말고 검토 횟수도 쓰지 않은
+        # 채 물러나, 다음에 보고서부터 다시 받습니다.
+        stalled=[kind for kind,context in (('market',market),('location',location))
+                 if context.get('status') in {'verified','partial'}
+                 and reports[kind]['status']=='needs_review']
+        if stalled:
+            repo.finish_owned_job(lease)
+            return {'status':'needs_review','issues':['전문가 의견을 다시 받아야 합니다.']}
         checkpoint=next((record for n in range(MAX_ATTEMPTS,0,-1)
                          if (record:=repo.get_record('special_analysis_checkpoint',f'{identity}:{n}'))),{})
         feedback=checkpoint.get('feedback') or []

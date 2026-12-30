@@ -59,7 +59,10 @@ def expert_report(kind, facts, context, evidence_id):
              'additional_evidence_ids':[row['price_evidence_id'] for row in price_rows]}
     try:
         from notice_conditions import _response_object
-        for attempt in range(2):
+        # 한 번 더 물어봅니다. 직선거리로 도보권을 단정하는 버릇이 두 번까지 이어질 때가
+        # 있는데, 거기서 보고서를 버리면 자료가 멀쩡한 공고의 분석이 통째로 멈춥니다.
+        tries = 3
+        for attempt in range(tries):
             system=_SYSTEM.format(role='시세' if kind=='market' else '입지')
             if attempt:
                 system+='\n직전 답변을 수정하세요. 직선거리만으로 도보권이나 도보 접근성을 확정하지 마세요.'
@@ -79,7 +82,7 @@ def expert_report(kind, facts, context, evidence_id):
             if kind=='location' and context.get('distance_kind')=='직선거리' and any(
                 _asserts_walkability(text)
                 for field in ('findings','suitable_for') for text in result[field]):
-                if attempt == 0:
+                if attempt < tries - 1:
                     continue
                 raise ValueError('도보 접근 근거 부족')
             break
