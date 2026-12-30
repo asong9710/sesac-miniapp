@@ -561,3 +561,6 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-30 | 공급 유형 여섯으로 나누기 | subscription_api.py, subscription_view.py, test_housing_journey.py | 청약홈과 같이 특별공급·1순위·2순위·무순위·임의공급·불법행위재공급으로 가름 |
 | 2026-12-30 | 반포124가 안 열리는 원인 | subscription_pipeline.py | 밀린(superseded) 결과가 outcome 기록과 done 작업에 굳어 재실행이 막히던 것을 고침. 반포124 공개됨 |
 | 2026-12-30 | 특별공급 없는 공고 숨기고 자동 조회 | subscription_view.py | 특별공급 0세대 공고를 목록에서 빼고, 불러오기 버튼 없이 탭 진입 시 바로 조회 |
+| 2026-12-30 | 구조와 분량이 다른 공고문의 조건 추출 자동화 계획 | docs/notice-condition-extraction-plan.md, README.md | 공공임대 소득 기준과 청약 납부표를 시작으로 원문 탐색·범위 검증·평가·전환 순서를 정리함 |
+| 2026-12-30 | 임대 소득 기준과 청약 납부 일정 평가용 정답 만들기 | data/goldens/notice_condition_reference.json, scripts/check_condition_reference.py, README.md | 실제 PDF 6개의 적용 범위·값·근거와 해당 없음·미기재·오기 사례를 기록. 원본이 있는 환경에서 `uv run python scripts/check_condition_reference.py`로 재검증 |
+| 2026-12-30 | 동작 보라매역·진위역 파기 | document_sources.py, notice_conditions.py, subscription_conditions.py | 1쪽 단지 주요정보 상자를 테두리 표로 읽어 전매제한·거주의무·재당첨제한을 규칙으로 올리고, 검증을 통과한 상자 값을 모델 값보다 앞세움. 일곱 건 모두 공개 |
