@@ -752,3 +752,39 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .ov th{width:92px;color:var(--ink-2);font-weight:600;letter-spacing:-.01em;
   white-space:nowrap}
 .ov td{color:var(--ink);letter-spacing:-.01em}
+
+/* 상세 보고서(T2) — 요약 · 시세 전문가 · 입지 전문가 · 돈 · 원문 다섯 탭. */
+.op.one{grid-template-columns:1fr;margin:0}
+.rp-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.rp-tiles div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.rp-tiles small{font-size:11px;color:var(--muted)}
+.rp-tiles b{display:block;font-size:14px;letter-spacing:-.03em;margin-top:2px;color:var(--ink)}
+.rp-col{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.rp-col p{margin:0 0 6px;font-size:13.5px;font-weight:700;color:var(--ink)}
+.rp-col ul{margin:0;padding:0 0 0 16px;font-size:13px;line-height:1.62;color:var(--ink-2)}
+.rp-col li{margin:0 0 4px}
+.rp-col.good{border-top:3px solid var(--good)}
+.rp-col.warn{border-top:3px solid var(--ac)}
+.rp-col.risk{border-top:3px solid #C2410C}
+.rb-box{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#fff}
+.rb-h{margin:0 0 10px;font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;color:var(--ink)}
+.rb-h small{font-size:11px;font-weight:600;color:var(--muted)}
+.rb{display:grid;grid-template-columns:56px 1fr 92px;gap:8px;align-items:center;font-size:12px;margin:0 0 5px}
+.rb span{color:var(--ink-2)}
+.rb p{position:relative;margin:0;height:12px;background:#FAF5E8;border-radius:3px}
+.rb .pr{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:3px}
+.rb .md{position:absolute;top:-3px;bottom:-3px;width:2.5px;background:var(--ink)}
+.rb b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rb-lg{margin:8px 0 0;font-size:11px;color:var(--muted)}
+.pb{position:relative;display:grid;grid-template-columns:1fr 60px;align-items:center;margin:0 0 6px;font-size:12.5px;height:26px}
+.pb i{position:absolute;left:0;top:0;bottom:0;background:var(--ac-soft);border-right:2.5px solid var(--ac);border-radius:4px}
+.pb span{position:relative;padding-left:8px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb b{position:relative;text-align:right;color:var(--ink)}
+@media (max-width:760px){.rp-tiles{grid-template-columns:1fr}}
+
+/* 카드 아래 "상세 보기" 단추 — 누르면 상세 보고서가 큰 대화창으로 뜹니다. */
+[class*="st-key-sub_open_"]{margin:-3px 0 16px}
+[class*="st-key-sub_open_"] button{width:100%;justify-content:flex-start;border:1px solid var(--line);border-top:0;
+  border-radius:0 0 12px 12px;background:var(--paper);color:var(--ac-text);padding:8px 15px;min-height:0}
+[class*="st-key-sub_open_"] button:hover{background:var(--ac-soft);color:var(--ac-text);border-color:var(--line)}
+[class*="st-key-sub_open_"] button p{font-size:13px;font-weight:600;letter-spacing:-.02em}

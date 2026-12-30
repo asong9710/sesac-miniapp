@@ -34,3 +34,15 @@ def test_card_without_rating_shows_no_stars():
     html = notice_card('공고', '서울', {'month': '1월', 'day': '5', 'label': 'D-6', 'live': False},
                        '분석 준비 중', None, '확인 필요', '1순위 확인 필요', '분석 준비 중', 'grey', '')
     assert '별점 없음' in html and '★' not in html
+
+
+def test_report_helpers_shorten_unit_names_and_draw_bars():
+    from subscription_view import unit_label, price_bars, place_bars, payment_rows
+    assert unit_label('059.9800A') == '59A' and unit_label('114.9200A') == '114A' and unit_label('84A') == '84A'
+    bars = price_bars([{'comparison': {'unit_scope': '059.9800A'}, 'supply_price_won': 2447600000, 'median_price_won': 4800000000},
+                       {'comparison': {'unit_scope': '084.9800A'}, 'supply_price_won': 3467900000, 'median_price_won': None}])
+    assert '59A' in bars and bars.count('class="md"') == 1 and '24억 4,760만' in bars
+    assert '203m' in place_bars({'편의점': ['GS25', 203], '학교': ['초등학교', 317]})
+    rows = payment_rows({'payments': [{'amount_won': 1, 'due_from': '2027-01-30', 'due_to': '2027-02-13'},
+                                      {'amount_won': 1, 'date': '2027-05-11'}, {'amount_won': 1, 'due_description': '입주 지정일'}]})
+    assert [r['회차'] for r in rows] == ['계약금', '중도금 1회', '잔금'] and rows[0]['언제'] == '2027-01-30 ~ 2027-02-13'
