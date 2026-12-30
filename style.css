@@ -319,8 +319,8 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .notice-criteria{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .notice-residency,.notice-comment{margin:0;font-size:var(--t-base);line-height:1.6;word-break:keep-all}
 .notice-residency b,.notice-comment b{font-size:var(--t-md);margin-right:var(--sp-2);color:var(--warn)}
-[class*="st-key-listing_pass"] .notice-comment b{color:var(--good)}
-[class*="st-key-listing_fail"] .notice-comment b{color:var(--bad)}
+.stApp [class*="st-key-listing_pass"] .notice-comment b{color:var(--good)}
+.stApp [class*="st-key-listing_fail"] .notice-comment b{color:var(--bad)}
 .notice-limits{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-5);margin:var(--sp-1) 0 0;color:var(--ink-2);font-size:var(--t-md);font-weight:600}
 .notice-limit-note{color:var(--muted);font-weight:400}
 .notice-extra{font-size:var(--t-md);margin:var(--sp-1) 0 0;color:var(--ink-2)}
@@ -331,7 +331,7 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 [class*="st-key-notice_actions_"] button{padding:0 var(--sp-2);white-space:nowrap;font-size:var(--t-md)}
 [class*="st-key-notice_actions_"] button p{font-size:var(--t-md)}
 /* 북마크는 문서 흐름에서 빼되 이름을 보조 기술에 남깁니다. */
-[class*="st-key-listing_"] [data-testid="stLayoutWrapper"]:has(>[class*="st-key-notice_bookmark_"]){position:absolute;right:var(--sp-4);top:var(--sp-4);width:32px;z-index:2}
+.stApp [class*="st-key-listing_"] [data-testid="stLayoutWrapper"]:has(>[class*="st-key-notice_bookmark_"]){position:absolute;right:var(--sp-4);top:var(--sp-4);width:32px;z-index:2}
 [class*="st-key-notice_bookmark_"]{width:32px!important;gap:0}
 [class*="st-key-notice_bookmark_"] button{width:32px;min-width:32px;min-height:32px;border:0;background:transparent;padding:var(--sp-1);color:var(--muted)}
 [class*="st-key-notice_bookmark_"] button p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -439,7 +439,7 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .area-tag.lv2{background:var(--warn-bg);color:var(--warn)}
 .area-places{margin:6px 0 0;font-size:var(--t-md);color:var(--ink-2)}
 /* 자세히의 칸 제목(자격·임대조건·입지): 제목 아래와 칸 사이 빈 여백을 줄입니다. */
-[class*="st-key-listing_"] .detail-heading{margin:0 0 var(--sp-2);padding:0;line-height:1.3}
+.stApp [class*="st-key-listing_"] .detail-heading{margin:0 0 var(--sp-2);padding:0;line-height:1.3}
 [class*="st-key-notice_notes_"],[class*="st-key-notice_overview_"],[class*="st-key-notice_area_"]{gap:var(--sp-1)}
 [class*="st-key-notice_notes_"] .facts{margin:0}
 /* 입지 판정 배지(추천·무난·고민 필요). 신청 자격이 아니라 입지에 대한 의견이에요. */
@@ -924,3 +924,30 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 /* 입지 분석 검색창: 바깥 상자 한 겹만 남깁니다. 안쪽 입력칸의 테두리·바탕은 지웁니다. */
 .st-key-area_bar [data-baseweb="select"]>div{border:0!important;background:transparent!important;box-shadow:none!important;padding-left:0}
 .st-key-area_bar [data-testid="stSelectbox"] div:has(>input){border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}
+
+/* ── 공공임대 목록 T4: 두 줄 행 + 상세 팝업 ─────────────────────── */
+.stApp [class*="st-key-listing_"]{background:#fff;border:1px solid var(--u-line,#E8E3D8)!important;border-radius:12px!important;
+  padding:12px 14px!important;gap:12px!important;box-shadow:none!important;border-left:1px solid var(--u-line,#E8E3D8)!important}
+.stApp [class*="st-key-listing_"]:hover{border-color:var(--u-ac-line,#F0D98A)!important}
+.stApp [class*="st-key-listing_closed_"]{opacity:.6}
+.stApp [class*="st-key-listing_"]{flex-wrap:nowrap!important;align-items:center!important}
+.stApp [class*="st-key-listing_"]>div:first-child{flex:1 1 0!important;min-width:0;width:auto!important}
+.stApp [class*="st-key-listing_"]>[class*="st-key-why"]{flex:0 0 auto!important;width:auto!important}
+.stApp [class*="st-key-listing_"] [data-testid="stButton"] button{border:0!important;background:none!important;box-shadow:none!important;
+  color:var(--u-ac-text,#8A6500)!important;font-weight:700;padding:4px 6px!important;min-height:0}
+.stApp [class*="st-key-listing_"] [data-testid="stButton"] button>div>span{flex-direction:row-reverse;gap:2px}
+.r-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center}
+.r-cal{width:56px;text-align:center;border:1px solid var(--u-line,#E8E3D8);border-radius:8px;overflow:hidden;background:#fff}
+.r-cal small{display:block;background:var(--u-ink,#1A1814);color:#fff;font-size:11px;font-weight:600;padding:2px 0}
+.r-cal b{display:block;font-size:17px;font-weight:800;letter-spacing:-.04em;padding:3px 0 0;color:var(--u-ink,#1A1814)}
+.r-cal em{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:var(--u-ac-text,#8A6500);padding:0 0 4px;white-space:nowrap}
+.r-cal.hot small{background:var(--u-bad,#C0264B)}.r-cal.hot em{color:var(--u-bad,#C0264B)}
+.r-cal.soon small,.r-cal.off small{background:#7A746A}.r-cal.off em{color:#9A948A}
+.r-nm{min-width:0}
+.r-t{margin:0;font-size:14.5px;font-weight:700;letter-spacing:-.03em;line-height:1.4;color:var(--u-ink,#1A1814)}
+.r-s{margin:3px 0 0;font-size:12.5px;color:var(--u-mute,#6B655B);line-height:1.5}
+.r-s b{color:var(--u-ink,#1A1814);font-weight:650}.r-s b.unk{color:#A8A296;font-weight:500}
+.r-s .r-kind{font-weight:700}
+.r-row .u-result{text-align:right;line-height:1}.r-row .u-result small{display:block;margin-top:6px;font-size:11.5px;color:var(--u-mute,#6B655B)}
+.rp-tiles b.unk{color:#A8A296;font-weight:500}
+@media (max-width:640px){.r-row{grid-template-columns:48px minmax(0,1fr)}.r-row .u-result{grid-column:2;text-align:left}}

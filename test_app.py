@@ -158,9 +158,8 @@ class HouseCardTests(TestCase):
         with mock.patch("housing.fetch_lh_unit_rows", return_value=rows):
             app = input_app(default_timeout=10).run()
             search(app, home_choice="무주택", marriage_choice="미혼")
+            # 상세 팝업의 임대조건 탭에 집별 카드가 처음부터 펼쳐져 있습니다.
             press(app, "자세히")
-            self.assertNotIn("302호", " ".join(h.proto.body for h in app.get("html")))
-            press(app, "주택 목록 2호")
             self.assertFalse(app.exception)
             html = " ".join(h.proto.body for h in app.get("html"))
             # 대표 집 한 채 대신 여러 집 요약과 집별 카드가 나오고, 월세가 낮은 302호가 먼저 옵니다.
@@ -298,11 +297,15 @@ def pick_amount(app, key, choice):
 
 # 근거를 카드 위로 올리면서 그 창을 여는 버튼은 '추가 입력'(확인 필요)과
 # '판단 근거 전체'(그 밖)로 갈렸습니다. 시험은 둘 다 '판단 근거'로 부릅니다.
-EVIDENCE_LABELS = ("판단 근거", "판단 근거 전체", "추가 입력")
+EVIDENCE_LABELS = ("상세", "판단 근거", "판단 근거 전체", "추가 입력")
 
 
 def press(app, label):
-    names = EVIDENCE_LABELS if label == "판단 근거" else (label,)
+    # T4 목록: 카드의 "자세히"와 판단 근거 창이 "상세" 팝업 하나로 합쳐졌습니다.
+    # 집이 여러 곳인 공고의 주택 목록은 팝업의 임대조건 탭에 처음부터 펼쳐져 있습니다.
+    if label.startswith("주택 목록"):
+        return app
+    names = EVIDENCE_LABELS if label in ("판단 근거", "자세히") else (label,)
     next(b for b in app.button
          if b.label in names or any(b.label.startswith(x + " · ") for x in names)).click().run()
     return app
@@ -954,7 +957,7 @@ class MatchSortTests(TestCase):
         self.assertIn("확인 필요", markup)
         self.assertNotIn('class="match-count"', markup)
         # 같은 판정이면 일치 개수가 많은 공고(월세가 확인된 '가')가 먼저 나옵니다.
-        titles = [h.proto.body for h in app.get("html") if "notice-title" in h.proto.body]
+        titles = [h.proto.body for h in app.get("html") if 'class="r-t"' in h.proto.body]
         self.assertLess(titles.index(next(t for t in titles if TITLE + " 가" in t)),
                         titles.index(next(t for t in titles if TITLE + " 나" in t)))
 

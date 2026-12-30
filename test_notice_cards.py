@@ -81,31 +81,35 @@ def markup(app):
 
 
 class NoticeCardTests(TestCase):
+    """T4 목록: 두 줄 행에서 "상세"를 누르면 요약 · 자격 · 임대조건 · 입지 · 원문 탭 팝업이 뜹니다."""
+
+    def open_detail(self, app):
+        app.button(key="why"+app.session_state.fixture_key).click().run()
+        self.assertFalse(app.exception)
+        return app
+
     def test_general_keeps_limits_units_schedule_and_evidence(self):
         app = card_app()
         self.assertFalse(app.exception)
         initial = markup(app)
-        for text in ["강동구", "강서구", "금천구", "서초구", "4개 모집 단위", "2억 4,500만 원", "4,542만 원"]:
+        # 행에는 날짜 칩 · 제목 · 종류와 곳 · 모집 단위 수 · 판정 배지만 둡니다.
+        for text in ["r-cal", "강동구", "4개 모집 단위", "u-badge"]:
             self.assertIn(text, initial)
         self.assertNotIn("기존 입주</dt>", initial)
-        # 지역명만 있는 모집단위를 개별 주택 주소로 보내지 않습니다.
-        # 주소가 없는 공고에는 눌러도 안내만 뜨는 입지 분석 버튼을 두지 않아요.
+        # 지역명만 있는 모집단위를 개별 주택 주소로 보내지 않아 입지 단추가 없습니다.
         self.assertFalse([b for b in app.button if b.key == "geo"+app.session_state.fixture_key])
-        self.assertFalse(app.get("popover"))
-        app.button(key="open"+app.session_state.fixture_key).click().run()
-        self.assertFalse(app.exception)
+        self.open_detail(app)
         html = markup(app) + " ".join(c.value for c in app.caption)
-        for text in ["85세대", "2026.12.21 ~ 2026.12.23", "40㎡ 이하", "시세 30% 수준", "4/8", "1/1", "기존 입주", "출생자녀", "20세대", "15세대", "30세대"]:
+        for text in ["강서구", "금천구", "서초구", "2억 4,500만 원", "4,542만 원", "85세대", "2026.12.21 ~ 2026.12.23",
+                     "40㎡ 이하", "시세 30% 수준", "4/8", "1/1", "기존 입주", "출생자녀", "20세대", "15세대", "30세대"]:
             self.assertIn(text, html)
-        app.button(key="why"+app.session_state.fixture_key).click().run()
-        self.assertFalse(app.exception)
-        # 판단 근거 창은 표 대신 판정 요약과 항목 목록으로 8개 비교 항목을 모두 보여 줍니다.
-        shown = markup(app)
-        self.assertIn("ev-verdict", shown)
+        self.assertEqual([t.label for t in app.tabs], ["요약", "자격", "임대조건", "입지", "원문"])
+        # 자격 탭은 판정 요약과 항목 목록으로 8개 비교 항목을 모두 보여 줍니다.
+        self.assertIn("ev-verdict", html)
         review = next(iter(app.session_state.reviews.values()))
         self.assertEqual(len(review["checks"]), 8)
         for c in review["checks"]:
-            self.assertTrue(c["확인 항목"] in shown or c.get("_key"), c["확인 항목"])
+            self.assertTrue(c["확인 항목"] in html or c.get("_key"), c["확인 항목"])
         # 공고 자치구 밖이면 '다른 시·군·구'를 눌러 실제 이름을 고릅니다. 그래야 다른 공고에도 맞게 쓰여요.
         district = app.button_group(key="extra_district_button")
         self.assertIn("다른 시·군·구", district.options)
@@ -114,50 +118,32 @@ class NoticeCardTests(TestCase):
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state.extras["registered_district"], "성동구")
 
-    def test_collapsed_card_opens_the_place_without_expanding(self):
+    def test_place_button_moves_to_the_area_screen(self):
         app = card_app("single")
         key = app.session_state.fixture_key
-        # 비교 기능을 걷어내어 담기 버튼은 없습니다.
+        # 비교 기능을 걷어내어 담기 버튼은 없고, 행에는 "상세" 하나만 있습니다.
         self.assertFalse([b for b in app.button if b.key == "save"+key])
-        self.assertEqual(app.session_state.opened, set())
-        # 시안대로 접힌 카드에도 단지 입지 보기를 둡니다. 펼치지 않아도 그 주소의 입지를 띄워요.
-        self.assertTrue([b for b in app.button if b.key == "place"+key])
-        self.assertFalse([b for b in app.button if b.key == "geo"+key])
-        app.button(key="open"+key).click().run()
+        self.assertEqual([b.label for b in app.button], ["상세"])
+        self.open_detail(app)
         app.button(key="geo"+key).click().run()
-        # 지도 크게 보기는 탭을 옮기지 않고 그 주소의 입지 분석을 팝업으로 띄워요.
+        self.assertFalse(app.exception)
+        # 팝업을 닫고 그 주소로 입지 분석 탭을 엽니다.
         self.assertEqual(app.session_state.environment_choice, "서울특별시 동대문구 장안벚꽃로 317")
-        self.assertEqual(app.session_state.area_popup, "서울특별시 동대문구 장안벚꽃로 317")
-        self.assertNotIn("view", app.session_state)
+        self.assertEqual(app.session_state.view, "입지 분석")
+        self.assertNotIn("evidence_key", app.session_state)
 
-    def test_house_list_opens_independently_of_the_card(self):
+    def test_house_list_is_in_the_terms_tab(self):
         app = card_app("many")
-        key = app.session_state.fixture_key
-        app.button(key="open"+key).click().run()
         self.assertNotIn("302호", markup(app))
-        app.button(key="open"+key).click().run()
-        app.button(key="houses"+key).click().run()
-        self.assertFalse(app.exception)
+        self.open_detail(app)
         self.assertIn("302호", markup(app))
-        self.assertEqual(app.session_state.opened, set())
-        # 판단 근거는 자세히를 펼치지 않아도 카드에 하나만 있고, 주택 목록에는 따로 붙지 않습니다.
-        self.assertEqual(len([b for b in app.button if b.label.startswith("판단 근거")]), 1)
+        # 집이 여러 곳이면 입지 탭은 집별 입지 단추로 안내하고, 담기 버튼은 없습니다.
+        self.assertTrue(any("집마다 입지" in c.value for c in app.caption))
+        self.assertTrue([b for b in app.button if b.label == "입지"])
         self.assertFalse([b for b in app.button if "담기" in b.label])
-        app.button(key="open"+key).click().run()
-        self.assertIn("302호", markup(app))
-        app.button(key="open"+key).click().run()
-        self.assertIn("302호", markup(app))
-        app.button(key="houses"+key).click().run()
-        # 여러 집 공고의 단지 입지 보기도 맺음 줄로 내려와 place 키를 씁니다.
-        app.button(key="place"+key).click().run()
-        self.assertIn(key, app.session_state.house_opened)
-        self.assertNotIn(key, app.session_state.opened)
-        self.assertFalse(app.exception)
 
     def test_lease_still_has_limits_examples_and_sources(self):
-        app = card_app("lease")
-        app.button(key="open"+app.session_state.fixture_key).click().run()
-        self.assertFalse(app.exception)
+        app = self.open_detail(card_app("lease"))
         text = markup(app) + " ".join(c.value for c in app.caption) + " ".join(m.value for m in app.markdown)
         # 금액을 원 단위로 제대로 읽어 주면서 12,000만 원이 1억 2,000만 원으로 바뀌었습니다.
         for value in ["수도권 기본 지원 한도", "1억 2,000만 원", "공고상 기본 연이율", "PDF", "100호", "예시"]:
@@ -171,12 +157,12 @@ AREA = dict(source="kakao", facility_radius=1000, point=(37.58, 127.07), air={},
 
 
 class CardAreaTests(TestCase):
-    def test_opened_card_shows_area_section_and_summary_line(self):
+    def test_area_tab_shows_summary_line_and_tags(self):
         app = card_app("single")
         key = app.session_state.fixture_key
         self.assertNotIn("AI 입지", markup(app))
         app.session_state.geo = {"서울특별시 동대문구 장안벚꽃로 317": dict(AREA)}
-        app.button(key="open"+key).click().run()
+        app.button(key="why"+key).click().run()
         self.assertFalse(app.exception)
         html = markup(app)
         # 판정 배지와 이유, AI 의견이라는 표시를 함께 보여 줘요.
@@ -184,33 +170,13 @@ class CardAreaTests(TestCase):
         self.assertIn("AI 의견 · 참고용", html)
         self.assertIn("생활 편의", html)
         self.assertIn("편의점 1분", html)
-        self.assertEqual(app.button(key="geo"+key).label, "지도 크게 보기")
-        # 접어도 한 번 본 입지 한 줄은 요약에 남아요.
-        app.button(key="open"+key).click().run()
-        self.assertIn("AI 입지", markup(app))
+        self.assertEqual(app.button(key="geo"+key).label, "입지 분석 화면에서 크게 보기")
 
     def test_failed_lookup_explains_and_lease_has_no_area(self):
         app = card_app("single")
-        key = app.session_state.fixture_key
-        app.button(key="open"+key).click().run()
+        app.button(key="why"+app.session_state.fixture_key).click().run()
         self.assertTrue(any("주변 시설을 불러오지 못했어요" in c.value for c in app.caption))
         lease = card_app("lease")
-        lease.button(key="open"+lease.session_state.fixture_key).click().run()
-        self.assertNotIn("detail-heading\">입지", markup(lease))
+        lease.button(key="why"+lease.session_state.fixture_key).click().run()
         self.assertFalse(any("주변 시설" in c.value for c in lease.caption))
-
-
-class CardSectionTests(TestCase):
-    def test_details_are_named_sections_and_stored_area_shows_before_opening(self):
-        app = card_app("single")
-        key = app.session_state.fixture_key
-        # 동기화가 미리 만든 입지가 있으면 자세히를 펼치기 전부터 요약에 한 줄이 보여요.
-        app.session_state.geo = {"서울특별시 동대문구 장안벚꽃로 317": dict(AREA)}
-        app.run()
-        self.assertIn("AI 입지", markup(app))
-        app.button(key="open"+key).click().run()
-        self.assertFalse(app.exception)
-        html = markup(app)
-        self.assertLess(html.index('detail-heading">자격'), html.index('detail-heading">임대조건'))
-        self.assertLess(html.index('detail-heading">임대조건'), html.index('detail-heading">입지'))
-        self.assertFalse(app.get("deck_gl_json_chart"))  # 지도는 지도 크게 보기(입지 분석 탭)에서만 봐요.
+        self.assertTrue(any("단지 주소를 확인하지 못해" in c.value for c in lease.caption))
