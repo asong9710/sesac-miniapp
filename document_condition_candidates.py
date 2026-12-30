@@ -14,7 +14,7 @@ HOUSEHOLD = re.compile(r"\((\d+)인\)\s*([\d,]+)원")
 PERCENT_ROW = re.compile(r"^\s*(\d{2,3})%\s+((?:\d{1,3}(?:,\d{3}){2}\s+){6}\d{1,3}(?:,\d{3}){2})\s*$", re.M)
 DATE = re.compile(r"(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})")
 FLOOR = re.compile(r"\s*(\d+(?:\s*[,~]\s*\d+)*\s*층(?:\s*이상|\s*이하)?)\s*")
-INCOME_SCOPE_PROMPT_VERSION = 'income-scope-map-v3'
+INCOME_SCOPE_PROMPT_VERSION = 'income-scope-map-v5'
 
 
 def income_candidates(document):
@@ -126,6 +126,93 @@ def income_candidates(document):
     return found
 
 
+def _validate_income_scope_mappings(mappings, thresholds, expected_ranks, pages, selected):
+    """후보 매핑의 인용·순위·프로필 값을 결정적으로 검사한다."""
+    issues = []
+    if not isinstance(mappings, list):
+        return {}, ['매핑 결과가 JSON 목록이 아닙니다.']
+    accepted = {}
+    allowed_values = {'newborn': {'예', '아니요'},
+                      'family_benefit': {'해당', '해당 없음'},
+                      'general_disability': {'예', '아니요'}}
+    allowed_pages = set(selected)
+    for mapping in mappings:
+        if not isinstance(mapping, dict) or mapping.get('threshold_percent') not in thresholds:
+            issues.append('소득 기준 퍼센트가 원문 후보와 일치하지 않습니다.')
+            continue
+        threshold = mapping['threshold_percent']
+        if threshold in accepted:
+            issues.append(f'{threshold}% 매핑이 중복 반환됐습니다.')
+            continue
+        links = mapping.get('target_links')
+        if not isinstance(links, list) or not links:
+            issues.append(f'{threshold}% 대상·순위 경로가 비어 있습니다.')
+            continue
+        valid_links = []
+        for target in links:
+            if not isinstance(target, dict):
+                issues.append(f'{threshold}% 매핑에 객체가 아닌 대상 경로가 있습니다.')
+                continue
+            route, label = target.get('route'), target.get('label')
+            requirements = target.get('profile_requirements') or {}
+            quotes = target.get('evidence_quotes')
+            if (not isinstance(route, str) or not route.strip() or not isinstance(label, str) or not label.strip()
+                    or not isinstance(requirements, dict) or not set(requirements).issubset(allowed_values)
+                    or any(not isinstance(value, str) or value not in allowed_values[key]
+                           for key, value in requirements.items())
+                    or not isinstance(quotes, list) or not quotes):
+                issues.append(f'{threshold}% 경로의 형식 또는 프로필 조건 값이 허용 범위를 벗어났습니다.')
+                continue
+            clean_quotes = []
+            for evidence in quotes:
+                if not isinstance(evidence, dict) or type(evidence.get('pdf_page')) is not int:
+                    continue
+                quote = str(evidence.get('quote') or '').strip()
+                page_text = pages.get(evidence['pdf_page'], '')
+                if (evidence['pdf_page'] in allowed_pages and quote
+                        and re.sub(r'\s+', '', quote) in re.sub(r'\s+', '', page_text)):
+                    clean_quotes.append({'pdf_page': evidence['pdf_page'], 'quote': quote})
+            if not clean_quotes:
+                issues.append(f'{threshold}% 경로에 PDF 원문과 정확히 일치하는 인용이 없습니다.')
+                continue
+            quoted_text = '\n'.join(item['quote'] for item in clean_quotes)
+            rank = re.search(r'([1-3])\s*순위', route)
+            has_threshold = bool(re.search(rf'(?<!\d){threshold}\s*%', quoted_text))
+            has_route_rank = not rank or bool(re.search(rf'(?<!\d){rank.group(1)}\s*순위', quoted_text))
+            mentions_newborn = bool(re.search(r'신생아|출산|태아|입양자', quoted_text))
+            gate_consistent = not mentions_newborn or (
+                requirements.get('newborn') == '예' and rank and rank.group(1) == '2')
+            disability_consistent = not re.search(r'장애인', route + label) or (
+                requirements.get('general_disability') == '예')
+            if not has_threshold:
+                issues.append(f'{threshold}% 기준을 직접 인용한 근거가 없습니다.')
+                continue
+            if not has_route_rank:
+                issues.append(f'{route} 순위를 직접 확인할 수 있는 인용이 없습니다.')
+                continue
+            if not gate_consistent:
+                issues.append(f'{route} 경로의 신생아 조건이 인용 또는 프로필 조건과 맞지 않습니다.')
+                continue
+            if not disability_consistent:
+                issues.append(f'{route} 경로에 장애인 프로필 조건이 없습니다.')
+                continue
+            valid_links.append({'route': route.strip(), 'label': label.strip(),
+                                'profile_requirements': requirements, 'evidence_quotes': clean_quotes})
+        if len(valid_links) != len(links):
+            continue
+        provided_ranks = {match.group(1) for link in valid_links
+                          if (match := re.search(r'([1-3])\s*순위', link['route']))}
+        required_ranks = set(expected_ranks.get(threshold) or [])
+        if required_ranks and not required_ranks.issubset(provided_ranks):
+            issues.append(f'{threshold}% 경로에서 원문상 확인한 순위가 누락됐습니다.')
+            continue
+        accepted[threshold] = valid_links
+    missing = set(thresholds) - set(accepted)
+    if missing:
+        issues.extend(f'{threshold}% 대상 연결이 검증되지 않았습니다.' for threshold in sorted(missing))
+    return (accepted if not issues else {}), list(dict.fromkeys(issues))
+
+
 def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_func=None, repo=None):
     """결정 규칙이 없는 소득표의 대상·순위 연결만 Solar 검토로 보완한다.
 
@@ -169,15 +256,24 @@ def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_fu
             lines = text.splitlines()
             selected_indexes = set()
             for index, line in enumerate(lines):
-                if re.search(r'\d\s*순위|\d{2,3}\s*%|신생아|장애인|한부모', line):
+                percent_match = any(re.search(rf'(?<!\d){threshold}\s*%', line) for threshold in thresholds)
+                if re.search(r'\d\s*순위|신생아|장애인|한부모', line) or percent_match:
                     selected_indexes.update(range(max(0, index - 1), min(len(lines), index + 2)))
-            return '\n'.join(lines[index] for index in sorted(selected_indexes))[:6000]
+            return '\n'.join(lines[index] for index in sorted(selected_indexes))[:4000]
+        row_groups = {}
+        for item in pending:
+            scope = item['scope']
+            key = (item.get('pdf_page'), scope.get('threshold_percent'), item.get('quote'))
+            row_groups.setdefault(key, []).append(item)
+        income_rows = [{'pdf_page': page, 'threshold_percent': threshold,
+                        'household_amounts': [{'household_size': item['scope'].get('household_size'),
+                                               'amount_won': item.get('value')} for item in group],
+                        'table_quote': quote}
+                       for (page, threshold, quote), group in row_groups.items()]
         request = {
             'thresholds_percent': thresholds,
             'required_ranks_by_threshold': {str(key): value for key, value in expected_ranks.items() if value},
-            'income_rows': [{'pdf_page': item.get('pdf_page'), 'threshold_percent': item['scope'].get('threshold_percent'),
-                             'household_size': item['scope'].get('household_size'), 'amount_won': item.get('value'),
-                             'table_quote': item.get('quote')} for item in pending],
+            'income_rows': income_rows,
             'qualification_pages': [{'pdf_page': page, 'text': compact_qualification_text(text)}
                                     for page, text in sorted(selected.items())],
         }
@@ -198,90 +294,84 @@ def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_fu
         cache_key = sha256(json.dumps([INCOME_SCOPE_PROMPT_VERSION, digest, request_json],
                                       ensure_ascii=False).encode()).hexdigest()
         cached = repo.get_record('income_scope_mapping', cache_key) if repo else None
-        cache_hit = bool(cached)
-        if cache_hit:
-            mappings = cached.get('mappings')
-        else:
-            try:
-                response = chat_func([{'role': 'system', 'content': system},
-                                      {'role': 'user', 'content': request_json}],
-                                     temperature=0, max_tokens=1800, response_format={'type': 'json_object'})
-                content = response['choices'][0]['message']['content']
-                payload = json.loads(content)
-                mappings = payload.get('mappings')
-                if not isinstance(mappings, list):
-                    continue
-            except Exception:
-                # 인증·네트워크·JSON 오류는 기존 보류 상태를 유지한다.
-                continue
-        if not isinstance(mappings, list):
-            continue
-        accepted = {}
-        allowed_pages = set(selected)
-        for mapping in mappings:
-            if not isinstance(mapping, dict) or mapping.get('threshold_percent') not in thresholds:
-                continue
-            links = mapping.get('target_links')
-            if not isinstance(links, list) or not links:
-                continue
-            valid_links = []
-            for target in links:
-                if not isinstance(target, dict):
-                    continue
-                route, label = target.get('route'), target.get('label')
-                requirements = target.get('profile_requirements') or {}
-                quotes = target.get('evidence_quotes')
-                allowed_values = {'newborn': {'예', '아니요'},
-                                  'family_benefit': {'해당', '해당 없음'},
-                                  'general_disability': {'예', '아니요'}}
-                if (not isinstance(route, str) or not route.strip() or not isinstance(label, str) or not label.strip()
-                        or not isinstance(requirements, dict) or not set(requirements).issubset(
-                            {'newborn', 'family_benefit', 'general_disability'})
-                        or any(value not in allowed_values[key] for key, value in requirements.items())
-                        or not isinstance(quotes, list) or not quotes):
-                    continue
-                clean_quotes = []
-                for evidence in quotes:
-                    if not isinstance(evidence, dict) or type(evidence.get('pdf_page')) is not int:
-                        continue
-                    quote = str(evidence.get('quote') or '').strip()
-                    page_text = pages.get(evidence['pdf_page'], '')
-                    if (evidence['pdf_page'] in allowed_pages and quote
-                            and re.sub(r'\s+', '', quote) in re.sub(r'\s+', '', page_text)):
-                        clean_quotes.append({'pdf_page': evidence['pdf_page'], 'quote': quote})
-                if clean_quotes:
-                    quoted_text = '\n'.join(item['quote'] for item in clean_quotes)
-                    rank = re.search(r'([1-3])\s*순위', route)
-                    has_threshold = bool(re.search(rf'(?<!\d){mapping["threshold_percent"]}\s*%', quoted_text))
-                    has_route_rank = not rank or bool(re.search(rf'(?<!\d){rank.group(1)}\s*순위', quoted_text))
-                    mentions_newborn = bool(re.search(r'신생아|출산|태아|입양자', quoted_text))
-                    gate_consistent = not mentions_newborn or (
-                        requirements.get('newborn') == '예' and rank and rank.group(1) == '2')
-                    disability_consistent = not re.search(r'장애인', route + label) or (
-                        requirements.get('general_disability') == '예')
-                    if has_threshold and has_route_rank and gate_consistent and disability_consistent:
-                        valid_links.append({'route': route.strip(), 'label': label.strip(),
-                                            'profile_requirements': requirements, 'evidence_quotes': clean_quotes})
-            if valid_links:
-                provided_ranks = {match.group(1) for link in valid_links
-                                  if (match := re.search(r'([1-3])\s*순위', link['route']))}
-                required_ranks = set(expected_ranks.get(mapping['threshold_percent']) or [])
-                if required_ranks and not required_ranks.issubset(provided_ranks):
-                    continue
-                accepted[mapping['threshold_percent']] = valid_links
-        for item in pending:
-            scope = item.get('scope') or {}
-            links = accepted.get(scope.get('threshold_percent'))
-            if links:
-                scope['target_links'] = links
-                scope['scope_review_required'] = False
-                scope['scope_resolution_source'] = ('llm_exact_quote_cache' if cache_hit
-                                                    else 'llm_exact_quote')
-                scope.pop('scope_review_reason', None)
-        if accepted and repo and not cache_hit:
-            repo.save_record('income_scope_mapping', cache_key,
-                             {'mappings': [{'threshold_percent': threshold, 'target_links': links}
-                                           for threshold, links in sorted(accepted.items())]})
+        accepted, validation_issues = _validate_income_scope_mappings(
+            (cached or {}).get('mappings'), thresholds, expected_ranks, pages, selected)
+        cache_hit = bool(cached and accepted and not validation_issues)
+        rounds = int((cached or {}).get('review_rounds') or 0) if cache_hit else 0
+        feedback = []
+        failure_reason = ''
+        if not cache_hit:
+            accepted = {}
+            previous_mappings = None
+            reviewer_system = (
+                '당신은 공공임대 소득 대상·순위 매핑의 독립 검토 에이전트입니다. '
+                '매핑 에이전트의 말을 그대로 신뢰하지 말고 제공된 PDF 문구와 대조하세요. '
+                '각 퍼센트에서 required_ranks_by_threshold의 경로가 모두 포함됐는지, 인용이 원문과 정확히 일치하는지, '
+                '순위·대상·프로필 조건이 인용과 맞는지, 누락·중복·추론이 없는지 확인하세요. '
+                '하나라도 확정할 수 없으면 승인하지 말고 매핑 에이전트가 고칠 수 있는 구체적 문제를 한국어로 반환하세요. '
+                'JSON만 반환: {"approved":false,"issues":["누락 또는 불일치 사유"]}.'
+            )
+            for attempt in range(1, 4):
+                rounds = attempt
+                mapper_input = {'source_request': request, 'attempt': attempt, 'max_attempts': 3,
+                                'previous_mapping': previous_mappings, 'reviewer_feedback': feedback}
+                try:
+                    response = chat_func([{'role': 'system', 'content': system},
+                                          {'role': 'user', 'content': json.dumps(mapper_input, ensure_ascii=False)}],
+                                         temperature=0, max_tokens=1800,
+                                         response_format={'type': 'json_object'})
+                    payload = json.loads(response['choices'][0]['message']['content'])
+                    previous_mappings = payload.get('mappings')
+                except Exception:
+                    failure_reason = '매핑 에이전트 호출 또는 JSON 응답을 확인하지 못했습니다.'
+                    break
+                proposed, validation_issues = _validate_income_scope_mappings(
+                    previous_mappings, thresholds, expected_ranks, pages, selected)
+                review_input = {'source_request': request, 'proposed_mappings': previous_mappings,
+                                'deterministic_validation_issues': validation_issues,
+                                'attempt': attempt, 'max_attempts': 3}
+                try:
+                    review_response = chat_func(
+                        [{'role': 'system', 'content': reviewer_system},
+                         {'role': 'user', 'content': json.dumps(review_input, ensure_ascii=False)}],
+                        temperature=0, max_tokens=700, response_format={'type': 'json_object'})
+                    review = json.loads(review_response['choices'][0]['message']['content'])
+                    reviewer_issues = review.get('issues') if isinstance(review.get('issues'), list) else []
+                    reviewer_approved = review.get('approved') is True and not reviewer_issues
+                except Exception:
+                    failure_reason = '검토 에이전트 호출 또는 JSON 응답을 확인하지 못했습니다.'
+                    break
+                if reviewer_approved and not validation_issues and set(proposed) == set(thresholds):
+                    accepted = proposed
+                    break
+                feedback = list(dict.fromkeys([*validation_issues, *map(str, reviewer_issues)]))
+                if not feedback:
+                    feedback = ['검토 에이전트가 근거 또는 대상 경로의 완전성을 승인하지 않았습니다.']
+            if not accepted and not failure_reason:
+                failure_reason = '매핑·검토 에이전트가 최대 3회 안에 모든 대상 연결을 승인하지 못했습니다.'
+        if accepted:
+            for item in pending:
+                scope = item.get('scope') or {}
+                links = accepted.get(scope.get('threshold_percent'))
+                if links:
+                    scope['target_links'] = links
+                    scope['scope_review_required'] = False
+                    scope['scope_resolution_source'] = ('llm_exact_quote_cache' if cache_hit
+                                                        else 'llm_judgment_review')
+                    scope['scope_resolution_rounds'] = rounds
+                    scope.pop('scope_review_reason', None)
+            if repo and not cache_hit:
+                repo.save_record('income_scope_mapping', cache_key,
+                                 {'mappings': [{'threshold_percent': threshold, 'target_links': links}
+                                               for threshold, links in sorted(accepted.items())],
+                                  'review_rounds': rounds})
+        elif failure_reason:
+            details = '; '.join(feedback[:3])
+            for item in pending:
+                scope = item.get('scope') or {}
+                scope['scope_review_required'] = True
+                scope['scope_review_reason'] = failure_reason + (f' 검토 의견: {details}' if details else '')
+                scope['scope_resolution_rounds'] = rounds
     return candidates_by_document
 
 
