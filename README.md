@@ -556,3 +556,6 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-30 | 주택형 아닌 범위를 계획에서 빼기 | subscription_conditions.py | unit_scope가 "전체"인 총액 규칙이 주택형 계획으로 세워져 합계 대조에서 떨어지고 공고 전체를 막던 것을 고침. 서대문포레스트힐이 공개됨 |
 | 2026-12-30 | 세 줄 머리글과 범위 없는 납부표 읽기 | notice_conditions.py, subscription_conditions.py | 머리글 길이를 금액이 시작되는 자리로 정하고, 범위가 빈 납부표도 계획으로 세우되 회차 없는 총액 묶음만 뺌 |
 | 2026-12-30 | 굳어버린 특별공급 보류 풀기 | subscription_special_analysis.py, subscription_experts.py | 전문가 보고서가 비면 초안을 쓰지 않고 물러나게 하고, 입지 보고서 재시도를 늘리고, 분석 판을 올려 굳은 보류를 풂 |
+| 2026-12-30 | 특별공급 없는 공고 구분 | subscription_view.py, subscription_special_analysis.py | 특별공급 0세대인 공고에 "특별공급 없음" 딱지를 달아 확인 못 한 공고와 가름 |
+| 2026-12-30 | 접수 기간 겹침으로 거르기 | subscription_api.py | 앞으로 3주와 접수 기간이 하루라도 겹치는 공고를 남기도록 고침 |
+| 2026-12-30 | 공급 유형 여섯으로 나누기 | subscription_api.py, subscription_view.py, test_housing_journey.py | 청약홈과 같이 특별공급·1순위·2순위·무순위·임의공급·불법행위재공급으로 가름 |
