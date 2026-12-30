@@ -10,7 +10,12 @@ from notice_contracts import Rule, Evidence
 def eligibility_candidates(document):
     pages = document.get('pages') or []
     text = '\n'.join(page.get('text') or '' for page in pages)
-    family = all(token in text for token in ('신혼', '전세임대Ⅱ', '예비신혼부부', '4순위', '130%', '200%'))
+    from rental_program_variants import direct_purchase_candidates
+    direct = direct_purchase_candidates(document)
+    if direct:
+        return direct + spouse_candidates(document)
+    family = (all(token in text for token in ('신혼', '전세임대Ⅱ', '예비신혼부부', '4순위'))
+              and (all(token in text for token in ('130%', '200%')) or all(token in text for token in ('100%', '120%'))))
     general = all(token in text for token in ('일반 매입임대주택', '기입주자는 신청 불가', '사업대상지역', '장애인'))
     if not (family or general):
         return []
@@ -21,17 +26,17 @@ def eligibility_candidates(document):
                       'scope': {'kind': kind, **params}})
     for page in pages:
         body = page.get('text') or ''
-        if '신청자격' not in body or '무주택세대구성원' not in body:
+        if '신청자격' not in body or '무주택세대구성원' not in re.sub(r'\s+', '', body):
             continue
-        match = re.search(r'(?:무주택세대구성원[^\n]*|아래의 세대구성원에 해당하는 사람 전원이 주택을 소유하고 있지 않은[^\n]*)', body)
+        match = re.search(r'(?:무주택\s*세대\s*구성원[^\n]*|아래의 세대구성원에 해당하는 사람 전원이 주택을 소유하고 있지 않은[^\n]*)', body)
         if match:
             add('homeless', 'required', None, '여부', page['pdf_page'], match.group(), 'household_home')
         if family:
             end = body.find('■ 소득')
-            qualification = body[:end] if end > 0 else ''
+            qualification = body[:end] if end > 0 and all(t in body[:end] for t in ('혼인 7년 이내','4순위')) else body
             if all(token in qualification for token in ('혼인 7년 이내', '2년 이내 출산', '6세 이하', '4순위')):
                 add('family_eligible', 'required', None, '여부', page['pdf_page'], qualification,
-                    'family_membership', program='신혼Ⅱ')
+                    'family_membership', program='신혼Ⅱ', requires_vehicle=bool(re.search(r'자동차\s*[\d,]+만원\s*이하',qualification)))
         if general:
             districts = re.search(r'서울시 해당 자치구\(([^)]+)\)', body)
             if districts:
@@ -41,7 +46,7 @@ def eligibility_candidates(document):
             previous = re.search(r'일반 매입임대주택 기입주자는 신청 불가[^\n]*', body)
             if previous:
                 add('not_prior_resident', 'required', None, '여부', page['pdf_page'], previous.group(), 'prior_resident')
-            age = re.search(r'미성년자\((\d+)세 미만\)[^\n]*', body)
+            age = re.search(r'미성년자\((?:만\s*)?(\d+)세 미만\)[^\n]*', body)
             as_of = re.search(r'모집공고일\((20\d{2})\.(\d{1,2})\.(\d{1,2})\)', body)
             if age and as_of:
                 cutoff = date(*map(int, as_of.groups())).isoformat()
@@ -50,7 +55,7 @@ def eligibility_candidates(document):
                     'notice_age', as_of=cutoff, minor_exceptions=True)
     if family:
         for page in pages:
-            age = re.search(r'미성년자\((\d+)세 미만\)[^\n]*', page.get('text') or '')
+            age = re.search(r'미성년자\((?:만\s*)?(\d+)세 미만\)[^\n]*', page.get('text') or '')
             if age:
                 add('age', '>=', int(age.group(1)), '세', page['pdf_page'], age.group(),
                     'notice_age', as_of='신청일', minor_exceptions=True)
@@ -74,7 +79,16 @@ def eligibility_candidates(document):
         return []
     if general and not {'household_home', 'district', 'prior_resident', 'notice_age', 'general_priority'}.issubset(kinds):
         return []
-    return found
+    return found + spouse_candidates(document)
+
+
+def spouse_candidates(document):
+    for page in document.get("pages", []):
+        text=page.get("text", "")
+        match=re.search(r"배우자가\s*국내(?:에)?\s*거주하지\s*않는[\s\S]*?공급\s*신청이?\s*(?:불가|불가능)[^\n]*",text)
+        if match:
+            return [dict(field="spouse_eligible",operator="required",value=None,unit="여부",pdf_page=page["pdf_page"],quote=match.group(),scope={"kind":"spouse_registration"})]
+    return []
 
 
 def add_eligibility_rules(bundle, documents, rules):
@@ -84,9 +98,20 @@ def add_eligibility_rules(bundle, documents, rules):
         if not candidates:
             continue
         is_family = any(item['scope']['kind'] == 'family_membership' for item in candidates)
+        direct = any(x['scope']['kind']=='direct_purchase_priority' for x in candidates)
         replaced_fields = {'age', 'homeless', 'residence', 'subscription_account', 'family_eligible',
                            'registered_district', 'not_prior_resident'} if is_family else {
                            'age', 'homeless', 'residence', 'registered_district', 'not_prior_resident'}
+        replaced_fields |= {'spouse_eligible','priority_eligible','residence_eligible'}
+        if direct:
+            replaced_fields |= {'subscription_account'}
+            # 숫자·별도 적용범위가 있는 제한은 없애지 않는다. 미지원 제한이 남으면
+            # no_imported_asset_limits 관문에서 보류하며 원문 검토를 계속한다.
+            result.rules=[r for r in result.rules if not (
+                r.field in ('assets','car_value') and r.value is None
+                and not r.scope_constraints and not r.exceptions and not r.missing_dependencies
+                and any(result.evidence.get(e) and result.evidence[e].document_sha256==doc.get('sha256')
+                        for e in r.evidence_ids))]
         # 자격 문구의 같은 원문만 대체한다. 다른 첨부에서 확인한 규칙을 지우지 않는다.
         result.rules = [rule for rule in result.rules if not (
             rule.field in replaced_fields and any(result.evidence.get(identity)
@@ -100,7 +125,7 @@ def add_eligibility_rules(bundle, documents, rules):
             result.rules.append(Rule(identity, bundle.key.provider, route, '전체', item['field'],
                 item['operator'], item['value'], item['unit'], [identity], subject='본인',
                 scope_constraints={'source_eligibility': item['scope']}))
-        if not is_family:
+        if not is_family and not direct:
             for rule in result.rules:
                 if rule.scope_constraints.get('asset_birth_scope'):
                     rule.scope_constraints['route_applicability'] = ['1순위 장애인', '2순위 일반', '2순위 장애인']
@@ -134,6 +159,16 @@ def family_status(profile):
 def source_profile_value(profile, rule):
     scope = rule.scope_constraints['source_eligibility']
     kind = scope['kind']
+    if kind == 'spouse_registration':
+        value=profile.get('spouse_registration')
+        return (True if value in ('배우자 없음','국내 거주 내국인','등록된 외국인 배우자') else
+                False if value=='미등록 외국인·해외 거주 재외국민' else None)
+    if kind == 'residence_unrestricted':
+        return True
+    if kind == 'direct_purchase_priority':
+        value=profile.get('general_priority')
+        if value in (None,'','모름'):return None
+        return value in ('생계·의료급여 수급','주거·교육급여 수급','차상위계층','지원대상 한부모가족')
     if kind == 'household_home':
         if profile.get('home') == '주택 보유' or profile.get('family_home') == '주택 보유':
             return False

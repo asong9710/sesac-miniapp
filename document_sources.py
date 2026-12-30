@@ -332,7 +332,7 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
             media = 'application/pdf' if data.lstrip().startswith(b'%PDF-') else ('application/hwpx' if 'hwpx' in (title + url).lower() else 'application/xlsx')
             item = Attachment(digest, digest, role, url, media, title)
             attachments.append(item)
-            if role == 'notice':
+            if role in ('notice', 'correction'):
                 if media == 'application/pdf':
                     score = _notice_pdf_match_score(data, title, {**notice, 'name': notice.get('name') or notice.get('title')})
                 else:

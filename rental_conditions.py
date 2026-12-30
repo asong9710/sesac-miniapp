@@ -14,13 +14,15 @@ REQUIRED = {
 }
 
 
-def required_rental_fields(title):
+def required_rental_fields(title, rules=None):
+    if rules and any((r.scope_constraints.get('source_eligibility') or {}).get('kind')=='direct_purchase_priority' for r in rules.rules):
+        return {'homeless','age','monthly_income','priority_eligible','residence_eligible'}
     return next((fields for term, fields in REQUIRED.items() if term in title), {'unsupported_program'})
 
 
 def build_rental_rules(bundle, rules: RuleSet) -> RuleSet:
     result = deepcopy(rules)
-    required = required_rental_fields(bundle.facts.get('title') or bundle.facts.get('name') or '')
+    required = required_rental_fields(bundle.facts.get('title') or bundle.facts.get('name') or '', result)
     present = {r.field for r in result.rules if r.state == 'verified'}
     missing = sorted(required - present)
     for rule in result.rules:
@@ -110,6 +112,10 @@ def _normalized_rule_value(rule):
 
 def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]:
     import json
+    if (profile.values.get('children')=='없음' and (profile.values.get('newborn')=='예' or profile.values.get('recent_children') in ('1명','2명 이상'))
+            or profile.values.get('marriage')=='기혼' and (
+                profile.values.get('single_parent')=='예' or profile.values.get('spouse_registration')=='배우자 없음')):
+        return [EligibilityResult('unknown',['가족·자녀 입력이 서로 모순됩니다.'],['가족·자녀 입력 확인'])]
     from rental_asset_scopes import select_asset_scope_rules
     rules = select_asset_scope_rules(profile.values, rules)
     common_routes = {"공통", "전체", "모든 공급"}

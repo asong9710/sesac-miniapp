@@ -51,9 +51,10 @@ def income_candidates(document):
     all_text = '\n'.join(str(page.get('text') or '') for page in pages)
     for page in pages:
         text = str(page.get('text') or '')
+        text = re.sub(r'(?<=인),(?=가구)', '', text)
         if not re.search(r'구분\s+2인가구\s+3인가구', text):
             continue
-        pairs = re.findall(r'(\d{2,3})%\s*이하\s*\(본인과 배우자(?:가|\s*모두).*?(\d{2,3})%\s*이하', all_text)
+        pairs = re.findall(r'(\d{2,3})%\s*이하\s*\(본인과 배우자(?:가|\s*모두)[^%]{0,100}?(\d{2,3})%', all_text, re.S)
         if not pairs:
             pairs = re.findall(r'(\d{2,3})%\s*\(본인과 배우자(?:가|\s*모두).*?(\d{2,3})%\)', all_text)
         if not pairs:
@@ -599,6 +600,15 @@ def income_scope_links(document, pdf_page, threshold_percent):
                 'profile_requirements': requirements, 'evidence_quotes': evidence_quotes}
 
     links = []
+    from rental_program_variants import direct_purchase_document
+    if direct_purchase_document(document) and threshold_percent in (70,100):
+        quote = full_text.split('■ 소득보유기준')[0]
+        if '■ 세부 자격요건' not in quote:
+            return []
+        matched = link('1순위 장애인' if threshold_percent==70 else '2순위 일반',
+                       '장애인 소득 기준' if threshold_percent==70 else '일반 소득 기준',
+                       {'general_disability':'예'} if threshold_percent==70 else {},quote)
+        return [matched] if matched else []
     if ('다자녀 전세임대주택이란' in document_text and '2명 이상의 직계비속' in document_text
             and threshold_percent == 70):
         newborn = source_line(lambda line: '신생아가구' in line and '70%' in line)
@@ -685,6 +695,19 @@ def add_income_candidate_rules(bundle, documents, rules, *, candidates_by_docume
         def replaced_income(rule):
             if rule.field != 'monthly_income' or rule.scope_constraints:
                 return False
+            # 숫자 미확정 LLM 자리표시자는 같은 원문의 두 소득 경로·7개 열이
+            # 모두 구조화된 경우에만 실제 표 규칙으로 대체한다.
+            bands = {(item.get('scope') or {}).get('income_band') for item in items}
+            sizes = {(item.get('scope') or {}).get('household_size') for item in items}
+            if (rule.value is None and rule.state in ('candidate','missing') and not rule.missing_dependencies
+                    and not rule.exceptions and rule.route in ('공통','전체','모든 공급')
+                    and bands == {'기본','본인·배우자 모두 소득 있음'} and sizes == set(range(2,9))):
+                for identity in rule.evidence_ids:
+                    evidence=result.evidence.get(identity)
+                    if evidence and evidence.document_sha256==document.get('sha256') and evidence.pdf_page in covered_pages:
+                        percents={int(v) for v in re.findall(r'(\d{2,3})%',evidence.quote)}
+                        if percents and percents==covered_percents:
+                            return True
             covered = ((type(rule.value) in (int, float) and rule.value in covered_values)
                        or ('%' in rule.unit and type(rule.value) in (int, float) and rule.value in covered_percents))
             return bool(covered and any(result.evidence.get(identity)

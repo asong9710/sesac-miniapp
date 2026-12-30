@@ -4,7 +4,7 @@ from uuid import uuid4
 from document_sources import resolve_notice_bundle
 from document_sources import prepare_documents
 from notice_conditions import validate_rules, get_or_extract_rules
-from notice_contracts import RuleSourceSnapshot
+from notice_contracts import RuleSourceSnapshot, NoticeKey
 from rental_conditions import build_rental_rules, required_rental_fields
 from rental_asset_scopes import add_asset_scope_rules
 from rental_eligibility_scopes import add_eligibility_rules
@@ -17,6 +17,9 @@ from document_condition_candidates import (add_income_candidate_rules,
                                            resolve_unmapped_income_scopes)
 
 def process_rental_notice(notice,repo,*,supplied_attachments=None):
+    canonical=repo.canonical_notice_key(NoticeKey(str(notice.get('provider') or '공공임대'),str(notice['notice_id'])))
+    if canonical.source_id!=notice['notice_id'] or canonical.provider!=notice.get('provider'):
+        notice={**notice,'upstream_notice_id':notice['notice_id'],'provider':canonical.provider,'notice_id':canonical.source_id}
     bundle=resolve_notice_bundle(notice,repo,cache_ttl_seconds=900,supplied_attachments=supplied_attachments)
     if bundle.status!='fetched':
         return {'status':bundle.status,'issues':['공식 본문 확인 필요']}
@@ -33,7 +36,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     rules=add_income_candidate_rules(bundle,documents,rules,candidates_by_document=income_items)
     rules=add_asset_scope_rules(bundle,documents,rules)
     rules=add_eligibility_rules(bundle,documents,rules)
-    required=required_rental_fields(notice.get('title',''))
+    required=required_rental_fields(notice.get('title',''),rules)
     report=validate_rules(rules,documents,required_fields=required)
     income_crosscheck=income_candidate_review_context(documents,rules,candidates_by_document=income_items)
     rules=build_rental_rules(bundle,rules)

@@ -1,6 +1,6 @@
 {
   "de631baf924f": {
-    "base": {"birth":"1990-01-01","home":"무주택","family_home":"모두 무주택","household":3,"household_known":true,"household_monthly":400,"household_assets":20000,"household_car":1000,"recent_children":"없음","registered_district":"성북구","general_prior_resident":"아니요","general_priority":"해당 없음","general_disability":"아니요","marriage":"미혼","wedding":"아니요"},
+    "base": {"spouse_registration":"배우자 없음","birth":"1990-01-01","home":"무주택","family_home":"모두 무주택","household":3,"household_known":true,"household_monthly":400,"household_assets":20000,"household_car":1000,"recent_children":"없음","registered_district":"성북구","general_prior_resident":"아니요","general_priority":"해당 없음","general_disability":"아니요","marriage":"미혼","wedding":"아니요"},
     "cases": [
       {"name":"일반 2순위 기준 충족","changes":{},"route":"2순위 일반","expected":"satisfied"},
       {"name":"소득 초과","changes":{"household_monthly":500},"route":"2순위 일반","expected":"not_satisfied"},
@@ -26,7 +26,7 @@
     ]
   },
   "a4c7c51976ed": {
-    "base": {"birth":"1990-01-01","home":"무주택","family_home":"모두 무주택","household":3,"household_known":true,"household_monthly":1000,"household_assets":35000,"recent_children":"없음","both_earn":"아니요","marriage":"기혼","marriage_7years":"예","wedding":"아니요","children":"1명","child_under6":"아니요","newborn":"아니요","general_priority":"해당 없음","application_date":"2026-12-30"},
+    "base": {"spouse_registration":"국내 거주 내국인","birth":"1990-01-01","home":"무주택","family_home":"모두 무주택","household":3,"household_known":true,"household_monthly":1000,"household_assets":35000,"recent_children":"없음","both_earn":"아니요","marriage":"기혼","marriage_7years":"예","wedding":"아니요","children":"1명","child_under6":"아니요","newborn":"아니요","general_priority":"해당 없음","application_date":"2026-12-30"},
     "cases": [
       {"name":"유자녀 신혼 2순위","changes":{},"route":"2순위","expected":"satisfied"},
       {"name":"일반 소득 한도 초과","changes":{"household_monthly":1200},"route":"2순위","expected":"not_satisfied"},

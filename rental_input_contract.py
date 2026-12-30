@@ -3,6 +3,7 @@ from datetime import date
 
 
 _INPUTS = {
+    'spouse_registration': ('배우자 여부·국내 거주 및 등록 상태', ['배우자 없음','국내 거주 내국인','등록된 외국인 배우자','미등록 외국인·해외 거주 재외국민','모름'], '공고의 배우자 국내 거주·외국인 등록 요건을 확인합니다.'),
     'family_home': ('세대구성원 모두 무주택인가요?', ['모두 무주택', '주택 보유', '모름'],
                     '공고의 무주택 기준은 세대구성원 전체를 봅니다.'),
     'registered_district': ('현재 주민등록 시·군·구', [], '공고에 적힌 모집 대상 지역을 확인합니다.'),
@@ -116,6 +117,9 @@ def required_rental_inputs(rules, profile: dict) -> list[dict]:
         scope = (rule.scope_constraints or {}).get('source_eligibility') or {}
         source_rules.setdefault(scope.get('kind'), []).append((rule, scope))
     fields = {rule.field for rule in rules.rules}
+    if source_rules.get('spouse_registration'):
+        _add(output,rules,'spouse_registration',source_rule=source_rules['spouse_registration'][0][0])
+    direct=bool(source_rules.get('direct_purchase_priority'))
 
     if source_rules.get('household_home'):
         _add(output, rules, 'family_home', source_rule=source_rules['household_home'][0][0])
@@ -130,6 +134,9 @@ def required_rental_inputs(rules, profile: dict) -> list[dict]:
         _add(output, rules, 'general_prior_resident', source_rule=source_rules['prior_resident'][0][0])
 
     priority_rules = source_rules.get('general_priority') or []
+    if direct:
+        _add(output,rules,'general_priority',source_rule=source_rules['direct_purchase_priority'][0][0],
+             options=['해당 없음','생계·의료급여 수급','주거·교육급여 수급','차상위계층','지원대상 한부모가족','모름'])
     family_path = bool(source_rules.get('family_membership'))
     if not family_path and any(rule.route in ('1순위 장애인', '2순위 장애인') for rule in rules.rules):
         disability_rule = next(rule for rule in rules.rules if rule.route in ('1순위 장애인', '2순위 장애인'))
