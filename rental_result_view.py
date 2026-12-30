@@ -22,6 +22,12 @@ def _chosen_results(results):
         return unknown, None, REVIEW
     failed = [(result, rank) for result, rank in ranked if rank is not None and result.state == 'not_satisfied']
     if failed:
+        # 고르지 않은 복지 우선 자격보다 실제 적용 가능한 소득·자산 경로의 실패를 설명한다.
+        applicable = [(result, rank) for result, rank in failed
+                      if not any(check.get('field') == 'priority_eligible'
+                                 and check.get('outcome') == 'not_satisfied'
+                                 for check in result.checks)]
+        failed = applicable or failed
         best = min(rank for _result, rank in failed)
         return [result for result, rank in failed if rank == best], None, FAIL
     states = {result.state for result in results}

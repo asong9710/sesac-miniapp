@@ -100,3 +100,16 @@ def test_family_income_shows_three_person_dual_income_limit():
     result = build_rental_result_view({'family_members': 3, 'both_earn': '예', 'household_monthly': 1_000}, rules)
 
     assert result['checks'][0]['limit_value'] == 16_336_858
+
+
+def test_failed_route_shows_relevant_financial_failure_instead_of_unselected_priority():
+    from notice_contracts import EligibilityResult
+    from rental_result_view import _chosen_results
+    priority = EligibilityResult('not_satisfied', route='1순위 복지', checks=[
+        {'field':'priority_eligible','outcome':'not_satisfied','input_value':False}])
+    general = EligibilityResult('not_satisfied', route='2순위 일반', checks=[
+        {'field':'monthly_income','outcome':'satisfied','input_value':4000000},
+        {'field':'assets','outcome':'not_satisfied','input_value':260000000}])
+    selected, rank, status = _chosen_results([priority, general])
+    assert selected == [general]
+    assert rank is None
