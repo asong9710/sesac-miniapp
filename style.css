@@ -951,3 +951,4 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .r-row .u-result{text-align:right;line-height:1}.r-row .u-result small{display:block;margin-top:6px;font-size:11.5px;color:var(--u-mute,#6B655B)}
 .rp-tiles b.unk{color:#A8A296;font-weight:500}
 @media (max-width:640px){.r-row{grid-template-columns:48px minmax(0,1fr)}.r-row .u-result{grid-column:2;text-align:left}}
+.r-tags{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}

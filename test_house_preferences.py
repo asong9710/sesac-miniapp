@@ -8,7 +8,7 @@ class HousePreferencesTests(TestCase):
         app = card_app("many", filters_override=dict(regions=["경기"]), row_overrides=[dict(address="경기도 고양시 덕양구 중앙로 1"),
                                               dict(address="경기도 파주시 문산읍 2")])
         key = app.session_state.fixture_key
-        app.button(key="houses"+key).click().run()
+        app.button(key="why"+key).click().run()
         app.pills(key="hregion"+key).set_value("파주시").run()
         self.assertFalse(app.exception)
         self.assertIn("302호", markup(app))
@@ -19,7 +19,7 @@ class HousePreferencesTests(TestCase):
             dict(rank1_deposit="1000000", rank1_monthly_rent="300000", rank1_max_deposit="11000000",
                  rank1_max_monthly_rent="200000")])
         key = app.session_state.fixture_key
-        app.button(key="houses"+key).click().run()
+        app.button(key="why"+key).click().run()
         self.assertFalse(app.exception)
         self.assertIn("보증금 전환 시 희망 조건 충족", markup(app))
         self.assertIn('class="home-fit convert"', markup(app))
@@ -37,7 +37,7 @@ class HousePreferencesTests(TestCase):
     def test_nonmatching_house_remains_visible_and_old_sort_is_removed(self):
         app = card_app("many", filters_override=dict(rent=100000))
         self.assertFalse(app.exception)
-        app.button(key="houses"+app.session_state.fixture_key).click().run()
+        app.button(key="why"+app.session_state.fixture_key).click().run()
         self.assertFalse(app.exception)
         html = markup(app)
         self.assertIn("301호", html)

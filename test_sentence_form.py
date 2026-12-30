@@ -59,11 +59,9 @@ def test_filled_form_drops_the_counting_note():
 
 
 def test_title_block_is_gone():
-    """4안: 제목과 안내문 덩어리를 지우고 문장이 제목 노릇을 합니다."""
+    """공통 머리(H3): 경로 줄·단계 칩 덩어리 대신 한 줄 제목 하나만 둡니다."""
     app = input_app().run()
-    head = next(el.value for el in app.get("html") if 'class="phead' in el.value)
-    assert "phead-slim" in head
-    assert "<h1>" not in head
-    assert "신청 조건을 입력하세요" not in head
-    # 길잡이는 남겨 둡니다.
-    assert "조건 입력" in head and "단지 입지" in head
+    heads = [el.value for el in app.get("html") if 'class="u-h3"' in el.value]
+    assert heads and "내 조건으로 공고 찾기" in heads[0]
+    assert not [el for el in app.get("html") if 'class="phead' in el.value]
+    assert "<h1>" not in heads[0]

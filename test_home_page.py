@@ -1,5 +1,6 @@
 """메인 화면은 확정된 시안을 그대로 띄우고, 두 선택지로 화면을 옮깁니다."""
 from unittest import TestCase
+from unittest.mock import patch
 
 from test_ui_helpers import input_app
 
@@ -39,7 +40,9 @@ class HomePageTests(TestCase):
         for value, view in (("rent", "공공임대"), ("sub", "분양 청약")):
             app = home_app()
             app.query_params["view"] = value
-            app.run()
+            # 이 시험은 화면 이동만 봅니다. 분양 화면이 실제·가짜 저장소에 붙지 않게 연결 실패로 둡니다.
+            with patch("subscription_view.open_repository", side_effect=RuntimeError("시험")):
+                app.run()
             self.assertFalse(app.exception)
             self.assertEqual(app.session_state.view, view)
 
@@ -91,4 +94,5 @@ class HomePageTests(TestCase):
         self.assertIn("고민해볼 만함", html)
         self.assertIn("나중 나온 단지는 값이 높습니다.", html)
         self.assertNotIn("두 번째 문장은 카드에 싣지 않습니다", html)
-        self.assertIn("★★★★☆", html)
+        # 공통 결과 표시: 채운 별 넷과 빈 별 하나(<i>)입니다.
+        self.assertIn("★★★★<i>★</i>", html)
