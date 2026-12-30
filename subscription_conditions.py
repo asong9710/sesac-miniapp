@@ -182,9 +182,14 @@ def build_subscription_facts(notice: dict, models: list[dict], rules=None) -> di
 def build_unit_plans(rules, housing_types=None, contract_period=None, move_in_window=None):
     from collections import defaultdict
     from datetime import date
+    # 주택형이 아닌 범위는 주택형 계획으로 세우지 않습니다. 공고 전체에 걸리는 규칙은
+    # unit_scope 를 "전체"로 적게 돼 있는데, 그 값으로 들어온 총 분양대금 같은 금액에는
+    # 회차가 붙을 수 없어 합계 대조에서 떨어지고, 그 한 줄이 공고 전체를 막습니다.
+    generic = {"전체", "공통", "일반", "해당주택형/호수", "확인필요", "확인못함"}
     groups = defaultdict(list)
     for rule in rules:
-        if rule.unit_scope and rule.field in {"price", "payment_amount", "mandatory_option"}:
+        if (rule.unit_scope and re.sub(r"\s+", "", rule.unit_scope) not in generic
+                and rule.field in {"price", "payment_amount", "mandatory_option"}):
             groups[(rule.route, rule.unit_scope)].append(rule)
     result = []
     for (route, scope), items in groups.items():
