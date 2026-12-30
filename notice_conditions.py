@@ -16,7 +16,7 @@ SCHEMA_VERSION = "5"
 DOCUMENT_SCHEMA_VERSION = "13"
 # 저장된 규칙을 통째로 버리고 새로 뽑고 싶을 때 올립니다. 저장소는 덮어쓰기를 막으므로
 # 이 수가 유일한 되돌리기 수단입니다.
-EXTRACTION_ROUND = "1"
+EXTRACTION_ROUND = "2"
 # 사유가 남으면 몇 번까지 다시 뽑아 볼지입니다. 깨끗하게 나오면 거기서 멈춥니다.
 EXTRACTION_TRIES = 3
 TERMS = ("자격", "소득", "자산", "무주택", "자동차", "거주", "청약통장", "전매", "거주의무",
@@ -214,7 +214,12 @@ def _supply_table_rows(page, table_index, table, titles):
                          for cell in row)), None)
     if start is None:
         return []
-    labels = _column_labels(table[start:start + 2])
+    # 머리글이 몇 줄인지는 공고마다 다릅니다. "분양가격"을 한 줄에 쓰고 대지비·건축비·계를
+    # 아래 두 줄에 나눠 적는 공고가 있어, 두 줄로 못 박으면 "분양가격 계" 열을 놓칩니다.
+    # 금액이 처음 나오는 줄 앞까지를 머리글로 봅니다.
+    data_at = next((index for index in range(start + 1, len(table))
+                    if any(_money(cell) is not None for cell in (table[index] or []))), start + 2)
+    labels = _column_labels(table[start:data_at])
     unit_at, floor_at, price_at, payment_at = _supply_columns(labels)
     if unit_at is None or price_at is None or not payment_at:
         return []
