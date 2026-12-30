@@ -129,6 +129,27 @@ APPLICATION_WINDOW_DAYS=21
 # 모집공고일 기준으로 한 해치를 불러옵니다. 접수는 공고가 난 지 한참 뒤일 수 있습니다.
 LOOKBACK_DAYS=365
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_subscription_notices(start, end):
+    """청약홈 공고를 한 시간 동안 받아 둡니다.
+
+    화면을 다시 그릴 때마다 한 해치를 새로 받으면 느리고, 청약홈에도 부담입니다."""
+    return fetch_subscription_notices(start, end)
+
+
+def has_special_supply(notice):
+    """특별공급 물량이 있는 공고인지 봅니다.
+
+    세대수를 못 읽었으면 참으로 둡니다. 확인 못 한 공고까지 목록에서 빼면 없는 것과
+    아직 모르는 것을 함께 숨기게 되어, 읽는 사람이 빠진 줄도 모릅니다."""
+    try:
+        models=cached_house_types(notice['house_manage_no'],notice['pblanc_no'],False)
+    except Exception:
+        return True
+    selection=supply_selection(models,'special')
+    return not selection['complete'] or bool(selection['items'])
+
+
 def visible_cards(notices, as_of, within_days=APPLICATION_WINDOW_DAYS):
     cards=[]
     for notice in filter_seoul_gyeonggi_notices(
@@ -396,28 +417,33 @@ def render_analysis(analysis, selection=None, all_rows=None):
 
 def render_subscription_page():
     st.title('분양 청약')
-    st.write('서울·경기에서 앞으로 3주 안에 접수를 시작하는 공고를 확인합니다.')
+    st.write('서울·경기에서 앞으로 3주 안에 접수가 있는 공고를 확인합니다.')
     if not configured():
         st.warning('공공데이터 서비스 인증 설정을 확인해 주세요.')
         return
     today_value=today()
-    # 모집공고일 범위는 사용자가 고를 일이 아닙니다. 오래전에 난 공고도 접수는 곧일 수 있어
-    # 한 해치를 통째로 불러오고, 보여 줄 공고는 접수 시작일(3주)로 추립니다.
-    if st.button('청약홈 공고 불러오기',key='subscription_fetch'):
-        try:
-            st.session_state.subscription_notices=fetch_subscription_notices(
-                today_value-timedelta(days=LOOKBACK_DAYS), today_value)
-            st.session_state.subscription_notice_error=''
-        except Exception:
-            st.session_state.subscription_notice_error='청약홈 조회 연결을 확인한 뒤 다시 시도해 주세요.'
+    # 들어오면 바로 보여 줍니다. 누를 버튼을 하나 두면, 화면이 비어 있는 것이 자료가 없어서인지
+    # 아직 안 눌러서인지 알 수 없습니다. 한 시간 동안은 받아 둔 것을 씁니다.
+    if 'subscription_notices' not in st.session_state:
+        with st.spinner('청약홈에서 공고를 불러오고 있습니다.'):
+            try:
+                st.session_state.subscription_notices=cached_subscription_notices(
+                    today_value-timedelta(days=LOOKBACK_DAYS), today_value)
+                st.session_state.subscription_notice_error=''
+            except Exception:
+                st.session_state.subscription_notices=[]
+                st.session_state.subscription_notice_error='청약홈 조회 연결을 확인한 뒤 다시 시도해 주세요.'
     if st.session_state.get('subscription_notice_error'):
         st.error(st.session_state.subscription_notice_error)
     cards=visible_cards(st.session_state.get('subscription_notices',[]),today_value)
     cards.sort(key=lambda c: str(c['route'].get('start') or '9999-99-99'))
     group=st.segmented_control('공급 유형',list(GROUPS),format_func=GROUPS.get,default='special',required=True,key='subscription_group')
     filtered=[c for c in cards if c['route'].get('group',c['route']['kind'])==group]
+    # 특별공급 물량이 없는 공고는 특별공급 칩에서 뺍니다. 볼 것이 없는데 자리만 찹니다.
+    if group=='special':
+        filtered=[c for c in filtered if has_special_supply(c['notice'])]
     if not filtered:
-        st.info('앞으로 3주 안에 접수를 시작하는 이 유형의 공고가 없습니다.')
+        st.info('앞으로 3주 안에 접수가 있는 이 유형의 공고가 없습니다.')
         return
     try:
         repo=open_repository()
@@ -445,10 +471,6 @@ def render_subscription_page():
             scoped = special_result(repo,analysis,models) if analysis and route['kind']=='special' else None
             scoped_analysis = scoped.get('analysis') if scoped and scoped.get('status') == 'published' else None
 
-            # 특별공급이 0세대로 정확히 읽힌 공고는 분석할 것이 없습니다. 자료를 확인
-            # 못 한 것과 같은 말로 적으면, 없는 것을 못 찾은 것처럼 읽힙니다.
-            no_special = (route['kind']=='special' and selection['complete']
-                          and not selection['items'])
             fallback=STATUS.get(processing['status'],'분석 준비 중') if processing['status'] != 'discovered' else '분석 준비 중'
             card_analysis = scoped_analysis if route['kind']=='special' else analysis
             card_label = '특별공급 분석 · ' if route['kind']=='special' else '공고 전체 분석 · '
@@ -456,13 +478,11 @@ def render_subscription_page():
             supply_text = (f"{route['label']} {selection['total']}세대 · {len(selection['items'])}개 주택형"
                            if selection['complete'] else f"{route['label']} 공급 세대수·주택형 확인 필요")
             # 결론 한 줄입니다. 별점은 카드에 두지 않고 펼친 상세에 남깁니다.
-            verdict_text = ('이 공고에는 특별공급 물량이 없습니다.' if no_special
-                            else card_analysis['verdict'] if card_analysis
+            verdict_text = (card_analysis['verdict'] if card_analysis
                             else (scope_fallback if analysis and route['kind']=='special' else fallback))
             # 특별공급 카드의 배지는 특별공급 분석의 상태를 따릅니다. 공고 전체 분석이
             # 공개됐어도 이 유형의 검토가 멈춰 있으면 "분석 공개 완료"라 적을 수 없습니다.
-            card_status = ('not_applicable' if no_special
-                           else scoped.get('status') if route['kind'] == 'special' and scoped
+            card_status = (scoped.get('status') if route['kind'] == 'special' and scoped
                            else processing['status'])
             st.html(notice_card_head(
                 notice['name'], STATUS.get(card_status, '분석 준비 중'),
@@ -500,10 +520,7 @@ def render_subscription_page():
                             analysis=None
                 if analysis and route['kind']=='special':
                     scoped = special_result(repo,analysis,models)
-                    if no_special:
-                        st.write('이 공고에는 특별공급 물량이 없어 특별공급 분석을 하지 않습니다. '
-                                 '일반공급이나 무순위/잔여세대를 확인해 주세요.')
-                    elif not scoped and selection['complete'] and selection['items']:
+                    if not scoped and selection['complete'] and selection['items']:
                         special_requested = base_requested or st.button('특별공급 분석·검토',key=f"special_analysis_{notice['notice_id']}")
                         if special_requested:
                             with st.spinner('특별공급 주택형에 맞춰 분석하고 독립 검토하고 있습니다.'):
