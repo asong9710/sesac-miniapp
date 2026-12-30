@@ -321,10 +321,11 @@ def render_analysis(analysis, selection=None, all_rows=None):
     comparisons=(contexts.get('market') or {}).get('unit_comparisons') or []
     if comparisons:
         with st.expander('주변 아파트 실거래 비교',expanded=True):
-            st.caption('같은 법정동의 취소되지 않은 실거래 중 전용면적과 준공연도를 비교합니다. 직선거리 기준 주변 단지 목록은 아닙니다.')
+            st.caption('최근 12개월 동안 취소되지 않은 실거래 중 전용면적과 준공연도가 비슷한 거래를 비교합니다. 같은 법정동에서 '
+                       '3건이 안 되면 경계를 맞댄 인접 법정동, 그래도 안 되면 같은 시·군·구로 넓힙니다. 직선거리 기준 주변 단지 목록은 아닙니다.')
             for comparison in comparisons:
                 target=comparison.get('comparison') or {}
-                st.write(f"주택형 {target.get('unit_scope') or '확인 필요'} · 전용 {target.get('area','확인 필요')}㎡ · 최근 {comparison.get('period_months','?')}개월")
+                st.write(f"주택형 {target.get('unit_scope') or '확인 필요'} · 전용 {target.get('area','확인 필요')}㎡ · {comparison.get('scope_label') or '같은 법정동'} · 최근 {comparison.get('period_months','?')}개월")
                 price=comparison.get('supply_price_won')
                 median=comparison.get('median_price_won')
                 if type(price) is int:

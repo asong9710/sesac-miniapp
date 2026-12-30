@@ -23,22 +23,39 @@ def compare_transactions(rows, facts, as_of):
     target = facts.get('comparison') or {}
     if not all(target.get(k) for k in ('area','build_year','districts')):
         return {'status':'needs_source','reason':'비교 면적·준공연도·생활권 확인 필요','transactions':[]}
-    def eligible(row, months):
+    home_code = target.get('lawd_code')
+    def in_dong(row, dong, code):
+        # 읍·면 지역은 실거래 응답의 동 이름이 "진위면 갈곶리"처럼 리까지 붙어 옵니다.
+        # 다른 시·군·구에 같은 이름의 동이 있을 수 있어 코드가 있으면 코드도 맞춥니다.
+        return ((row['district']==dong or str(row['district']).startswith(dong+' '))
+                and (not code or not row.get('lawd_code') or row['lawd_code']==code))
+    def in_scope(row, scope):
+        if scope == '법정동':
+            return any(in_dong(row, d, home_code) for d in target['districts'])
+        if scope == '인접동':
+            return any(in_dong(row, n['district'], n.get('lawd_code')) for n in target.get('neighbors') or [])
+        return not home_code or not row.get('lawd_code') or row['lawd_code']==home_code
+    def eligible(row, scope):
         try:
-            # 읍·면 지역은 실거래 응답의 동 이름이 "진위면 갈곶리"처럼 리까지 붙어 옵니다.
-            # 이름이 정확히 같아야만 받으면 진위역 서희스타힐스처럼 읍·면 단지는 거래가 0건이 됩니다.
-            return (not row.get('cancelled')
-                    and any(row['district']==d or str(row['district']).startswith(d+' ') for d in target['districts'])
+            return (not row.get('cancelled') and in_scope(row, scope)
                     and .9 * target['area'] <= row['area'] <= 1.1 * target['area']
                     and abs(row['build_year'] - target['build_year']) <= 5
-                    and months_before(as_of,months) <= date.fromisoformat(row['date']) <= as_of)
+                    and months_before(as_of,12) <= date.fromisoformat(row['date']) <= as_of)
         except (KeyError,TypeError,ValueError):
             return False
-    selected = [r for r in rows if eligible(r,12)]
-    months = 12
+    # 같은 법정동 → 인접 법정동 → 같은 시·군·구 순으로, 모두 최근 12개월에서 3건이 모이는
+    # 첫 범위를 씁니다. 같은 동에 비슷한 신축이 없는 단지(청계·장안 소형 등)도 비교가 됩니다.
+    months, selected = 12, []
+    for scope in ('법정동','인접동','시군구'):
+        selected = [r for r in rows if eligible(r, scope)]
+        if len(selected) >= 3:
+            break
     if len(selected) < 3:
-        selected = [r for r in rows if eligible(r,24)]
-        months = 24
+        scope = '법정동'
+        selected = [r for r in rows if eligible(r, scope)]
+    names = '·'.join(n['district'] for n in target.get('neighbors') or [])
+    area_label = {'법정동':'같은 법정동','인접동':f'인접 법정동({names})' if names else '인접 법정동',
+                  '시군구':'같은 시·군·구'}[scope]
     latest_by_building={}
     for row in selected:
         name=str(row.get('name') or '').strip()
@@ -57,7 +74,8 @@ def compare_transactions(rows, facts, as_of):
             'difference_won':price-median_price if type(price) is int and median_price is not None else None,
             'period_months':months,'checked_at':as_of.isoformat(),'source_url':SOURCE,
             'reason':'' if len(selected)>=3 else '비교 가능한 실거래 3건 미만',
-            'comparison':target, 'limitations':'같은 법정동의 신고 거래이며 직선거리·도보권을 뜻하지 않습니다. 분양가는 주택형별 최고가이며 확장비와 옵션의 포함 여부는 공고문을 확인해야 합니다. 거래 시점·연식·층·면적 차이가 있어 차액은 확정 수익이 아닙니다.'}
+            'scope':scope, 'scope_label':area_label,
+            'comparison':target, 'limitations':area_label+'의 신고 거래이며 직선거리·도보권을 뜻하지 않습니다. 분양가는 주택형별 최고가이며 확장비와 옵션의 포함 여부는 공고문을 확인해야 합니다. 거래 시점·연식·층·면적 차이가 있어 차액은 확정 수익이 아닙니다.'}
 
 
 def fetch_month(code, month, key):
@@ -142,6 +160,53 @@ def comparison_targets(facts, address):
             for model in facts.get('housing_types',[]) if model.get('area')]
 
 
+def _legal_dong_at(lat, lng, key):
+    response = requests.get('https://dapi.kakao.com/v2/local/geo/coord2regioncode.json',
+                            params={'x': lng, 'y': lat}, headers={'Authorization': 'KakaoAK ' + key}, timeout=10)
+    response.raise_for_status()
+    found = next((d for d in response.json().get('documents', []) if d.get('region_type') == 'B'), None)
+    if not found or len(found.get('code') or '') != 10:
+        return None
+    return found['code'][:5], found['region_3depth_name']
+
+
+@lru_cache(maxsize=64)
+def adjacent_dongs(lat, lng, directions=16, step_km=0.12, limit_km=4.0):
+    """단지에서 16방향으로 조금씩 나아가며 법정동이 처음 바뀌는 곳의 동을 모읍니다.
+    경계를 처음 넘은 곳이므로 단지 동과 경계를 맞댄 인접 법정동입니다. 실거래 자료에는
+    인접 정보가 없어 카카오 좌표→법정동 변환으로 찾습니다. 아주 짧게만 맞닿은 동은 빠질 수 있습니다."""
+    import math
+    from concurrent.futures import ThreadPoolExecutor
+    from surroundings import kakao_key
+    key = kakao_key()
+    if not key:
+        return ()
+    home = _legal_dong_at(lat, lng, key)
+    def walk(index):
+        angle = math.radians(index * 360 / directions)
+        for i in range(1, int(limit_km / step_km) + 1):
+            d = i * step_km
+            point = (lat + d / 111 * math.cos(angle),
+                     lng + d / (111 * math.cos(math.radians(lat))) * math.sin(angle))
+            found = _legal_dong_at(*point, key)
+            if found and found != home:
+                return found
+        return None
+    with ThreadPoolExecutor(max_workers=directions) as executor:
+        found = {item for item in executor.map(walk, range(directions)) if item}
+    return tuple(sorted(found))
+
+
+def _complex_point(facts):
+    from surroundings import address_candidates
+    from subscription_location import _named_candidates
+    address = facts.get('address') or ''
+    candidates = address_candidates(address)
+    if len(candidates) != 1:
+        candidates = _named_candidates(facts.get('name'), address) or candidates
+    return candidates[0]['point'] if len(candidates) == 1 else None
+
+
 def fetch_market_context(facts, as_of):
     # 공공데이터포털에서 실거래 API 사용 승인을 받은 계정의 공통 키도 사용할 수 있다.
     key = (os.getenv('MOLIT_API_KEY') or os.getenv('MYHOME_API_KEY') or '').strip()
@@ -152,9 +217,20 @@ def fetch_market_context(facts, as_of):
         targets=comparison_targets(facts,address) if address else []
         if not targets:
             return {'status':'needs_source','reason':'공식 주소의 법정동 코드·면적·입주연도 확인 필요','source_url':SOURCE}
+        home_code=targets[0]['lawd_code']
+        try:
+            point=_complex_point(facts)
+            neighbors=[{'lawd_code':code,'district':dong} for code,dong in adjacent_dongs(*point)] if point else []
+        except (requests.RequestException,ValueError,KeyError,IndexError):
+            neighbors=[]
+        for target in targets:
+            target['neighbors']=neighbors
+        # 최근 12개월만 봅니다. 인접 동이 다른 시·군·구에 있으면 그 시·군·구도 조회합니다.
         rows=[]
-        for offset in range(24):
-            rows.extend(fetch_month(targets[0]['lawd_code'],months_before(as_of.replace(day=1),offset).strftime('%Y%m'),key))
+        for code in dict.fromkeys([home_code]+[n['lawd_code'] for n in neighbors]):
+            for offset in range(13):
+                month=fetch_month(code,months_before(as_of.replace(day=1),offset).strftime('%Y%m'),key)
+                rows.extend({**row,'lawd_code':code} for row in month)
         comparisons=[compare_transactions(rows,{'comparison':target},as_of) for target in targets]
         status=('verified' if all(c['status']=='verified' for c in comparisons) else
                 'partial' if any(c['status']=='verified' for c in comparisons) else 'needs_source')
