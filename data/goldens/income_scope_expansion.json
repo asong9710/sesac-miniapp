@@ -9,10 +9,38 @@
       "format": "순위별 서술형 기준과 괄호 안 가구원수 금액 목록",
       "expected_extractor_behavior": "supported",
       "cases": [
-        {"page": 3, "rank": 2, "subject": "본인과 부모", "household_size": 1, "amount_won": 4576036, "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"},
-        {"page": 3, "rank": 2, "subject": "본인과 부모", "household_size": 2, "amount_won": 6452897, "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"},
-        {"page": 3, "rank": 2, "subject": "본인과 부모", "household_size": 3, "amount_won": 8168429, "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"},
-        {"page": 3, "rank": 3, "subject": "본인", "household_size": 1, "amount_won": 4576036, "quote": "- (1인) 4,576,036원 자동차 4,542만원 이하"}
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 2,
+          "amount_won": 6452897,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 3,
+          "amount_won": 8168429,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 3,
+          "subject": "본인",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원 자동차 4,542만원 이하"
+        }
       ]
     },
     {
@@ -23,17 +51,64 @@
       "expected_extractor_behavior": "supported",
       "expected_links_by_threshold": {
         "70": [
-          {"route": "2순위", "label": "신생아 가구 소득 기준", "profile_requirements": {"newborn": "예", "family_benefit": "해당 없음"}},
-          {"route": "3순위", "label": "일반 소득 기준", "profile_requirements": {}}
+          {
+            "route": "2순위",
+            "label": "신생아 가구 소득 기준",
+            "profile_requirements": {
+              "newborn": "예",
+              "family_benefit": "해당 없음"
+            }
+          },
+          {
+            "route": "3순위",
+            "label": "일반 소득 기준",
+            "profile_requirements": {}
+          }
         ]
       },
       "cases": [
-        {"page": 1, "threshold_percent": 70, "household_size": 3, "amount_won": 5717900, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
-        {"page": 1, "threshold_percent": 70, "household_size": 4, "amount_won": 6161541, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
-        {"page": 1, "threshold_percent": 70, "household_size": 5, "amount_won": 6528890, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
-        {"page": 1, "threshold_percent": 70, "household_size": 6, "amount_won": 6934384, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
-        {"page": 1, "threshold_percent": 70, "household_size": 7, "amount_won": 7339879, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
-        {"page": 1, "threshold_percent": 70, "household_size": 8, "amount_won": 7745373, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"}
+        {
+          "page": 1,
+          "threshold_percent": 70,
+          "household_size": 3,
+          "amount_won": 5717900,
+          "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"
+        },
+        {
+          "page": 1,
+          "threshold_percent": 70,
+          "household_size": 4,
+          "amount_won": 6161541,
+          "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"
+        },
+        {
+          "page": 1,
+          "threshold_percent": 70,
+          "household_size": 5,
+          "amount_won": 6528890,
+          "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"
+        },
+        {
+          "page": 1,
+          "threshold_percent": 70,
+          "household_size": 6,
+          "amount_won": 6934384,
+          "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"
+        },
+        {
+          "page": 1,
+          "threshold_percent": 70,
+          "household_size": 7,
+          "amount_won": 7339879,
+          "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"
+        },
+        {
+          "page": 1,
+          "threshold_percent": 70,
+          "household_size": 8,
+          "amount_won": 7745373,
+          "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"
+        }
       ]
     },
     {
@@ -43,32 +118,385 @@
       "format": "50·70·100% 세 기준 행 × 1~7인 7열 표",
       "expected_extractor_behavior": "supported",
       "expected_links_by_threshold": {
-        "50": [{"route": "2순위 일반", "label": "일반 소득 기준", "profile_requirements": {}}],
-        "70": [{"route": "1순위 장애인", "label": "장애인 소득 기준", "profile_requirements": {"general_disability": "예"}}],
-        "100": [{"route": "2순위 장애인", "label": "장애인 소득 기준", "profile_requirements": {"general_disability": "예"}}]
+        "50": [
+          {
+            "route": "2순위 일반",
+            "label": "일반 소득 기준",
+            "profile_requirements": {}
+          }
+        ],
+        "70": [
+          {
+            "route": "1순위 장애인",
+            "label": "장애인 소득 기준",
+            "profile_requirements": {
+              "general_disability": "예"
+            }
+          }
+        ],
+        "100": [
+          {
+            "route": "2순위 장애인",
+            "label": "장애인 소득 기준",
+            "profile_requirements": {
+              "general_disability": "예"
+            }
+          }
+        ]
       },
       "cases": [
-        {"page": 4, "threshold_percent": 50, "household_size": 1, "amount_won": 2669354, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
-        {"page": 4, "threshold_percent": 50, "household_size": 2, "amount_won": 3519762, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
-        {"page": 4, "threshold_percent": 50, "household_size": 3, "amount_won": 4084215, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
-        {"page": 4, "threshold_percent": 50, "household_size": 4, "amount_won": 4401101, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
-        {"page": 4, "threshold_percent": 50, "household_size": 5, "amount_won": 4663493, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
-        {"page": 4, "threshold_percent": 50, "household_size": 6, "amount_won": 4953132, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
-        {"page": 4, "threshold_percent": 50, "household_size": 7, "amount_won": 5242771, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
-        {"page": 4, "threshold_percent": 70, "household_size": 1, "amount_won": 3432027, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
-        {"page": 4, "threshold_percent": 70, "household_size": 2, "amount_won": 4693016, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
-        {"page": 4, "threshold_percent": 70, "household_size": 3, "amount_won": 5717900, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
-        {"page": 4, "threshold_percent": 70, "household_size": 4, "amount_won": 6161541, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
-        {"page": 4, "threshold_percent": 70, "household_size": 5, "amount_won": 6528890, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
-        {"page": 4, "threshold_percent": 70, "household_size": 6, "amount_won": 6934384, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
-        {"page": 4, "threshold_percent": 70, "household_size": 7, "amount_won": 7339879, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
-        {"page": 4, "threshold_percent": 100, "household_size": 1, "amount_won": 4576036, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
-        {"page": 4, "threshold_percent": 100, "household_size": 2, "amount_won": 6452897, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
-        {"page": 4, "threshold_percent": 100, "household_size": 3, "amount_won": 8168429, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
-        {"page": 4, "threshold_percent": 100, "household_size": 4, "amount_won": 8802202, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
-        {"page": 4, "threshold_percent": 100, "household_size": 5, "amount_won": 9326985, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
-        {"page": 4, "threshold_percent": 100, "household_size": 6, "amount_won": 9906263, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
-        {"page": 4, "threshold_percent": 100, "household_size": 7, "amount_won": 10485541, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"}
+        {
+          "page": 4,
+          "threshold_percent": 50,
+          "household_size": 1,
+          "amount_won": 2669354,
+          "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 50,
+          "household_size": 2,
+          "amount_won": 3519762,
+          "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 50,
+          "household_size": 3,
+          "amount_won": 4084215,
+          "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 50,
+          "household_size": 4,
+          "amount_won": 4401101,
+          "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 50,
+          "household_size": 5,
+          "amount_won": 4663493,
+          "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 50,
+          "household_size": 6,
+          "amount_won": 4953132,
+          "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 50,
+          "household_size": 7,
+          "amount_won": 5242771,
+          "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 70,
+          "household_size": 1,
+          "amount_won": 3432027,
+          "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 70,
+          "household_size": 2,
+          "amount_won": 4693016,
+          "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 70,
+          "household_size": 3,
+          "amount_won": 5717900,
+          "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 70,
+          "household_size": 4,
+          "amount_won": 6161541,
+          "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 70,
+          "household_size": 5,
+          "amount_won": 6528890,
+          "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 70,
+          "household_size": 6,
+          "amount_won": 6934384,
+          "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 70,
+          "household_size": 7,
+          "amount_won": 7339879,
+          "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 100,
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 100,
+          "household_size": 2,
+          "amount_won": 6452897,
+          "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 100,
+          "household_size": 3,
+          "amount_won": 8168429,
+          "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 100,
+          "household_size": 4,
+          "amount_won": 8802202,
+          "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 100,
+          "household_size": 5,
+          "amount_won": 9326985,
+          "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 100,
+          "household_size": 6,
+          "amount_won": 9906263,
+          "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"
+        },
+        {
+          "page": 4,
+          "threshold_percent": 100,
+          "household_size": 7,
+          "amount_won": 10485541,
+          "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"
+        }
+      ]
+    },
+    {
+      "id": "4dba4bcac3e3727354ee2f0e03486f37146a9d4b319a7642fbf4ea3653178d23",
+      "title": "청년 매입임대 추가 원문 표본 4dba4bca",
+      "category": "청년 매입임대",
+      "format": "2순위 본인·부모 및 3순위 본인 기준의 서술형 금액 목록",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 2,
+          "amount_won": 6452897,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 3,
+          "amount_won": 8168429,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 3,
+          "subject": "본인",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원 자동차 4,542만원 이하"
+        }
+      ]
+    },
+    {
+      "id": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "title": "청년 매입임대 추가 원문 표본 5215a1b3",
+      "category": "청년 매입임대",
+      "format": "2순위 본인·부모 및 3순위 본인 기준의 서술형 금액 목록",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {
+          "page": 4,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 4,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 2,
+          "amount_won": 6452897,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 4,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 3,
+          "amount_won": 8168429,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 4,
+          "rank": 3,
+          "subject": "본인",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원 자동차 4,542만원 이하"
+        }
+      ]
+    },
+    {
+      "id": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "title": "청년 매입임대 추가 원문 표본 96afb915",
+      "category": "청년 매입임대",
+      "format": "2순위 본인·부모 및 3순위 본인 기준의 서술형 금액 목록",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {
+          "page": 2,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 1,
+          "amount_won": 4317797,
+          "quote": "- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원 자동차 4,563만원 이하"
+        },
+        {
+          "page": 2,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 2,
+          "amount_won": 6024703,
+          "quote": "- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원 자동차 4,563만원 이하"
+        },
+        {
+          "page": 2,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 3,
+          "amount_won": 7626973,
+          "quote": "- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원 자동차 4,563만원 이하"
+        },
+        {
+          "page": 2,
+          "rank": 3,
+          "subject": "본인",
+          "household_size": 1,
+          "amount_won": 4317797,
+          "quote": "① 19세 이상39세 이하인 사람 (1985.12.19. ~ 2006.12.18. 출생자) - (1인) 4,317,797원 자동차 4,563만원 이하"
+        }
+      ]
+    },
+    {
+      "id": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "title": "청년 매입임대 추가 원문 표본 cbc70282",
+      "category": "청년 매입임대",
+      "format": "2순위 본인·부모 및 3순위 본인 기준의 서술형 금액 목록",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 1,
+          "amount_won": 4317797,
+          "quote": "- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원 자동차 3,803만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 2,
+          "amount_won": 6024703,
+          "quote": "- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원 자동차 3,803만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 3,
+          "amount_won": 7626973,
+          "quote": "- (1인) 4,317,797원, (2인) 6,024,703원, (3인) 7,626,973원 자동차 3,803만원 이하"
+        },
+        {
+          "page": 3,
+          "rank": 3,
+          "subject": "본인",
+          "household_size": 1,
+          "amount_won": 4317797,
+          "quote": "- (1인) 4,317,797원 자동차 3,803만원 이하"
+        }
+      ]
+    },
+    {
+      "id": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "title": "청년 매입임대 추가 원문 표본 e327d37e",
+      "category": "청년 매입임대",
+      "format": "2순위 본인·부모 및 3순위 본인 기준의 서술형 금액 목록",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {
+          "page": 4,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 4,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 2,
+          "amount_won": 6452897,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 4,
+          "rank": 2,
+          "subject": "본인과 부모",
+          "household_size": 3,
+          "amount_won": 8168429,
+          "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"
+        },
+        {
+          "page": 4,
+          "rank": 3,
+          "subject": "본인",
+          "household_size": 1,
+          "amount_won": 4576036,
+          "quote": "- (1인) 4,576,036원 자동차 4,542만원 이하"
+        }
       ]
     }
   ]

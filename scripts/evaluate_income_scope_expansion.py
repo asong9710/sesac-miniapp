@@ -51,12 +51,12 @@ def run():
                 str(case.get('threshold_percent')), None)
             actual_links = (matching[0].get('scope') or {}).get('target_links', []) if matching else []
             if expected_links is None:
-                links_match = True
+                links_match = None
             else:
                 project = lambda links: sorted((item.get('route'), item.get('label'),
                                                 item.get('profile_requirements') or {}) for item in links)
                 links_match = project(actual_links) == project(expected_links)
-            exact = bool(matching) and evidence_ok and links_match
+            exact = bool(matching) and evidence_ok and links_match is not False
             details.append({
                 'page': case['page'], 'household_size': case['household_size'],
                 'threshold_percent': case.get('threshold_percent'), 'rank': case.get('rank'),
@@ -77,7 +77,8 @@ def run():
             'source_mismatch': counts['source_mismatch'],
             'scope_mismatch': counts['scope_mismatch'],
             'source_quotes_found': sum(item['source_quote_found'] for item in details),
-            'target_links_correct': sum(item['target_links_match'] for item in details),
+            'target_link_cases': sum(item['target_links_match'] is not None for item in details),
+            'target_links_correct': sum(item['target_links_match'] is True for item in details),
             'recall': round(counts['correct'] / len(details), 4) if details else None,
             'cases': details,
         })
@@ -96,7 +97,8 @@ def run():
         'scope_mismatch': sum(item['outcome'] == 'scope_mismatch' for _, item in all_cases),
         'candidate_count': candidates,
         'source_quotes_found': source_quotes_found,
-        'target_links_correct': sum(item.get('target_links_match', False) for _, item in all_cases),
+        'target_link_cases': sum(item.get('target_links_match') is not None for _, item in all_cases),
+        'target_links_correct': sum(item.get('target_links_match') is True for _, item in all_cases),
         'recall': round(correct / expected, 4) if expected else None,
         'precision_on_candidates': round(correct / candidates, 4) if candidates else None,
         'by_category': {key: {'expected': sum(value.values()), 'correct': value['correct'],
