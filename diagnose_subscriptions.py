@@ -51,14 +51,39 @@ KNOWN_TYPES = (
      lambda r: r['special_status'] in {'held', 'needs_review'},
      '특별공급 분석의 검토 사유는 special_analysis_checkpoint 기록에 원문 그대로 남아 있습니다. '
      '전문가 보고서가 비었는지(needs_review)부터 보세요.'),
+    ('no_rating', '별점 조건이 빠짐',
+     lambda r: r.get('verdict') == '판단 근거 부족',
+     '공개는 됐지만 별점을 줄 수 없습니다. 아래 "별점 조건" 줄에서 ✗ 인 것을 모두 고쳐야 합니다 '
+     '(subscription_analysis.draft_analysis 가 다섯 가지를 모두 요구합니다).'),
 )
+
+# 별점(적극 검토~비추천)을 주려면 다섯 가지가 모두 채워져야 합니다. 하나씩 고치면 다음
+# 조건이 새로 드러나 같은 "판단 근거 부족"이 되풀이되므로, 진단은 다섯 가지를 한꺼번에 보여 줍니다.
+RATING_GATES = ('현금 납부표', '시세 비교', '입지 자료', '전문가 보고서', '상한제 출처 일치')
+
+
+def rating_gates(analysis):
+    """공개 분석에서 별점 조건 다섯 가지의 상태(✓, △ 일부, ✗)를 읽습니다."""
+    facts = analysis.get('facts') or {}
+    contexts = analysis.get('contexts') or facts.get('contexts') or {}
+    reports = facts.get('expert_reports') or {}
+    def mark(status):
+        return '✓' if status == 'verified' else '△' if status == 'partial' else '✗'
+    report_states = [(reports.get(kind) or {}).get('status') for kind in ('market', 'location')]
+    conflict = (((facts.get('regulation') or {}).get('price_cap_sources') or {}).get('conflict'))
+    return {'현금 납부표': '✗' if '현금 납부표' in (analysis.get('missing') or []) else '✓',
+            '시세 비교': mark((contexts.get('market') or {}).get('status')),
+            '입지 자료': mark((contexts.get('location') or {}).get('status')),
+            '전문가 보고서': ('✓' if all(state == 'verified' for state in report_states) else
+                         '△' if all(state in {'verified', 'partial'} for state in report_states) else '✗'),
+            '상한제 출처 일치': '✗' if conflict else '✓'}
 
 
 def classify(report):
     """진단 결과에 맞는 아는 유형을 모두 돌려줍니다. 없으면 새 유형 하나를 돌려줍니다."""
     # 특별공급 분석을 아직 안 돌린 것(not_run)은 막힌 것이 아닙니다. 화면에서 누르면 돕니다.
     if report['status'] == 'published' and report['special_status'] in {
-            None, 'published', 'not_applicable', 'not_run'}:
+            None, 'published', 'not_applicable', 'not_run'} and report.get('verdict') != '판단 근거 부족':
         return []
     found = [(label, hint) for _, label, test, hint in KNOWN_TYPES if test(report)]
     return found or [('새 유형', '아는 유형에 들지 않습니다. 아래 사유와 값을 보고 원인을 찾아야 합니다. '
@@ -92,7 +117,7 @@ def diagnose(row, repo, names):
     report = {'name': names.get(receipt, receipt), 'receipt': receipt, 'status': row.get('status'),
               'pages': 0, 'payment_rows': 0, 'summary_tables': 0, 'summary_rows': 0,
               'issues': [], 'missing': [], 'plans': {}, 'bad_plans': [], 'regulations': {},
-              'empty_regulations': [], 'special_status': None, 'error': None}
+              'empty_regulations': [], 'special_status': None, 'verdict': None, 'gates': {}, 'error': None}
     try:
         bundle = repo.get_current_bundle(key)
         docs, rules = verified_documents(bundle, repo)
@@ -117,6 +142,9 @@ def diagnose(row, repo, names):
             field for field, values in report['regulations'].items()
             if values and all(state != 'verified' or value is None for state, value in values))
         base = repo.get_published(key)
+        if base:
+            report['verdict'] = base.get('verdict')
+            report['gates'] = rating_gates(base)
         if base and supply_selection(models, 'special')['items']:
             scoped = special_result(repo, base, models)
             report['special_status'] = (scoped or {}).get('status', 'not_run')
@@ -134,6 +162,9 @@ def render(report, detail):
     if report['error']:
         lines.append(f"  진단 중 오류: {report['error']}")
         return '\n'.join(lines)
+    if report.get('gates'):
+        lines.append('  별점 조건  ' + ' · '.join(f"{name} {report['gates'][name]}" for name in RATING_GATES)
+                     + f"  → {report['verdict']}")
     if not detail and not types:
         return '\n'.join(lines)
     for label, hint in types:
