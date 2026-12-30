@@ -115,6 +115,8 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
     common_routes = {"공통", "전체", "모든 공급"}
     common_groups = {"전체", "신청자", "본인", ""}
     def scope_identity(rule):
+        if rule.scope_constraints and set(rule.scope_constraints).issubset({'source_eligibility', 'route_applicability'}):
+            return ''
         if rule.unit_scope:
             return 'unit:' + rule.unit_scope
         if rule.scope_constraints:
@@ -141,10 +143,11 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
 
     candidates = set()
     scoped_units = {scope_identity(r) for r in rules.rules if scope_identity(r)}
-    scopes = scoped_units or {''}
+    unscoped_routes = {r.route for r in rules.rules if r.route not in common_routes and not scope_identity(r)}
+    scopes = scoped_units | ({''} if unscoped_routes or not scoped_units else set())
     for scope in scopes:
         concrete_routes = {r.route for r in rules.rules if r.route not in common_routes
-                           and (not scope_identity(r) or scope_identity(r) == scope)}
+                           and scope_identity(r) == scope}
         candidate_routes = concrete_routes or {'공통'}
         for route in candidate_routes:
             target_groups = {
@@ -164,10 +167,11 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
     for route, group, scope in sorted(candidates, key=lambda c: order.get(c[0], 0)):
         groups[(route, group, scope)] = [r for r in rules.rules
             if r.route in (route, *common_routes) and r.target_group in (group, *common_groups)
+            and (not r.scope_constraints.get('route_applicability') or route in r.scope_constraints['route_applicability'])
             and (not scope_identity(r) or scope_identity(r) == scope)]
     results = []
     for (route, group, scope), items in groups.items():
-        scoped_rule = next((r for r in items if r.scope_constraints), None)
+        scoped_rule = next((r for r in items if r.scope_constraints and 'source_eligibility' not in r.scope_constraints), None)
         if scoped_rule:
             scope_state, scope_missing = _income_scope_state(profile.values, scoped_rule.scope_constraints)
             if scope_state == 'not_applicable':
@@ -193,6 +197,9 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
                 normalized = '본인+부모' if '본인' in subject and '부모' in subject else '부모' if '부모' in subject else '세대' if '세대' in subject else subject
                 field = normalized + '.' + field
             value = profile.values.get(field)
+            if rule.scope_constraints.get('source_eligibility'):
+                from rental_eligibility_scopes import source_profile_value
+                value = source_profile_value(profile.values, rule)
             if value is None or value == '모름':
                 missing.append(field)
                 base = 'unknown'
@@ -241,8 +248,14 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
             states.append(state)
             reasons.append(f'{rule.field}: ' + {'satisfied':'충족','not_satisfied':'미충족','unknown':'미확인'}[state])
         evidence = list(dict.fromkeys(e for r in items for e in r.evidence_ids))
+        display_route = route
+        if any(r.scope_constraints.get('source_eligibility', {}).get('kind') == 'family_membership' for r in items):
+            from rental_eligibility_scopes import family_status
+            _, family_rank = family_status(profile.values)
+            if family_rank:
+                display_route = f'{family_rank}순위'
         results.append(EligibilityResult(_and(states), reasons, sorted(set(missing)), evidence,
-                                         ' · '.join(filter(None, (route, group, scope_label(scope))))))
+                                         ' · '.join(filter(None, (display_route, group, scope_label(scope))))))
     return results or [EligibilityResult('unknown', ['검증된 규칙이 없습니다.'])]
 
 

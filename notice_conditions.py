@@ -811,6 +811,8 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
     payment_rows = {}
     from rental_asset_scopes import asset_scope_candidates
     asset_rows = {document.get('sha256'): asset_scope_candidates(document) for document in documents}
+    from rental_eligibility_scopes import eligibility_candidates
+    eligibility_rows = {document.get('sha256'): eligibility_candidates(document) for document in documents}
     for document in documents:
         rows, _found_table = _payment_schedule_rows(document)
         for row in rows:
@@ -859,6 +861,14 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
                     for item in asset_rows.get(evidence.document_sha256, []))
                     and _income_scope_quote_matches(documents_by_digest.get(evidence.document_sha256, {}),
                                                    evidence.pdf_page, evidence.scope_quote, text))
+            if evidence and rule.scope_constraints.get('source_eligibility'):
+                quote_ok = bool(quote_ok and any(
+                    item['field'] == rule.field and item['value'] == rule.value
+                    and item['operator'] == rule.operator and item['unit'] == rule.unit
+                    and rule.route == item['scope'].get('route', '공통')
+                    and item['pdf_page'] == evidence.pdf_page and item['quote'] == evidence.quote
+                    and item['scope'] == rule.scope_constraints['source_eligibility']
+                    for item in eligibility_rows.get(evidence.document_sha256, [])))
             if evidence and evidence.table_id and evidence.table_id.startswith("applyhome-payment-schedule:"):
                 quote_ok = bool(table_row and table_row["quote"] == evidence.quote
                                 and table_row["unit_scope"] == rule.unit_scope)

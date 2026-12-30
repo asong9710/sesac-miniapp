@@ -82,6 +82,12 @@ def review_rental_rules(draft: dict, facts: dict, bundle=None, *, chat_func=None
         'recent_children은 단순 신생아 수가 아니라 각주의 기준일·태아/입양·기존 미성년 자녀·같은 세대 요건을 '
         '충족한 자산 완화 적용 자녀 수입니다. 해당 프로필이 미입력이면 사용자 판정은 확인 필요로 남깁니다. '
         '미확정 소득 경로는 scope_review_required 또는 exceptions로 개인 판정을 차단해야 합니다. '
+        'source_eligibility는 원문 문구와 대조한 공통 자격입니다. household_home은 세대 전원 무주택, '
+        'notice_age는 기재 기준일에 생년월일로 계산하는 연령, district는 모집 자치구, '
+        'prior_resident는 기입주 제외, family_membership은 신혼Ⅱ 가구 유형·1~4순위입니다. '
+        'general_priority는 복지·주거지원·저소득 고령자 경로로, 증빙 조건 미입력은 미확인으로 처리합니다. '
+        '주거지원·저소득 고령자 경로의 불리언 입력은 원문상 복지·주거 곤란 요건을 증빙한 상태를 뜻합니다. '
+        '신혼Ⅱ에는 공고상 별도 자동차 한도가 없으므로 자동차 규칙 부재로 반려하지 마세요. '
         '원문 인용에 없는 숫자나 규칙은 승인하지 마세요. '
         'JSON으로 {"approved":true,"issues":[]} 또는 '
         '{"approved":false,"issues":["문제 규칙 ID와 원문 불일치, 수정 조건"]}를 반환하세요.'
@@ -90,6 +96,23 @@ def review_rental_rules(draft: dict, facts: dict, bundle=None, *, chat_func=None
                      'verified_rules': facts.get('verified_rules', []),
                      'evidence': facts.get('evidence', {}),
                      'income_scope_review': facts.get('income_scope_review', {})})
+    # 내용이 완전히 같은 인용은 한 번만 보내고 모든 규칙의 참조를 같은 ID에 연결한다.
+    canonical, aliases, signatures = {}, {}, {}
+    for evidence_id, source in payload['evidence'].items():
+        signature = json.dumps(source, ensure_ascii=False, sort_keys=True)
+        target = signatures.setdefault(signature, evidence_id)
+        aliases[evidence_id] = target
+        canonical[target] = source
+    payload['evidence'] = canonical
+    for rule in payload['verified_rules']:
+        rule['evidence_ids'] = list(dict.fromkeys(aliases.get(identity, identity) for identity in rule['evidence_ids']))
+        scope = rule.get('scope_constraints') or {}
+        scope.pop('target_links', None)  # 선택한 target_link가 아래에 따로 있다.
+        link = scope.get('target_link') or {}
+        link_ids = link.get('evidence_ids') or []
+        if link_ids and all(identity in aliases for identity in link_ids):
+            link['evidence_ids'] = list(dict.fromkeys(aliases[identity] for identity in link_ids))
+            link.pop('evidence_quotes', None)  # 인용문은 evidence에 동일하게 보존한다.
     try:
         raw = chat_func([{'role': 'system', 'content': system},
                          {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}],

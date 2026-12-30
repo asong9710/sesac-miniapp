@@ -29,6 +29,25 @@ def test_rental_review_keeps_income_and_assets():
     assert not review_rental_rules(draft, facts, chat_func=broken)['approved']
 
 
+def test_review_deduplicates_only_identical_evidence_and_keeps_identity():
+    evidence = Evidence('sha', 1, '소득 100원 자산 200원')
+    rules = [Rule('income', '임대', '공통', '전체', 'monthly_income', '<=', 100, '원', ['a'], state='verified'),
+             Rule('assets', '임대', '공통', '전체', 'assets', '<=', 200, '원', ['b'], state='verified')]
+    facts = {'core_status': 'verified', 'verified_rules': rules, 'evidence': {'a': evidence, 'b': evidence}}
+    draft = {'analysis_id': 'review-identity', 'key': {'provider': '공공임대', 'source_id': 'dedup'},
+             'bundle_version': 'v1', 'evidence_version': 'e1', 'policy_version': 'p1',
+             'citations': ['a', 'b'], 'facts': facts}
+    def review(messages, **settings):
+        payload = json.loads(messages[1]['content'])
+        assert len(payload['evidence']) == 1
+        assert [rule['value'] for rule in payload['verified_rules']] == [100, 200]
+        assert all(rule['evidence_ids'] == ['a'] for rule in payload['verified_rules'])
+        return {'choices': [{'message': {'content': '{"approved":true,"issues":[]}'}}]}
+    result = review_rental_rules(draft, facts, chat_func=review)
+    assert result['approved'] and result['analysis_id'] == 'review-identity'
+    assert rules[1].evidence_ids == ['b']
+
+
 def test_rental_extraction_does_not_require_subscription_payment_table(monkeypatch):
     import notice_conditions
     key = NoticeKey('공공임대', 'rental-extraction-isolation')

@@ -127,7 +127,8 @@ def select_asset_scope_rules(profile, rules):
         if len(matched) != 1:
             selected.exceptions.append('기준일 이후 출생자녀 자산 완화 구분 확인 필요')
         # 대상 선택은 끝났으므로 소득 가구원수/순위와 별개의 판정 경로를 만들지 않는다.
-        selected.scope_constraints = {}
+        selected.scope_constraints = ({'route_applicability': selected.scope_constraints['route_applicability']}
+                                      if selected.scope_constraints.get('route_applicability') else {})
         selected.unit_scope = ''
         other.append(selected)
     result.rules = other

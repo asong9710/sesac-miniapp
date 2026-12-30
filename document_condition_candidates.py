@@ -678,7 +678,20 @@ def add_income_candidate_rules(bundle, documents, rules, *, candidates_by_docume
     result = deepcopy(rules)
     for document in documents:
         source_items = (candidates_by_document or {}).get(document.get('sha256'))
-        for item in source_items if source_items is not None else income_candidates(document):
+        items = source_items if source_items is not None else income_candidates(document)
+        covered_values = {item['value'] for item in items}
+        covered_percents = {(item.get('scope') or {}).get('base_percent') for item in items}
+        covered_pages = {item['pdf_page'] for item in items}
+        def replaced_income(rule):
+            if rule.field != 'monthly_income' or rule.scope_constraints:
+                return False
+            covered = ((type(rule.value) in (int, float) and rule.value in covered_values)
+                       or ('%' in rule.unit and type(rule.value) in (int, float) and rule.value in covered_percents))
+            return bool(covered and any(result.evidence.get(identity)
+                        and result.evidence[identity].document_sha256 == document.get('sha256')
+                        and result.evidence[identity].pdf_page in covered_pages for identity in rule.evidence_ids))
+        result.rules = [rule for rule in result.rules if not replaced_income(rule)]
+        for item in items:
             scope = dict(item['scope'])
             links = scope.get('target_links') or [None]
             for target_link in links:
