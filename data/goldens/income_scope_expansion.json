@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "purpose": "서로 다른 공공임대 소득표 구조에서 household size·기준 퍼센트·월 금액 추출 여부를 평가한다.",
+  "documents": [
+    {
+      "id": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "title": "서울지역본부 청년매입임대주택 예비입주자 모집공고",
+      "category": "청년 매입임대",
+      "format": "순위별 서술형 기준과 괄호 안 가구원수 금액 목록",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {"page": 3, "rank": 2, "subject": "본인과 부모", "household_size": 1, "amount_won": 4576036, "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"},
+        {"page": 3, "rank": 2, "subject": "본인과 부모", "household_size": 2, "amount_won": 6452897, "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"},
+        {"page": 3, "rank": 2, "subject": "본인과 부모", "household_size": 3, "amount_won": 8168429, "quote": "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원 자동차 4,542만원 이하"},
+        {"page": 3, "rank": 3, "subject": "본인", "household_size": 1, "amount_won": 4576036, "quote": "- (1인) 4,576,036원 자동차 4,542만원 이하"}
+      ]
+    },
+    {
+      "id": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+      "title": "2026년 다자녀 전세임대 입주자 수시모집",
+      "category": "다자녀 전세임대",
+      "format": "70% 단일 행, 3~8인 6열 표",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {"page": 1, "threshold_percent": 70, "household_size": 3, "amount_won": 5717900, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
+        {"page": 1, "threshold_percent": 70, "household_size": 4, "amount_won": 6161541, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
+        {"page": 1, "threshold_percent": 70, "household_size": 5, "amount_won": 6528890, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
+        {"page": 1, "threshold_percent": 70, "household_size": 6, "amount_won": 6934384, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
+        {"page": 1, "threshold_percent": 70, "household_size": 7, "amount_won": 7339879, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
+        {"page": 1, "threshold_percent": 70, "household_size": 8, "amount_won": 7745373, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"}
+      ]
+    },
+    {
+      "id": "de631baf924f70d0bfd04f9e593d687c99bc923a502b1d7c4bd58dc9b762f59d",
+      "title": "서울지역본부 일반 매입임대주택 예비입주자 모집 공고",
+      "category": "일반 매입임대",
+      "format": "50·70·100% 세 기준 행 × 1~7인 7열 표",
+      "expected_extractor_behavior": "supported",
+      "cases": [
+        {"page": 4, "threshold_percent": 50, "household_size": 1, "amount_won": 2669354, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
+        {"page": 4, "threshold_percent": 50, "household_size": 2, "amount_won": 3519762, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
+        {"page": 4, "threshold_percent": 50, "household_size": 3, "amount_won": 4084215, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
+        {"page": 4, "threshold_percent": 50, "household_size": 4, "amount_won": 4401101, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
+        {"page": 4, "threshold_percent": 50, "household_size": 5, "amount_won": 4663493, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
+        {"page": 4, "threshold_percent": 50, "household_size": 6, "amount_won": 4953132, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
+        {"page": 4, "threshold_percent": 50, "household_size": 7, "amount_won": 5242771, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
+        {"page": 4, "threshold_percent": 70, "household_size": 1, "amount_won": 3432027, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
+        {"page": 4, "threshold_percent": 70, "household_size": 2, "amount_won": 4693016, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
+        {"page": 4, "threshold_percent": 70, "household_size": 3, "amount_won": 5717900, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
+        {"page": 4, "threshold_percent": 70, "household_size": 4, "amount_won": 6161541, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
+        {"page": 4, "threshold_percent": 70, "household_size": 5, "amount_won": 6528890, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
+        {"page": 4, "threshold_percent": 70, "household_size": 6, "amount_won": 6934384, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
+        {"page": 4, "threshold_percent": 70, "household_size": 7, "amount_won": 7339879, "quote": "70% 3,432,027원 4,693,016원 5,717,900원 6,161,541원 6,528,890원 6,934,384원 7,339,879원"},
+        {"page": 4, "threshold_percent": 100, "household_size": 1, "amount_won": 4576036, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
+        {"page": 4, "threshold_percent": 100, "household_size": 2, "amount_won": 6452897, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
+        {"page": 4, "threshold_percent": 100, "household_size": 3, "amount_won": 8168429, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
+        {"page": 4, "threshold_percent": 100, "household_size": 4, "amount_won": 8802202, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
+        {"page": 4, "threshold_percent": 100, "household_size": 5, "amount_won": 9326985, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
+        {"page": 4, "threshold_percent": 100, "household_size": 6, "amount_won": 9906263, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"},
+        {"page": 4, "threshold_percent": 100, "household_size": 7, "amount_won": 10485541, "quote": "100% 4,576,036원 6,452,897원 8,168,429원 8,802,202원 9,326,985원 9,906,263원 10,485,541원"}
+      ]
+    }
+  ]
+}

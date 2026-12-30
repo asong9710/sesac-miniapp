@@ -84,6 +84,7 @@ class Rule:
     unit_scope: str = ""
     effective_period: str = ""
     correction: dict[str, Any] | None = None
+    scope_constraints: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

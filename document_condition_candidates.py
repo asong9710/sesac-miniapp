@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import re
 from copy import deepcopy
+from hashlib import sha256
 from io import BytesIO
 from notice_conditions import _column_labels, _is_supply_table, _money, _payment_schedule_rows, _supply_columns
+from notice_contracts import Evidence, Rule, RuleSet
 
 MONEY = re.compile(r"\d{1,3}(?:,\d{3}){2}")
 HOUSEHOLD = re.compile(r"\((\d+)인\)\s*([\d,]+)원")
@@ -47,6 +49,42 @@ def income_candidates(document):
                                         'included_bonus_pp': 10 if size == 2 else 0},
                               'pdf_page': page['pdf_page'], 'quote': match.group().strip(),
                               'state': 'candidate'})
+
+    # 표 머리글에서 실제 가구원 수 열을 읽어 1~7인, 2~8인, 3~8인 표를 공통 처리합니다.
+    # 이 경로는 숫자와 가구 수만 확정하고, 기준 퍼센트가 어느 신청 유형에 적용되는지는
+    # 검토 후보로 남깁니다.
+    for page in pages:
+        text = str(page.get('text') or '')
+        household_headers = []
+        for line in text.splitlines():
+            sizes = [int(value) for value in re.findall(r'(?<!\d)(\d+)\s*인\s*가구', line)]
+            if '구분' in line and len(sizes) >= 3 and len(set(sizes)) == len(sizes):
+                household_headers.append(sizes)
+        for sizes in household_headers:
+            for line in text.splitlines():
+                row = re.search(r'(?<!\d)(\d{2,3})\s*%', line)
+                if not row:
+                    continue
+                percent = int(row.group(1))
+                amounts = [int(value.replace(',', '')) for value in MONEY.findall(line)]
+                if len(amounts) != len(sizes):
+                    continue
+                for size, amount in zip(sizes, amounts):
+                    duplicate = any(item.get('pdf_page') == page['pdf_page'] and item.get('value') == amount
+                                    and (item.get('scope') or {}).get('household_size') == size
+                                    and (item.get('scope') or {}).get('base_percent') == percent
+                                    for item in found)
+                    if duplicate:
+                        continue
+                    found.append({'field': 'monthly_income', 'value': amount, 'unit': '원/월',
+                                  'scope': {'household_size': size, 'subject': '해당 세대',
+                                            'as_of': '공고일 기준', 'base_percent': percent,
+                                            'threshold_percent': percent,
+                                            'included_bonus_pp': 20 if size == 1 else 10 if size == 2 else 0,
+                                            'scope_review_required': True,
+                                            'scope_review_reason': '기준 퍼센트의 신청 대상·순위 연결을 확인해야 함'},
+                                  'pdf_page': page['pdf_page'], 'quote': line.strip(),
+                                  'state': 'candidate'})
     # 청년 매입임대는 2순위는 본인+부모, 3순위는 본인만 합산한다.
     for page in pages:
         text = str(page.get('text') or '')
@@ -86,6 +124,8 @@ def income_candidate_review_context(documents, rules):
     for rule in rules.rules:
         if rule.field != 'monthly_income' or type(rule.value) is not int:
             continue
+        if rule.scope_constraints.get('scope_review_required'):
+            continue
         for evidence_id in rule.evidence_ids:
             evidence = rules.evidence.get(evidence_id)
             if evidence:
@@ -112,6 +152,38 @@ def income_candidate_review_context(documents, rules):
             'existing_rule_matches': matched,
             'unmatched_count': len(candidates) - matched,
             'candidates': candidates}
+
+
+def add_income_candidate_rules(bundle, documents, rules):
+    """원문 표로 검증 가능한 소득 후보를 명시적 조건부 규칙으로 더한다."""
+    result = deepcopy(rules)
+    for document in documents:
+        for item in income_candidates(document):
+            scope = dict(item['scope'])
+            evidence_id = sha256(repr((bundle.version, document.get('sha256'),
+                                       item['pdf_page'], item['quote'], scope)).encode()).hexdigest()[:24]
+            rule_id = sha256(repr((evidence_id, item['field'], item['value'])).encode()).hexdigest()[:20]
+            if any(rule.rule_id == rule_id for rule in result.rules):
+                continue
+            source_url = document.get('source_url', '')
+            result.evidence[evidence_id] = Evidence(
+                document_sha256=document.get('sha256', ''), pdf_page=item['pdf_page'],
+                quote=item['quote'], source_url=(f'{source_url}#page={item["pdf_page"]}' if source_url else ''))
+            rank = scope.get('rank')
+            band = scope.get('income_band')
+            if rank:
+                route = f'{rank}순위'
+            else:
+                route = '공통'
+            exceptions = (['신청 대상·순위 연결 확인 필요']
+                          if scope.get('scope_review_required') else [])
+            result.rules.append(Rule(
+                rule_id=rule_id, program=bundle.key.provider, route=route, target_group='전체',
+                field='monthly_income', operator='<=', value=item['value'], unit='원/월',
+                evidence_ids=[evidence_id], subject=scope['subject'],
+                household_definition=f"{scope['household_size']}인 가구",
+                exceptions=exceptions, scope_constraints=scope))
+    return result
 
 
 def _period(label):

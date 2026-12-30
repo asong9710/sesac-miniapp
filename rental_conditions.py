@@ -40,11 +40,48 @@ def _or(states):
     return 'satisfied' if 'satisfied' in states else ('unknown' if not states or 'unknown' in states else 'not_satisfied')
 
 
+def _income_scope_state(profile, constraints):
+    """결정적 소득표 규칙의 가구원 수·맞벌이 범위를 프로필에 대조한다."""
+    missing = []
+    expected_size = constraints.get('household_size')
+    if expected_size is not None:
+        subject = str(constraints.get('subject') or '')
+        if subject == '본인':
+            observed_size = 1
+        elif '부모' in subject:
+            observed_size = profile.get('members')
+        else:
+            observed_size = (profile.get('family_members') or profile.get('general_members'))
+            if observed_size is None and profile.get('household_known', True):
+                observed_size = profile.get('household')
+        if observed_size is None:
+            missing.append('소득 검증 인원')
+        elif int(observed_size) != int(expected_size):
+            return 'not_applicable', []
+    band = constraints.get('income_band')
+    if band:
+        both_earn = profile.get('both_earn')
+        if both_earn in ('예', True):
+            observed_band = '본인·배우자 모두 소득 있음'
+        elif both_earn in ('아니요', False):
+            observed_band = '기본'
+        else:
+            observed_band = None
+        if observed_band is None:
+            missing.append('맞벌이 여부')
+        elif observed_band != band:
+            return 'not_applicable', []
+    if constraints.get('scope_review_required'):
+        missing.append(str(constraints.get('scope_review_reason') or '소득 기준 적용 대상·순위'))
+    return ('unknown' if missing else 'matched'), missing
+
+
 def _normalized_rule_value(rule):
     """사용자 프로필 금액(원)과 같은 단위로 공고 기준 금액을 맞춘다."""
     if rule.field not in ('monthly_income', 'assets', 'car_value'):
         return rule.value
-    multipliers = {'원': 1, '만원': 10_000, '천원': 1_000, '억원': 100_000_000}
+    multipliers = {'원': 1, '원/월': 1, '만원': 10_000, '만원/월': 10_000,
+                   '천원': 1_000, '억원': 100_000_000}
     multiplier = multipliers.get((rule.unit or '').strip())
     if multiplier is None or not isinstance(rule.value, (int, float)):
         return None
@@ -52,18 +89,41 @@ def _normalized_rule_value(rule):
 
 
 def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]:
+    import json
     common_routes = {"공통", "전체", "모든 공급"}
     common_groups = {"전체", "신청자", "본인", ""}
+    def scope_identity(rule):
+        if rule.unit_scope:
+            return 'unit:' + rule.unit_scope
+        if rule.scope_constraints:
+            return 'conditions:' + json.dumps(rule.scope_constraints, sort_keys=True, ensure_ascii=False)
+        return ''
+
+    def scope_label(identity):
+        if identity.startswith('unit:'):
+            return identity.removeprefix('unit:')
+        if identity.startswith('conditions:'):
+            scope = json.loads(identity.removeprefix('conditions:'))
+            if scope.get('rank'):
+                return f"{scope['rank']}순위 · {scope.get('household_size')}인 · {scope.get('subject', '')}"
+            if scope.get('scope_review_required'):
+                return (f"{scope.get('household_size')}인 가구 · "
+                        f"{scope.get('threshold_percent', scope.get('base_percent'))}% 기준 · 대상 연결 검토 필요")
+            band = '맞벌이' if scope.get('income_band') == '본인·배우자 모두 소득 있음' else '기본'
+            return f"{scope.get('household_size')}인 가구 · {band} 소득 기준"
+        return ''
+
     candidates = set()
-    scoped_units = {r.unit_scope for r in rules.rules if r.unit_scope}
+    scoped_units = {scope_identity(r) for r in rules.rules if scope_identity(r)}
     scopes = scoped_units or {''}
     for scope in scopes:
-        concrete_routes = {r.route for r in rules.rules if r.route not in common_routes and (not r.unit_scope or r.unit_scope == scope)}
+        concrete_routes = {r.route for r in rules.rules if r.route not in common_routes
+                           and (not scope_identity(r) or scope_identity(r) == scope)}
         candidate_routes = concrete_routes or {'공통'}
         for route in candidate_routes:
             target_groups = {
                 r.target_group for r in rules.rules
-                if r.target_group not in common_groups and (not r.unit_scope or r.unit_scope == scope)
+                if r.target_group not in common_groups and (not scope_identity(r) or scope_identity(r) == scope)
                 and (r.route == route or r.route in common_routes)
             }
             candidates.update((route, group, scope) for group in target_groups or {'전체'})
@@ -71,15 +131,27 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
         candidates = {(r.route, "전체", r.unit_scope) for r in rules.rules if r.route not in common_routes}
     if not candidates:
         first = rules.rules[0] if rules.rules else None
-        candidates = {(first.route if first and first.route not in common_routes else "공통", "전체", first.unit_scope if first else "")}
+        candidates = {(first.route if first and first.route not in common_routes else "공통", "전체",
+                       scope_identity(first) if first else '')}
     groups = {}
     order = {r.route:i for i,r in enumerate(rules.rules)}
     for route, group, scope in sorted(candidates, key=lambda c: order.get(c[0], 0)):
         groups[(route, group, scope)] = [r for r in rules.rules
             if r.route in (route, *common_routes) and r.target_group in (group, *common_groups)
-            and (not r.unit_scope or r.unit_scope == scope)]
+            and (not scope_identity(r) or scope_identity(r) == scope)]
     results = []
     for (route, group, scope), items in groups.items():
+        scoped_rule = next((r for r in items if r.scope_constraints), None)
+        if scoped_rule:
+            scope_state, scope_missing = _income_scope_state(profile.values, scoped_rule.scope_constraints)
+            if scope_state == 'not_applicable':
+                continue
+            if scope_state == 'unknown':
+                evidence = list(dict.fromkeys(e for r in items for e in r.evidence_ids))
+                results.append(EligibilityResult(
+                    'unknown', ['가구원 수·맞벌이 기준을 확인해야 합니다.'], scope_missing,
+                    evidence, ' · '.join(filter(None, (route, group, scope_label(scope))))))
+                continue
         lookup = {r.field: r for r in items}
         missing, reasons, evidence = [], [], []
         def check(rule, seen=frozenset()):
@@ -143,7 +215,8 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
             states.append(state)
             reasons.append(f'{rule.field}: ' + {'satisfied':'충족','not_satisfied':'미충족','unknown':'미확인'}[state])
         evidence = list(dict.fromkeys(e for r in items for e in r.evidence_ids))
-        results.append(EligibilityResult(_and(states), reasons, sorted(set(missing)), evidence, ' · '.join(filter(None,(route, group, scope)))))
+        results.append(EligibilityResult(_and(states), reasons, sorted(set(missing)), evidence,
+                                         ' · '.join(filter(None, (route, group, scope_label(scope))))))
     return results or [EligibilityResult('unknown', ['검증된 규칙이 없습니다.'])]
 
 

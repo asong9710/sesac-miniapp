@@ -8,7 +8,8 @@ from notice_contracts import RuleSourceSnapshot
 from rental_conditions import build_rental_rules, required_rental_fields
 from notice_repository import fingerprint, plain
 from rental_dispatch import review_rental_rules
-from document_condition_candidates import income_candidate_review_context
+from document_condition_candidates import (add_income_candidate_rules,
+                                           income_candidate_review_context)
 
 
 def process_rental_notice(notice,repo,*,supplied_attachments=None):
@@ -17,6 +18,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
         return {'status':bundle.status,'issues':['공식 본문 확인 필요']}
     documents=prepare_documents(bundle,repo)
     rules=get_or_extract_rules(bundle,documents,repo)
+    rules=add_income_candidate_rules(bundle,documents,rules)
     required=required_rental_fields(notice.get('title',''))
     report=validate_rules(rules,documents,required_fields=required)
     income_crosscheck=income_candidate_review_context(documents,rules)
@@ -24,7 +26,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     if not report.passed or any(r.missing_dependencies for r in rules.rules):
         repo.mark_status(bundle.key,'needs_review',version=bundle.version)
         return {'status':'needs_review','issues':report.issues+sorted({d for r in rules.rules for d in r.missing_dependencies})}
-    evidence_version=fingerprint([bundle.version,'rental-1'])
+    evidence_version=fingerprint([bundle.version,'rental-2'])
     prior=repo.get_published(bundle.key)
     if prior and prior.get('evidence_version')==evidence_version:
         return {'status':'published','cache_hit':True}
@@ -32,22 +34,27 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     while repo.reserve_attempt(bundle.key,bundle.version,evidence_version):
         if feedback:
             rules=get_or_extract_rules(bundle,documents,repo,feedback=feedback)
+            rules=add_income_candidate_rules(bundle,documents,rules)
             report=validate_rules(rules,documents,required_fields=required)
             rules=build_rental_rules(bundle,rules)
             if not report.passed or any(r.missing_dependencies for r in rules.rules):
                 return {'status':'held','issues':report.issues or ['규칙 적용 범위 확인 필요']}
+        pending_scope=[item for item in income_crosscheck['candidates']
+                       if (item.get('scope') or {}).get('scope_review_required')]
         facts={'core_status':'verified','verified_rules':rules.rules,'evidence':rules.evidence,'evidence_ids':list(rules.evidence),
                'income_candidate_crosscheck':income_crosscheck,
+               'income_scope_review':{'pending_count':len(pending_scope),
+                                      'instruction':'대상·순위 연결 확인이 끝나지 않은 소득 기준은 개인 판정에 적용하지 말고 원문 연결을 검토하세요.'},
                'scope':'공공임대 자격 기준. 개인 판정이 아니라 규칙·합산 대상·각주·예외의 원문 일치를 검토하세요.'}
         draft={'analysis_id':uuid4().hex,'key':asdict(bundle.key),'bundle_version':bundle.version,
-               'evidence_version':evidence_version,'policy_version':'rental-1','citations':list(rules.evidence),
+               'evidence_version':evidence_version,'policy_version':'rental-2','citations':list(rules.evidence),
                'publishable':True,'rental_rules':plain(rules),'facts':plain(facts),'summary':'공공임대 원문 자격 기준'}
         repo.save_analysis(draft)
         decision={**{k:draft[k] for k in ('analysis_id','key','bundle_version','evidence_version','policy_version')},**review_rental_rules(draft,facts,bundle)}
         repo.save_review(decision)
         if decision['approved']:
             source=RuleSourceSnapshot(bundle.key,bundle.version,'normalized','ready',evidence_version,
-                                      'rental-1',rules=rules,approval_id=draft['analysis_id'],
+                                      'rental-2',rules=rules,approval_id=draft['analysis_id'],
                                       approval_kind='agent_review')
             published=repo.publish_rental_rules(decision,source)
             return {'status':'published' if published else 'superseded','issues':decision['issues']}

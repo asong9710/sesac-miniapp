@@ -1,0 +1,419 @@
+{
+  "document_count": 3,
+  "expected_cases": 31,
+  "correct": 31,
+  "missed": 0,
+  "source_mismatch": 0,
+  "candidate_count": 31,
+  "source_quotes_found": 31,
+  "recall": 1.0,
+  "precision_on_candidates": 1.0,
+  "by_category": {
+    "청년 매입임대": {
+      "expected": 4,
+      "correct": 4,
+      "missed": 0,
+      "source_mismatch": 0,
+      "recall": 1.0
+    },
+    "다자녀 전세임대": {
+      "expected": 6,
+      "correct": 6,
+      "missed": 0,
+      "source_mismatch": 0,
+      "recall": 1.0
+    },
+    "일반 매입임대": {
+      "expected": 21,
+      "correct": 21,
+      "missed": 0,
+      "source_mismatch": 0,
+      "recall": 1.0
+    }
+  },
+  "documents": [
+    {
+      "title": "서울지역본부 청년매입임대주택 예비입주자 모집공고",
+      "category": "청년 매입임대",
+      "format": "순위별 서술형 기준과 괄호 안 가구원수 금액 목록",
+      "expected_cases": 4,
+      "candidate_count": 4,
+      "correct": 4,
+      "missed": 0,
+      "source_mismatch": 0,
+      "source_quotes_found": 4,
+      "recall": 1.0,
+      "cases": [
+        {
+          "page": 3,
+          "household_size": 1,
+          "threshold_percent": null,
+          "rank": 2,
+          "expected_won": 4576036,
+          "actual_won": 4576036,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 3,
+          "household_size": 2,
+          "threshold_percent": null,
+          "rank": 2,
+          "expected_won": 6452897,
+          "actual_won": 6452897,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 3,
+          "household_size": 3,
+          "threshold_percent": null,
+          "rank": 2,
+          "expected_won": 8168429,
+          "actual_won": 8168429,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 3,
+          "household_size": 1,
+          "threshold_percent": null,
+          "rank": 3,
+          "expected_won": 4576036,
+          "actual_won": 4576036,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        }
+      ]
+    },
+    {
+      "title": "2026년 다자녀 전세임대 입주자 수시모집",
+      "category": "다자녀 전세임대",
+      "format": "70% 단일 행, 3~8인 6열 표",
+      "expected_cases": 6,
+      "candidate_count": 6,
+      "correct": 6,
+      "missed": 0,
+      "source_mismatch": 0,
+      "source_quotes_found": 6,
+      "recall": 1.0,
+      "cases": [
+        {
+          "page": 1,
+          "household_size": 3,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 5717900,
+          "actual_won": 5717900,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 1,
+          "household_size": 4,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 6161541,
+          "actual_won": 6161541,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 1,
+          "household_size": 5,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 6528890,
+          "actual_won": 6528890,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 1,
+          "household_size": 6,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 6934384,
+          "actual_won": 6934384,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 1,
+          "household_size": 7,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 7339879,
+          "actual_won": 7339879,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 1,
+          "household_size": 8,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 7745373,
+          "actual_won": 7745373,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        }
+      ]
+    },
+    {
+      "title": "서울지역본부 일반 매입임대주택 예비입주자 모집 공고",
+      "category": "일반 매입임대",
+      "format": "50·70·100% 세 기준 행 × 1~7인 7열 표",
+      "expected_cases": 21,
+      "candidate_count": 21,
+      "correct": 21,
+      "missed": 0,
+      "source_mismatch": 0,
+      "source_quotes_found": 21,
+      "recall": 1.0,
+      "cases": [
+        {
+          "page": 4,
+          "household_size": 1,
+          "threshold_percent": 50,
+          "rank": null,
+          "expected_won": 2669354,
+          "actual_won": 2669354,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 2,
+          "threshold_percent": 50,
+          "rank": null,
+          "expected_won": 3519762,
+          "actual_won": 3519762,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 3,
+          "threshold_percent": 50,
+          "rank": null,
+          "expected_won": 4084215,
+          "actual_won": 4084215,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 4,
+          "threshold_percent": 50,
+          "rank": null,
+          "expected_won": 4401101,
+          "actual_won": 4401101,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 5,
+          "threshold_percent": 50,
+          "rank": null,
+          "expected_won": 4663493,
+          "actual_won": 4663493,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 6,
+          "threshold_percent": 50,
+          "rank": null,
+          "expected_won": 4953132,
+          "actual_won": 4953132,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 7,
+          "threshold_percent": 50,
+          "rank": null,
+          "expected_won": 5242771,
+          "actual_won": 5242771,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 1,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 3432027,
+          "actual_won": 3432027,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 2,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 4693016,
+          "actual_won": 4693016,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 3,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 5717900,
+          "actual_won": 5717900,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 4,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 6161541,
+          "actual_won": 6161541,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 5,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 6528890,
+          "actual_won": 6528890,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 6,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 6934384,
+          "actual_won": 6934384,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 7,
+          "threshold_percent": 70,
+          "rank": null,
+          "expected_won": 7339879,
+          "actual_won": 7339879,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 1,
+          "threshold_percent": 100,
+          "rank": null,
+          "expected_won": 4576036,
+          "actual_won": 4576036,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 2,
+          "threshold_percent": 100,
+          "rank": null,
+          "expected_won": 6452897,
+          "actual_won": 6452897,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 3,
+          "threshold_percent": 100,
+          "rank": null,
+          "expected_won": 8168429,
+          "actual_won": 8168429,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 4,
+          "threshold_percent": 100,
+          "rank": null,
+          "expected_won": 8802202,
+          "actual_won": 8802202,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 5,
+          "threshold_percent": 100,
+          "rank": null,
+          "expected_won": 9326985,
+          "actual_won": 9326985,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 6,
+          "threshold_percent": 100,
+          "rank": null,
+          "expected_won": 9906263,
+          "actual_won": 9906263,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        },
+        {
+          "page": 4,
+          "household_size": 7,
+          "threshold_percent": 100,
+          "rank": null,
+          "expected_won": 10485541,
+          "actual_won": 10485541,
+          "candidate_count": 1,
+          "source_quote_found": true,
+          "outcome": "correct"
+        }
+      ]
+    }
+  ]
+}
