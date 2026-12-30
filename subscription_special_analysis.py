@@ -144,7 +144,11 @@ def prepare_special_analysis(repo, key, base, models):
     from subscription_pipeline import user_hold_reasons
     started=perf_counter()
     selection=supply_selection(models,'special')
-    if not selection['complete'] or not selection['items']:
+    # 세대수를 다 읽었는데 특별공급이 0세대면, 확인 못 한 것이 아니라 없는 것입니다.
+    # 둘을 같은 말로 적으면 없는 물량을 못 찾은 것처럼 읽힙니다.
+    if selection['complete'] and not selection['items']:
+        return {'status':'not_applicable','issues':['이 공고에는 특별공급 물량이 없습니다.']}
+    if not selection['complete']:
         return {'status':'needs_source','issues':['특별공급 주택형과 세대수를 확인해야 합니다.']}
     cached=special_result(repo,base,models)
     if cached:

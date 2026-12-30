@@ -16,7 +16,7 @@ from notice_publication import report_has_detailed_unit_counts, report_has_suppl
 from search import today, money
 
 GROUPS={'special':'특별공급','general':'일반공급','residual':'무순위/잔여세대'}
-STATUS={'published':'분석 공개 완료','needs_source':'원문·필수 자료 확인 필요','needs_review':'조건 검증 보류','held':'검토 보류','processing':'분석 진행 중','superseded':'정정 자료 재검토 필요','failed':'처리 실패'}
+STATUS={'published':'분석 공개 완료','needs_source':'원문·필수 자료 확인 필요','needs_review':'조건 검증 보류','held':'검토 보류','processing':'분석 진행 중','superseded':'정정 자료 재검토 필요','failed':'처리 실패','not_applicable':'특별공급 없음'}
 FIELD_LABELS={'price':'가격','payment_amount':'납부 금액','payment_date':'납부 일정',
               'resale_restriction':'전매 제한','residence_obligation':'거주 의무',
               'rewinning_restriction':'재당첨 제한','loan_regulation':'대출 규제',
@@ -57,7 +57,8 @@ EXPERT_TAGS = {'verified': ('ok', '자료 확인됨'), 'partial': ('part', '일�
 EXPERT_MARKS={'verified':('ok','✓'),'partial':('hold','△'),
               'needs_source':('no','✗'),'needs_review':('no','✗')}
 STATUS_TONE={'published':'ok','needs_review':'hold','held':'hold',
-             'needs_source':'no','failed':'no','superseded':'hold','processing':'grey'}
+             'needs_source':'no','failed':'no','superseded':'hold','processing':'grey',
+             'not_applicable':'grey'}
 
 def expert_marks(analysis):
     """시세·입지 두 전문가가 자료를 확인했는지 목록에서 바로 보이게 합니다.
@@ -443,6 +444,10 @@ def render_subscription_page():
             scoped = special_result(repo,analysis,models) if analysis and route['kind']=='special' else None
             scoped_analysis = scoped.get('analysis') if scoped and scoped.get('status') == 'published' else None
 
+            # 특별공급이 0세대로 정확히 읽힌 공고는 분석할 것이 없습니다. 자료를 확인
+            # 못 한 것과 같은 말로 적으면, 없는 것을 못 찾은 것처럼 읽힙니다.
+            no_special = (route['kind']=='special' and selection['complete']
+                          and not selection['items'])
             fallback=STATUS.get(processing['status'],'분석 준비 중') if processing['status'] != 'discovered' else '분석 준비 중'
             card_analysis = scoped_analysis if route['kind']=='special' else analysis
             card_label = '특별공급 분석 · ' if route['kind']=='special' else '공고 전체 분석 · '
@@ -450,11 +455,13 @@ def render_subscription_page():
             supply_text = (f"{route['label']} {selection['total']}세대 · {len(selection['items'])}개 주택형"
                            if selection['complete'] else f"{route['label']} 공급 세대수·주택형 확인 필요")
             # 결론 한 줄입니다. 별점은 카드에 두지 않고 펼친 상세에 남깁니다.
-            verdict_text = (card_analysis['verdict'] if card_analysis
+            verdict_text = ('이 공고에는 특별공급 물량이 없습니다.' if no_special
+                            else card_analysis['verdict'] if card_analysis
                             else (scope_fallback if analysis and route['kind']=='special' else fallback))
             # 특별공급 카드의 배지는 특별공급 분석의 상태를 따릅니다. 공고 전체 분석이
             # 공개됐어도 이 유형의 검토가 멈춰 있으면 "분석 공개 완료"라 적을 수 없습니다.
-            card_status = (scoped.get('status') if route['kind'] == 'special' and scoped
+            card_status = ('not_applicable' if no_special
+                           else scoped.get('status') if route['kind'] == 'special' and scoped
                            else processing['status'])
             st.html(notice_card_head(
                 notice['name'], STATUS.get(card_status, '분석 준비 중'),
@@ -492,7 +499,10 @@ def render_subscription_page():
                             analysis=None
                 if analysis and route['kind']=='special':
                     scoped = special_result(repo,analysis,models)
-                    if not scoped and selection['complete'] and selection['items']:
+                    if no_special:
+                        st.write('이 공고에는 특별공급 물량이 없어 특별공급 분석을 하지 않습니다. '
+                                 '일반공급이나 무순위/잔여세대를 확인해 주세요.')
+                    elif not scoped and selection['complete'] and selection['items']:
                         special_requested = base_requested or st.button('특별공급 분석·검토',key=f"special_analysis_{notice['notice_id']}")
                         if special_requested:
                             with st.spinner('특별공급 주택형에 맞춰 분석하고 독립 검토하고 있습니다.'):
