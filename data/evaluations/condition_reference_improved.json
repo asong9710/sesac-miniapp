@@ -1,0 +1,588 @@
+{
+  "documents": {
+    "lease1": {
+      "title": "신혼·신생아 전세임대Ⅰ",
+      "candidates": 14,
+      "verified_count": 14,
+      "value_correct": 14,
+      "timing_correct": 14
+    },
+    "lease2": {
+      "title": "신혼·신생아 전세임대Ⅱ",
+      "candidates": 14,
+      "verified_count": 14,
+      "value_correct": 14,
+      "timing_correct": 14
+    },
+    "youth": {
+      "title": "[정정] 경기남부 청년 매입임대",
+      "candidates": 4,
+      "verified_count": 4,
+      "value_correct": 4,
+      "timing_correct": 4
+    },
+    "cheonggye": {
+      "title": "청계 노르웨이숲(15차) 무순위",
+      "candidates": 30,
+      "verified_count": 29,
+      "value_correct": 29,
+      "timing_correct": 29
+    },
+    "yeongdeungpo": {
+      "title": "영등포자이 디그니티(조합원 취소분)",
+      "candidates": 12,
+      "verified_count": 12,
+      "value_correct": 12,
+      "timing_correct": 12
+    },
+    "jinwi": {
+      "title": "진위역 서희스타힐스 더 파크뷰(조합원 취소분)",
+      "candidates": 90,
+      "verified_count": 9,
+      "value_correct": 9,
+      "timing_correct": 9
+    }
+  },
+  "outcomes": {
+    "correct": 82,
+    "correct_absence": 5,
+    "safe_conflict": 1,
+    "correct_missing": 1
+  },
+  "cases": [
+    {
+      "id": "lease1-70-2",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 4693016
+    },
+    {
+      "id": "lease1-70-3",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 5717900
+    },
+    {
+      "id": "lease1-70-4",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 6161541
+    },
+    {
+      "id": "lease1-70-5",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 6528890
+    },
+    {
+      "id": "lease1-70-6",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 6934384
+    },
+    {
+      "id": "lease1-70-7",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 7339879
+    },
+    {
+      "id": "lease1-70-8",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 7745373
+    },
+    {
+      "id": "lease1-90-2",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 5866270
+    },
+    {
+      "id": "lease1-90-3",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 7351586
+    },
+    {
+      "id": "lease1-90-4",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 7921982
+    },
+    {
+      "id": "lease1-90-5",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 8394287
+    },
+    {
+      "id": "lease1-90-6",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 8915637
+    },
+    {
+      "id": "lease1-90-7",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 9436987
+    },
+    {
+      "id": "lease1-90-8",
+      "document": "lease1",
+      "outcome": "correct",
+      "actual_value": 9958337
+    },
+    {
+      "id": "lease2-130-2",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 8212778
+    },
+    {
+      "id": "lease2-130-3",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 10618958
+    },
+    {
+      "id": "lease2-130-4",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 11442863
+    },
+    {
+      "id": "lease2-130-5",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 12125081
+    },
+    {
+      "id": "lease2-130-6",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 12878142
+    },
+    {
+      "id": "lease2-130-7",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 13631203
+    },
+    {
+      "id": "lease2-130-8",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 14384265
+    },
+    {
+      "id": "lease2-200-2",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 12319167
+    },
+    {
+      "id": "lease2-200-3",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 16336858
+    },
+    {
+      "id": "lease2-200-4",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 17604404
+    },
+    {
+      "id": "lease2-200-5",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 18653970
+    },
+    {
+      "id": "lease2-200-6",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 19812526
+    },
+    {
+      "id": "lease2-200-7",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 20971082
+    },
+    {
+      "id": "lease2-200-8",
+      "document": "lease2",
+      "outcome": "correct",
+      "actual_value": 22129638
+    },
+    {
+      "id": "youth-2-1",
+      "document": "youth",
+      "outcome": "correct",
+      "actual_value": 4576036
+    },
+    {
+      "id": "youth-2-2",
+      "document": "youth",
+      "outcome": "correct",
+      "actual_value": 6452897
+    },
+    {
+      "id": "youth-2-3",
+      "document": "youth",
+      "outcome": "correct",
+      "actual_value": 8168429
+    },
+    {
+      "id": "youth-3-1",
+      "document": "youth",
+      "outcome": "correct",
+      "actual_value": 4576036
+    },
+    {
+      "id": "youth-1-cap",
+      "document": "youth",
+      "outcome": "correct_absence",
+      "actual_value": null
+    },
+    {
+      "id": "cheonggye-6-sum",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 728260000
+    },
+    {
+      "id": "cheonggye-6-1",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 20000000
+    },
+    {
+      "id": "cheonggye-6-2",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 52826000
+    },
+    {
+      "id": "cheonggye-6-3",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 72826000
+    },
+    {
+      "id": "cheonggye-6-4",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 72826000
+    },
+    {
+      "id": "cheonggye-6-5",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 72826000
+    },
+    {
+      "id": "cheonggye-6-6",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 72826000
+    },
+    {
+      "id": "cheonggye-6-7",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 72826000
+    },
+    {
+      "id": "cheonggye-6-8",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 72826000
+    },
+    {
+      "id": "cheonggye-6-9",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 218478000
+    },
+    {
+      "id": "cheonggye-8-sum",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 738260000
+    },
+    {
+      "id": "cheonggye-8-1",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 20000000
+    },
+    {
+      "id": "cheonggye-8-2",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 53826000
+    },
+    {
+      "id": "cheonggye-8-3",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 73826000
+    },
+    {
+      "id": "cheonggye-8-4",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 73826000
+    },
+    {
+      "id": "cheonggye-8-5",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 73826000
+    },
+    {
+      "id": "cheonggye-8-6",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 73826000
+    },
+    {
+      "id": "cheonggye-8-7",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 73826000
+    },
+    {
+      "id": "cheonggye-8-8",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 73826000
+    },
+    {
+      "id": "cheonggye-8-9",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 221478000
+    },
+    {
+      "id": "cheonggye-14-sum",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 748260000
+    },
+    {
+      "id": "cheonggye-14-1",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 20000000
+    },
+    {
+      "id": "cheonggye-14-2",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 54826000
+    },
+    {
+      "id": "cheonggye-14-3",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 74826000
+    },
+    {
+      "id": "cheonggye-14-4",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 74826000
+    },
+    {
+      "id": "cheonggye-14-5",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 74826000
+    },
+    {
+      "id": "cheonggye-14-6",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 74826000
+    },
+    {
+      "id": "cheonggye-14-7",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 74826000
+    },
+    {
+      "id": "cheonggye-14-8",
+      "document": "cheonggye",
+      "outcome": "safe_conflict",
+      "actual_value": null
+    },
+    {
+      "id": "cheonggye-14-9",
+      "document": "cheonggye",
+      "outcome": "correct",
+      "actual_value": 224478000
+    },
+    {
+      "id": "yeongdeungpo-59A-sum",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 1834000000
+    },
+    {
+      "id": "yeongdeungpo-59A-1",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 183400000
+    },
+    {
+      "id": "yeongdeungpo-59A-2",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 1650600000
+    },
+    {
+      "id": "yeongdeungpo-59A-interim",
+      "document": "yeongdeungpo",
+      "outcome": "correct_absence",
+      "actual_value": null
+    },
+    {
+      "id": "yeongdeungpo-59C-sum",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 1834000000
+    },
+    {
+      "id": "yeongdeungpo-59C-1",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 183400000
+    },
+    {
+      "id": "yeongdeungpo-59C-2",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 1650600000
+    },
+    {
+      "id": "yeongdeungpo-59C-interim",
+      "document": "yeongdeungpo",
+      "outcome": "correct_absence",
+      "actual_value": null
+    },
+    {
+      "id": "yeongdeungpo-84A-sum",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 2394000000
+    },
+    {
+      "id": "yeongdeungpo-84A-1",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 239400000
+    },
+    {
+      "id": "yeongdeungpo-84A-2",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 2154600000
+    },
+    {
+      "id": "yeongdeungpo-84A-interim",
+      "document": "yeongdeungpo",
+      "outcome": "correct_absence",
+      "actual_value": null
+    },
+    {
+      "id": "yeongdeungpo-84B-sum",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 2346000000
+    },
+    {
+      "id": "yeongdeungpo-84B-1",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 234600000
+    },
+    {
+      "id": "yeongdeungpo-84B-2",
+      "document": "yeongdeungpo",
+      "outcome": "correct",
+      "actual_value": 2111400000
+    },
+    {
+      "id": "yeongdeungpo-84B-interim",
+      "document": "yeongdeungpo",
+      "outcome": "correct_absence",
+      "actual_value": null
+    },
+    {
+      "id": "jinwi-59A-5-sum",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 466000000
+    },
+    {
+      "id": "jinwi-59A-5-1",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 46600000
+    },
+    {
+      "id": "jinwi-59A-5-2",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 46600000
+    },
+    {
+      "id": "jinwi-59A-5-3",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 46600000
+    },
+    {
+      "id": "jinwi-59A-5-4",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 46600000
+    },
+    {
+      "id": "jinwi-59A-5-5",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 46600000
+    },
+    {
+      "id": "jinwi-59A-5-6",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 46600000
+    },
+    {
+      "id": "jinwi-59A-5-7",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 46600000
+    },
+    {
+      "id": "jinwi-59A-5-8",
+      "document": "jinwi",
+      "outcome": "correct",
+      "actual_value": 139800000
+    },
+    {
+      "id": "cheonggye-balance-calendar-date",
+      "document": "cheonggye",
+      "outcome": "correct_missing",
+      "actual_value": 224478000
+    }
+  ]
+}

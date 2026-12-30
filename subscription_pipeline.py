@@ -9,6 +9,7 @@ from uuid import uuid4
 from notice_contracts import NoticeKey, RuleSet, Rule, Evidence
 from notice_repository import fingerprint, plain, open_repository
 from document_sources import resolve_notice_bundle, prepare_documents, DOCUMENT_PROCESSOR_VERSION
+from document_condition_candidates import hydrate_continuation_payment_tables
 from notice_conditions import get_or_extract_rules, validate_rules, SYSTEM
 from subscription_conditions import build_subscription_facts
 from subscription_cash import build_cash_scenarios
@@ -22,7 +23,7 @@ from subscription_api import fetch_house_types, fetch_subscription_notices, filt
 from notice_corrections import propose_payment_amount_corrections, review_payment_amount_correction
 
 PROCESSOR_VERSION = DOCUMENT_PROCESSOR_VERSION
-ANALYSIS_EXECUTION_VERSION = 7
+ANALYSIS_EXECUTION_VERSION = 9
 MAX_REVIEW_ATTEMPTS = 3
 CORE_FIELDS = {'payment_amount','resale_restriction','residence_obligation','rewinning_restriction'}
 
@@ -61,6 +62,14 @@ def restore_rules(value):
 def verified_documents(bundle, repo):
     """공통 문서 준비기를 사용하고 공고 조건 추출 결과만 청약 버전으로 캐시한다."""
     documents = prepare_documents(bundle, repo)
+    # 후보 평가에서 확인한 연속 공급금액 표를 실제 청약 규칙 추출에도 전달한다.
+    # 가격·회차 변환과 공개 승인 판단은 기존 notice_conditions 검증기가 계속 맡는다.
+    hydrated = []
+    for document in documents:
+        source_pdf = repo.read_bytes(document.get('sha256', ''))
+        parsed, _ = hydrate_continuation_payment_tables(document, source_pdf)
+        hydrated.append(parsed)
+    documents = hydrated
     rules = get_or_extract_rules(bundle, documents, repo)
     return documents, rules
 

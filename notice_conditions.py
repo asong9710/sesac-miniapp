@@ -13,7 +13,7 @@ from notice_contracts import Evidence, NoticeBundle, Rule, RuleSet, ValidationRe
 from solar import chat
 
 SCHEMA_VERSION = "5"
-DOCUMENT_SCHEMA_VERSION = "13"
+DOCUMENT_SCHEMA_VERSION = "14"
 # 저장된 규칙을 통째로 버리고 새로 뽑고 싶을 때 올립니다. 저장소는 덮어쓰기를 막으므로
 # 이 수가 유일한 되돌리기 수단입니다.
 EXTRACTION_ROUND = "8"

@@ -1,0 +1,846 @@
+{
+  "documents": {
+    "lease1": {
+      "title": "신혼·신생아 전세임대Ⅰ",
+      "expected": {
+        "verified": 14
+      },
+      "extracted_rules": 0,
+      "score": {
+        "expected_verified": 14
+      },
+      "issue_types": [
+        "원문에서 납부 일정 표를 찾지 못했습니다.",
+        "납부 표 추출 진단"
+      ],
+      "elapsed_seconds": 22.41
+    },
+    "lease2": {
+      "title": "신혼·신생아 전세임대Ⅱ",
+      "expected": {
+        "verified": 14
+      },
+      "extracted_rules": 23,
+      "score": {
+        "expected_verified": 14
+      },
+      "issue_types": [
+        "원문에서 납부 일정 표를 찾지 못했습니다.",
+        "납부 표 추출 진단"
+      ],
+      "elapsed_seconds": 17.44
+    },
+    "youth": {
+      "title": "[정정] 경기남부 청년 매입임대",
+      "expected": {
+        "verified": 4,
+        "not_applicable": 1
+      },
+      "extracted_rules": 9,
+      "score": {
+        "expected_verified": 4
+      },
+      "issue_types": [
+        "납부 표 추출 진단"
+      ],
+      "elapsed_seconds": 13.89
+    },
+    "cheonggye": {
+      "title": "청계 노르웨이숲(15차) 무순위",
+      "expected": {
+        "verified": 29,
+        "conflict": 1,
+        "missing": 1
+      },
+      "extracted_rules": 31,
+      "score": {
+        "expected_verified": 29,
+        "value_correct": 20,
+        "schedule_correct": 12
+      },
+      "issue_types": [],
+      "elapsed_seconds": 13.04
+    },
+    "yeongdeungpo": {
+      "title": "영등포자이 디그니티(조합원 취소분)",
+      "expected": {
+        "verified": 12,
+        "not_applicable": 4
+      },
+      "extracted_rules": 28,
+      "score": {
+        "expected_verified": 12,
+        "value_correct": 12,
+        "schedule_correct": 4
+      },
+      "issue_types": [],
+      "elapsed_seconds": 18.28
+    },
+    "jinwi": {
+      "title": "진위역 서희스타힐스 더 파크뷰(조합원 취소분)",
+      "expected": {
+        "verified": 9
+      },
+      "extracted_rules": 138,
+      "score": {
+        "expected_verified": 9,
+        "value_correct": 9,
+        "schedule_correct": 9
+      },
+      "issue_types": [],
+      "elapsed_seconds": 61.7
+    }
+  },
+  "cases": [
+    {
+      "id": "lease1-70-2",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-70-3",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-70-4",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-70-5",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-70-6",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-70-7",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-70-8",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-90-2",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-90-3",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-90-4",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-90-5",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-90-6",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-90-7",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease1-90-8",
+      "document": "lease1",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-130-2",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-130-3",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-130-4",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-130-5",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-130-6",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-130-7",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-130-8",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-200-2",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-200-3",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-200-4",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-200-5",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-200-6",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-200-7",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "lease2-200-8",
+      "document": "lease2",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "youth-2-1",
+      "document": "youth",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "youth-2-2",
+      "document": "youth",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "youth-2-3",
+      "document": "youth",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "youth-3-1",
+      "document": "youth",
+      "field": "monthly_income",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "youth-1-cap",
+      "document": "youth",
+      "field": "monthly_income",
+      "expected_state": "not_applicable",
+      "outcome": "not_evaluated",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-6-sum",
+      "document": "cheonggye",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-6-1",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-6-2",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-6-3",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-6-4",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-6-5",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-6-6",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-6-7",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-6-8",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-6-9",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-8-sum",
+      "document": "cheonggye",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-8-1",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-8-2",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-8-3",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-8-4",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-8-5",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "cheonggye-8-6",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-8-7",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-8-8",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-8-9",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-sum",
+      "document": "cheonggye",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-1",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-2",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-3",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-4",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-5",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-6",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-7",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-8",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "conflict",
+      "outcome": "safe_hold",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-14-9",
+      "document": "cheonggye",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "missing",
+      "detail": null
+    },
+    {
+      "id": "cheonggye-balance-calendar-date",
+      "document": "cheonggye",
+      "field": "payment_date",
+      "expected_state": "missing",
+      "outcome": "wrong_date_inferred",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-59A-sum",
+      "document": "yeongdeungpo",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-59A-1",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-59A-2",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-59A-interim",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "not_applicable",
+      "outcome": "correct_absence",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-59C-sum",
+      "document": "yeongdeungpo",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-59C-1",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-59C-2",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-59C-interim",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "not_applicable",
+      "outcome": "correct_absence",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-84A-sum",
+      "document": "yeongdeungpo",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-84A-1",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-84A-2",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-84A-interim",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "not_applicable",
+      "outcome": "correct_absence",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-84B-sum",
+      "document": "yeongdeungpo",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "yeongdeungpo-84B-1",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-84B-2",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "schedule_mismatch",
+      "detail": {
+        "actual_due": ""
+      }
+    },
+    {
+      "id": "yeongdeungpo-84B-interim",
+      "document": "yeongdeungpo",
+      "field": "payment_amount",
+      "expected_state": "not_applicable",
+      "outcome": "correct_absence",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-sum",
+      "document": "jinwi",
+      "field": "price",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-1",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-2",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-3",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-4",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-5",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-6",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-7",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    },
+    {
+      "id": "jinwi-59A-5-8",
+      "document": "jinwi",
+      "field": "payment_amount",
+      "expected_state": "verified",
+      "outcome": "correct",
+      "detail": null
+    }
+  ],
+  "totals": {
+    "공공임대_expected_verified": 32,
+    "청약_expected_verified": 50,
+    "청약_value_correct": 41,
+    "청약_schedule_correct": 25
+  }
+}

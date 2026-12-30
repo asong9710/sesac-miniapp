@@ -1,0 +1,244 @@
+"""공고문 표에서 소득 기준과 납부 회차 후보를 읽는다. 공개 승인은 기존 검증 흐름이 맡는다."""
+from __future__ import annotations
+
+import re
+from copy import deepcopy
+from io import BytesIO
+from notice_conditions import _column_labels, _is_supply_table, _money, _payment_schedule_rows, _supply_columns
+
+MONEY = re.compile(r"\d{1,3}(?:,\d{3}){2}")
+HOUSEHOLD = re.compile(r"\((\d+)인\)\s*([\d,]+)원")
+PERCENT_ROW = re.compile(r"^\s*(\d{2,3})%\s+((?:\d{1,3}(?:,\d{3}){2}\s+){6}\d{1,3}(?:,\d{3}){2})\s*$", re.M)
+DATE = re.compile(r"(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})")
+FLOOR = re.compile(r"\s*(\d+(?:\s*[,~]\s*\d+)*\s*층(?:\s*이상|\s*이하)?)\s*")
+
+
+def income_candidates(document):
+    """가구원 수별 행과 청년 순위별 행을 원문 숫자 그대로 연결한다."""
+    found = []
+    pages = document.get('pages', [])
+    all_text = '\n'.join(str(page.get('text') or '') for page in pages)
+    for page in pages:
+        text = str(page.get('text') or '')
+        if not re.search(r'구분\s+2인가구\s+3인가구', text):
+            continue
+        pairs = re.findall(r'(\d{2,3})%\s*이하\s*\(본인과 배우자(?:가|\s*모두).*?(\d{2,3})%\s*이하', all_text)
+        if not pairs:
+            pairs = re.findall(r'(\d{2,3})%\s*\(본인과 배우자(?:가|\s*모두).*?(\d{2,3})%\)', all_text)
+        if not pairs:
+            continue
+        basic, dual = map(int, pairs[0])
+        footnote = ('2인가구는 10%p 가산한 금액임' in text
+                    and '전원(태아 포함)' in text)
+        if not footnote:
+            continue
+        for match in PERCENT_ROW.finditer(text):
+            percent = int(match.group(1))
+            if percent not in (basic, dual):
+                continue
+            amounts = [int(value.replace(',', '')) for value in MONEY.findall(match.group(2))]
+            if len(amounts) != 7:
+                continue
+            for size, amount in enumerate(amounts, 2):
+                found.append({'field': 'monthly_income', 'value': amount, 'unit': '원/월',
+                              'scope': {'household_size': size, 'subject': '해당 세대', 'as_of': '신청일',
+                                        'income_band': '본인·배우자 모두 소득 있음' if percent == dual else '기본',
+                                        'base_percent': percent,
+                                        'included_bonus_pp': 10 if size == 2 else 0},
+                              'pdf_page': page['pdf_page'], 'quote': match.group().strip(),
+                              'state': 'candidate'})
+    # 청년 매입임대는 2순위는 본인+부모, 3순위는 본인만 합산한다.
+    for page in pages:
+        text = str(page.get('text') or '')
+        if '본인과 부모의 월평균소득' not in text or '본인의 월평균소득' not in text:
+            continue
+        for rank, subject in ((2, '본인과 부모'), (3, '본인')):
+            anchor = subject + '의 월평균소득'
+            if anchor not in text:
+                continue
+            start = text.index(anchor)
+            end_marker = '본인의 월평균소득' if rank == 2 else '* 1인가구는 20%p'
+            end = text.find(end_marker, start + len(anchor))
+            section = text[start:end if end >= 0 else None]
+            if f'{rank}순위' not in section or '100% 이하' not in section:
+                continue
+            amount_line = next((line.strip() for line in section.splitlines()
+                                if len(HOUSEHOLD.findall(line)) >= (3 if rank == 2 else 1)), None)
+            if not amount_line:
+                continue
+            for size, raw in HOUSEHOLD.findall(amount_line):
+                found.append({'field': 'monthly_income', 'value': int(raw.replace(',', '')),
+                              'unit': '원/월', 'scope': {'rank': rank, 'subject': subject,
+                              'household_size': int(size),
+                              'included_bonus_pp': {1: 20, 2: 10}.get(int(size), 0)},
+                              'pdf_page': page['pdf_page'], 'quote': amount_line,
+                              'state': 'candidate'})
+    return found
+
+
+def _period(label):
+    compact = re.sub(r'\s+', '', label)
+    if '입주지정일' in compact:
+        return '입주지정일', None
+    found = DATE.search(compact)
+    if found:
+        return None, f'{found.group(1)}-{int(found.group(2)):02d}-{int(found.group(3)):02d}'
+    if '계약일로부터30일이내' in compact:
+        return '계약일로부터 30일 이내', None
+    if '계약시' in compact:
+        return '계약시', None
+    return None, None
+
+
+def _table_columns(table):
+    start = next((i for i, row in enumerate(table[:6])
+                  if any(re.search(r'약식\s*표기|주택형', str(cell or '')) for cell in row)), None)
+    if start is None:
+        return None
+    data_at = next((i for i in range(start + 1, len(table))
+                    if any(_money(cell) is not None for cell in table[i] or [])), None)
+    if data_at is None:
+        return None
+    labels = _column_labels(table[start:data_at])
+    unit, floor, price, payments = _supply_columns(labels)
+    if payments:
+        payments = [index for index in payments
+                    if any(_money(row[index]) is not None
+                           for row in table[data_at:] if len(row) > index)]
+    if unit is None or price is None or not payments:
+        return None
+    return data_at, labels, unit, floor, price, payments
+
+
+def hydrate_continuation_payment_tables(document, source_pdf):
+    """원문 PDF에서 기본 파서가 놓친 반복 머리글의 공급금액 표만 보충한다."""
+    hydrated = deepcopy(document)
+    hydrated_pages = set()
+    if not isinstance(source_pdf, bytes) or not source_pdf.startswith(b'%PDF-'):
+        return hydrated, hydrated_pages
+    import pdfplumber
+    with pdfplumber.open(BytesIO(source_pdf)) as pdf:
+        for page_index, page in enumerate(hydrated.get('pages', [])):
+            if page.get('supply_tables'):
+                continue
+            page_text = str(page.get('layout_text') or page.get('text') or '')
+            normalized_text = re.sub(r'\s+', '', page_text)
+            has_unit_header = (("약식" in normalized_text and "표기" in normalized_text)
+                               or "주택형" in normalized_text)
+            has_price_header = re.search(r'분양가격|공급금액|분양대금', normalized_text)
+            if not has_unit_header or not has_price_header:
+                continue
+            tables = [table.extract() for table in pdf.pages[page_index].find_tables(
+                {'vertical_strategy': 'lines', 'horizontal_strategy': 'lines'})]
+            usable = []
+            for table in tables:
+                while table and all(not row or not row[-1] for row in table):
+                    for row in table:
+                        if row:
+                            row.pop()
+                if _table_columns(table):
+                    usable.append(table)
+            if usable:
+                page['supply_tables'] = usable
+                page['supply_row_titles'] = [[''] * len(table) for table in usable]
+                hydrated_pages.add(page_index)
+    return hydrated, hydrated_pages
+
+
+def _payment_rows(document, source_pdf=None):
+    """정상 행은 기존 파서를 재사용하고 단일 오기 행은 금액을 비워 보존한다."""
+    document, hydrated_pages = hydrate_continuation_payment_tables(document, source_pdf)
+    rows, _ = _payment_schedule_rows(document)
+    existing_rows = list(rows)
+    existing_row_keys = {(row.get('page'), row.get('line')) for row in existing_rows}
+    current_type = ''
+    for page_index, page in enumerate(document.get('pages', [])):
+        if page_index in hydrated_pages:
+            prior = [row for row in existing_rows if row.get('page', 0) <= page_index]
+            if prior:
+                current_type = re.match(r'\d{2,3}[A-Z]?', str(prior[-1].get('unit_scope', ''))).group(0)
+        for table_index, table in enumerate(page.get('supply_tables') or []):
+            columns = _table_columns(table)
+            if not columns:
+                continue
+            data_at, labels, unit_at, floor_at, price_at, payment_at = columns
+            titles = (page.get('supply_row_titles') or [])
+            titles = titles[table_index] if table_index < len(titles) else []
+            for row_index in range(data_at, len(table)):
+                if not _is_supply_table(titles[row_index] if row_index < len(titles) else ''):
+                    current_type = ''
+                    continue
+                cells = table[row_index]
+                if not isinstance(cells, list) or len(cells) <= max(price_at, *payment_at):
+                    continue
+                type_match = re.fullmatch(r'\s*(\d{2,3}[A-Z]?)\s*', str(cells[unit_at] or ''))
+                if type_match:
+                    current_type = type_match.group(1)
+                if not current_type:
+                    continue
+                price = _money(cells[price_at])
+                payments = [_money(cells[index]) for index in payment_at]
+                if price is None:
+                    continue
+                malformed_cell = None
+                if payments.count(None) == 1:
+                    bad_index = payments.index(None)
+                    literal = str(cells[payment_at[bad_index]] or '').strip()
+                    if not re.fullmatch(r'[\d,]+', literal):
+                        continue
+                    malformed_cell = literal
+                elif (payments.count(None) != 0 or page['pdf_page'] - 1 not in hydrated_pages
+                      or (page['pdf_page'], row_index) in existing_row_keys):
+                    continue
+                scope = current_type
+                if floor_at is not None:
+                    floor = FLOOR.fullmatch(str(cells[floor_at] or ''))
+                    if not floor:
+                        continue
+                    scope += ' ' + re.sub(r'\s+', '', floor.group(1))
+                rows.append({'page': page['pdf_page'], 'line': row_index,
+                             'table_id': f'applyhome-payment-schedule:ruled:{table_index}',
+                             'quote': ' | '.join(str(cell).strip().replace('\n', ' / ')
+                                                 for cell in cells if cell and str(cell).strip()),
+                             'unit_scope': scope, 'price': price, 'payments': payments,
+                             'periods': [_period(labels[index])[0] for index in payment_at],
+                             'reference_dates': [_period(labels[index])[1] for index in payment_at],
+                             'malformed_cell': malformed_cell})
+    return rows
+
+
+def payment_candidates(document, source_pdf=None):
+    """분양가·납부금·납부 시기를 같은 표 행과 열에서 만든다."""
+    candidates = []
+    for row in _payment_rows(document, source_pdf):
+        page = document['pages'][row['page'] - 1]
+        labels = row.get('periods') or [''] * len(row['payments'])
+        dates = row.get('reference_dates') or [None] * len(row['payments'])
+        labels += [''] * (len(row['payments']) - len(labels))
+        dates += [None] * (len(row['payments']) - len(dates))
+        table_id = row.get('table_id', '')
+        table_index = int(table_id.rsplit(':', 1)[1]) if table_id.startswith('applyhome-payment-schedule:ruled:') else None
+        if table_index is not None and table_index < len(page.get('supply_tables') or []):
+            table = (page.get('supply_tables') or [])[table_index]
+            columns = _table_columns(table)
+            if columns:
+                column_labels = columns[1]
+                payment_columns = columns[-1]
+                labels = [_period(column_labels[index])[0] for index in payment_columns]
+                dates = [_period(column_labels[index])[1] for index in payment_columns]
+        if len(row['payments']) == 2 and not any(labels):
+            text = str(page.get('text') or '')
+            if '지정된 계약일에 계약금을 납부' in text:
+                labels[0] = '지정된 계약일'
+            if '실입주일 또는 키불출일 중 빠른 날짜' in text:
+                labels[1] = '실입주일 또는 키불출일 중 빠른 날'
+        base = {'unit_scope': row['unit_scope'], 'pdf_page': row['page'],
+                'table_id': row['table_id'], 'row': row['line'], 'quote': row['quote']}
+        candidates.append({**base, 'field': 'price', 'value': row['price'], 'state': 'candidate'})
+        for index, amount in enumerate(row['payments']):
+            candidates.append({**base, 'field': 'payment_amount', 'installment_index': index,
+                               'value': amount, 'effective_period': labels[index],
+                               'reference_date': dates[index],
+                               'state': 'conflict' if amount is None else 'candidate',
+                               'source_literal': row.get('malformed_cell') if amount is None else None})
+    return candidates
