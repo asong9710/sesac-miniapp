@@ -111,7 +111,9 @@ def user_hold_reasons(issues):
     reasons=[]
     for issue in issues or []:
         text=issue if isinstance(issue,str) else json.dumps(issue,ensure_ascii=False,default=str)
-        if re.search(r'특별공급.*층.*미확인|특별공급.*없는 주택형',text):
+        if re.search(r'세부 유형별 물량이 청약홈과 다릅니다',text):
+            reason='특별공급 세부 유형별 세대수가 청약홈과 맞지 않았습니다.'
+        elif re.search(r'특별공급.*층.*미확인|특별공급.*없는 주택형',text):
             reason='특별공급 주택형 또는 층 배정의 확인 범위를 정확히 표시하지 못했습니다.'
         elif re.search(r'추천|대상|100자|중복',text):
             reason='추천 대상과 조건을 명확하게 정리하지 못했습니다.'
@@ -169,7 +171,11 @@ def prepare_analysis(key: NoticeKey, repo):
         location_job=executor.submit(_at_stage,'입지 문맥 조회',lambda: build_location_context(facts,as_of))
         market,location=market_job.result(),location_job.result()
     contexts={'cash_plan':cash,'market':market,'location':location}
-    evidence_version=content_version([bundle.version,contexts,PROCESSOR_VERSION,POLICY_VERSION,EXPERT_VERSION,ANALYSIS_EXECUTION_VERSION,sha256(SYSTEM.encode()).hexdigest()])
+    # 공고 사실(검증된 규칙·분양가상한제 출처)도 키에 넣습니다. 빠져 있으면 규칙 읽기를 고쳐도
+    # 예전 결과를 그대로 다시 써서, 판 번호를 손으로 올리기 전까지 같은 문제가 되풀이됩니다(진위역 상한제).
+    facts_version=content_version([plain(facts.get('verified_rules')),
+                                   plain((facts.get('regulation') or {}).get('price_cap_sources'))])
+    evidence_version=content_version([bundle.version,contexts,facts_version,PROCESSOR_VERSION,POLICY_VERSION,EXPERT_VERSION,ANALYSIS_EXECUTION_VERSION,sha256(SYSTEM.encode()).hexdigest()])
     outcome_id=fingerprint([asdict(key),bundle.version,evidence_version,POLICY_VERSION])
     previous=repo.get_record('outcome',outcome_id)
     # 밀린 결과(superseded)는 결론이 아니라 그때 자료가 움직였다는 사정입니다. 그대로

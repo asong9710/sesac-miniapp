@@ -14,7 +14,7 @@ from subscription_cash import build_cash_scenarios
 from subscription_experts import expert_report, context_evidence, EXPERT_VERSION
 from subscription_supply import supply_selection, scope_allowed, _type_key
 
-SPECIAL_ANALYSIS_VERSION = '10'
+SPECIAL_ANALYSIS_VERSION = '11'
 MAX_ATTEMPTS = 3
 
 
@@ -93,26 +93,54 @@ def scoped_inputs(base, models, selection):
     return facts,cash,market,location
 
 
+def _category_marked_unconfirmed(draft):
+    """'물량'과 '미확인'이 같은 절에 있을 때만 잡습니다. "물량은 확인되나 층 배정은 미확인"처럼
+    이어진 다른 절의 미확인까지 물량에 붙여 읽지 않도록, 되나·지만·으나·고·쉼표에서 절을 나눕니다."""
+    for field in ('summary','recommended_for','caution_for','strengths','risks','life','investment','branches'):
+        value=draft.get(field) or []
+        for text in value if isinstance(value,list) else [value]:
+            for clause in re.split(r'(?<!\d)\.(?!\d)|[!?。;,]|되나|되지만|지만|으나|이나|이고|하고|되고',str(text)):
+                if (re.search(r'유형별\s*물량',clause) and re.search(r'미확인|확인되지\s*않|확인하지\s*못',clause)
+                        and not re.search(r'물량[^()]*?\(\s*[가-힣]+\s*\d',clause)):
+                    return clause.strip()
+    return None
+
+
+def _category_count_mismatches(draft, categories):
+    """초안에 적힌 세부 유형별 세대수 가운데 청약홈 확인 값과 다른 것을 돌려줍니다."""
+    wrong=[]
+    texts=[]
+    for field in ('summary','recommended_for','caution_for','strengths','risks','life','investment','branches'):
+        value=draft.get(field) or []
+        texts.extend(str(text) for text in (value if isinstance(value,list) else [value]))
+    joined='\n'.join(texts)
+    for name,count in categories.items():
+        stem=re.sub(r'(가구|특별공급|우선공급)$','',name)[:4]
+        for match in re.finditer(rf'{re.escape(stem)}[가-힣]*\s*(?:특별공급)?\s*(\d+)\s*(?:세대|호|,|·|\)|$)',joined):
+            written=int(match.group(1))
+            if written!=int(count):
+                wrong.append(f'{name} {written}세대(확인 값 {count}세대)')
+                break
+    return wrong
+
+
 def scope_issues(draft, models, selection):
     """미선택 주택형을 특별공급 대상으로 잘못 표현했는지 보수적으로 확인한다."""
     categories=((draft.get('facts') or {}).get('analysis_scope') or {}).get('categories') or {}
-    if categories:
-        for field in ('summary','recommended_for','caution_for','strengths','risks','life','investment','branches'):
-            value=draft.get(field) or []
-            for text in value if isinstance(value,list) else [value]:
-                for part in re.split(r'(?<!\d)\.(?!\d)|[!?。;]',str(text)):
-                    has_category=re.search(r'(?:세부\s*)?유형별\s*물량',part)
-                    # 숫자를 괄호로 적어 둔 것도 확인된 것으로 봅니다. 같은 문장의 "층 배정
-                    # 미확인"에 걸려 진위역 서희스타힐스가 검토를 한 번 더 돌았습니다.
-                    explicitly_confirmed=(re.search(r'유형별\s*물량(?:은|이|도)?\s*확인(?:되|됐|되었|됨)',part)
-                                          or re.search(r'유형별\s*물량\s*\([^)]*\d',part))
-                    if has_category and not explicitly_confirmed and re.search(r'미확인|확인되지\s*않|확인하지\s*못',part):
-                        # 무엇이 틀렸는지만 말하면 초안은 같은 문장을 되풀이합니다(디에이치
-                        # 반포124가 두 번 연속 같은 문장으로 떨어졌습니다). 확인된 숫자를 함께 줍니다.
-                        counts=', '.join(f'{name} {count}세대' for name,count in categories.items())
-                        return [f'확인된 특별공급 세부 유형별 물량을 미확인으로 표시했습니다: {part[:140]} '
-                                f'→ 세부 유형별 물량은 청약홈에서 확인됐습니다({counts}). 이 숫자를 그대로 '
-                                f'적고, 미확인은 층 배정처럼 실제로 확인하지 못한 것에만 붙이세요.']
+    # 세부 유형별 물량은 문장 꼴이 아니라 숫자로 대조합니다. "미확인" 같은 낱말로 판단하던
+    # 예전 검사는 "물량은 확인되나 층 배정은 미확인"처럼 맞는 문장까지 막아, 문장 꼴이 바뀔
+    # 때마다 같은 보류가 되풀이됐습니다(디에이치 반포124, 진위역, 장안 솔렌시아).
+    wrong=_category_count_mismatches(draft, categories)
+    unconfirmed=_category_marked_unconfirmed(draft) if categories else None
+    if unconfirmed:
+        counts=', '.join(f'{name} {count}세대' for name,count in categories.items())
+        return [f'확인된 특별공급 세부 유형별 물량을 미확인으로 표시했습니다: {unconfirmed[:140]} '
+                f'→ 세부 유형별 물량은 청약홈에서 확인됐습니다({counts}). 이 숫자를 그대로 '
+                f'적고, 미확인은 층 배정처럼 실제로 확인하지 못한 것에만 붙이세요.']
+    if wrong:
+        counts=', '.join(f'{name} {count}세대' for name,count in categories.items())
+        return [f'특별공급 세부 유형별 물량이 청약홈과 다릅니다: {", ".join(wrong)} '
+                f'→ 청약홈 확인 값({counts})을 그대로 쓰세요.']
     allowed={_type_key(item['type']) for item in selection['items']}
     excluded={_type_key(row.get('HOUSE_TY') or row.get('TP')) for row in models} - allowed - {None}
     if any(re.search(r'(?<!\d)\d+(?:\s*[~,·]\s*\d+)?\s*층',str(item)) for item in (draft.get('recommended_for') or [])):
