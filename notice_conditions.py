@@ -14,6 +14,11 @@ from solar import chat
 
 SCHEMA_VERSION = "5"
 DOCUMENT_SCHEMA_VERSION = "13"
+# 저장된 규칙을 통째로 버리고 새로 뽑고 싶을 때 올립니다. 저장소는 덮어쓰기를 막으므로
+# 이 수가 유일한 되돌리기 수단입니다.
+EXTRACTION_ROUND = "1"
+# 사유가 남으면 몇 번까지 다시 뽑아 볼지입니다. 깨끗하게 나오면 거기서 멈춥니다.
+EXTRACTION_TRIES = 3
 TERMS = ("자격", "소득", "자산", "무주택", "자동차", "거주", "청약통장", "전매", "거주의무",
          "재당첨", "분양가", "보증금", "월임대료", "월세", "계약금", "중도금", "잔금", "신청대상")
 BATCH_PAGE_LIMIT = 18
@@ -608,15 +613,25 @@ def get_or_extract_rules(bundle, documents, repo, *, feedback=None) -> RuleSet:
     identity = fingerprint([bundle.key.provider, bundle.key.source_id, bundle.version,
                             [(doc.get('sha256'), doc.get('source_url')) for doc in documents],
                             DOCUMENT_SCHEMA_VERSION, SCHEMA_VERSION, sha256(SYSTEM.encode()).hexdigest(),
-                            feedback or []])
+                            EXTRACTION_ROUND, feedback or []])
     cached = repo.get_record('extracted_rules', identity)
     if cached:
         return RuleSet(NoticeKey(**cached['notice_key']), cached['version'],
                        [Rule(**rule) for rule in cached['rules']],
                        {key: Evidence(**value) for key, value in cached['evidence'].items()})
+    # 사유가 없을 때만 저장하면, 문제 있는 공고는 볼 때마다 새로 뽑힙니다. 온도가 0이어도
+    # 모델이 매번 똑같이 답하지는 않아 같은 공고가 2건 → 12건 → 2건으로 흔들렸습니다.
+    # 그래서 사유가 남으면 몇 번 더 뽑아 가장 적은 것을 고르고, 그 결과를 저장합니다.
     rules = extract_rules(bundle, documents, feedback=feedback)
-    if not rules.issues:
-        repo.save_record('extracted_rules', identity, plain(rules))
+    for _ in range(EXTRACTION_TRIES - 1):
+        if not rules.issues:
+            break
+        other = extract_rules(bundle, documents, feedback=feedback)
+        if len(other.issues) < len(rules.issues):
+            rules = other
+    # 사유가 남아도 저장합니다. 저장하지 않으면 다음에 또 달라집니다. 다시 뽑고 싶으면
+    # EXTRACTION_ROUND 를 올리면 식별자가 바뀌어 모든 공고가 새로 뽑힙니다.
+    repo.save_record('extracted_rules', identity, plain(rules))
     return rules
 
 
