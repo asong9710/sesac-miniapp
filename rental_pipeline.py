@@ -21,7 +21,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     documents=prepare_documents(bundle,repo)
     rules=get_or_extract_rules(bundle,documents,repo)
     income_items={str(document.get('sha256') or ''):income_candidates(document) for document in documents}
-    income_items=resolve_unmapped_income_scopes(documents,income_items)
+    income_items=resolve_unmapped_income_scopes(documents,income_items,repo=repo)
     rules=add_income_candidate_rules(bundle,documents,rules,candidates_by_document=income_items)
     required=required_rental_fields(notice.get('title',''))
     report=validate_rules(rules,documents,required_fields=required)

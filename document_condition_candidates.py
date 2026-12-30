@@ -1,8 +1,8 @@
 """공고문 표에서 소득 기준과 납부 회차 후보를 읽는다. 공개 승인은 기존 검증 흐름이 맡는다."""
 from __future__ import annotations
 
-import re
 import json
+import re
 from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
@@ -14,6 +14,7 @@ HOUSEHOLD = re.compile(r"\((\d+)인\)\s*([\d,]+)원")
 PERCENT_ROW = re.compile(r"^\s*(\d{2,3})%\s+((?:\d{1,3}(?:,\d{3}){2}\s+){6}\d{1,3}(?:,\d{3}){2})\s*$", re.M)
 DATE = re.compile(r"(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})")
 FLOOR = re.compile(r"\s*(\d+(?:\s*[,~]\s*\d+)*\s*층(?:\s*이상|\s*이하)?)\s*")
+INCOME_SCOPE_PROMPT_VERSION = 'income-scope-map-v1'
 
 
 def income_candidates(document):
@@ -125,7 +126,7 @@ def income_candidates(document):
     return found
 
 
-def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_func=None):
+def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_func=None, repo=None):
     """결정 규칙이 없는 소득표의 대상·순위 연결만 Solar 검토로 보완한다.
 
     LLM은 금액·퍼센트·가구 수를 만들거나 바꿀 수 없다. 반환 링크는 허용된 입력 키와
@@ -169,17 +170,27 @@ def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_fu
             '"evidence_quotes":[{"pdf_page":4,"quote":"원문에 실제 있는 문장"}]}]}]}. '
             'profile_requirements 키는 newborn, family_benefit, general_disability 중에서만 선택하세요.'
         )
-        try:
-            response = chat_func([{'role': 'system', 'content': system},
-                                  {'role': 'user', 'content': json.dumps(request, ensure_ascii=False)}],
-                                 temperature=0, max_tokens=1800, response_format={'type': 'json_object'})
-            content = response['choices'][0]['message']['content']
-            payload = json.loads(content)
-            mappings = payload.get('mappings')
-            if not isinstance(mappings, list):
+        request_json = json.dumps(request, ensure_ascii=False, sort_keys=True)
+        cache_key = sha256(json.dumps([INCOME_SCOPE_PROMPT_VERSION, digest, request_json],
+                                      ensure_ascii=False).encode()).hexdigest()
+        cached = repo.get_record('income_scope_mapping', cache_key) if repo else None
+        cache_hit = bool(cached)
+        if cache_hit:
+            mappings = cached.get('mappings')
+        else:
+            try:
+                response = chat_func([{'role': 'system', 'content': system},
+                                      {'role': 'user', 'content': request_json}],
+                                     temperature=0, max_tokens=1800, response_format={'type': 'json_object'})
+                content = response['choices'][0]['message']['content']
+                payload = json.loads(content)
+                mappings = payload.get('mappings')
+                if not isinstance(mappings, list):
+                    continue
+            except Exception:
+                # 인증·네트워크·JSON 오류는 기존 보류 상태를 유지한다.
                 continue
-        except Exception:
-            # 인증·네트워크·JSON 오류는 기존 보류 상태를 유지한다.
+        if not isinstance(mappings, list):
             continue
         accepted = {}
         allowed_pages = set(selected)
@@ -225,8 +236,13 @@ def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_fu
             if links:
                 scope['target_links'] = links
                 scope['scope_review_required'] = False
-                scope['scope_resolution_source'] = 'llm_exact_quote'
+                scope['scope_resolution_source'] = ('llm_exact_quote_cache' if cache_hit
+                                                    else 'llm_exact_quote')
                 scope.pop('scope_review_reason', None)
+        if accepted and repo and not cache_hit:
+            repo.save_record('income_scope_mapping', cache_key,
+                             {'mappings': [{'threshold_percent': threshold, 'target_links': links}
+                                           for threshold, links in sorted(accepted.items())]})
     return candidates_by_document
 
 
