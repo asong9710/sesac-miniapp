@@ -46,3 +46,22 @@ def test_report_helpers_shorten_unit_names_and_draw_bars():
     rows = payment_rows({'payments': [{'amount_won': 1, 'due_from': '2027-01-30', 'due_to': '2027-02-13'},
                                       {'amount_won': 1, 'date': '2027-05-11'}, {'amount_won': 1, 'due_description': '입주 지정일'}]})
     assert [r['회차'] for r in rows] == ['계약금', '중도금 1회', '잔금'] and rows[0]['언제'] == '2027-01-30 ~ 2027-02-13'
+
+
+def test_common_result_period_and_payment_table():
+    from subscription_view import result_markup, card_period, payment_table, payment_rows
+    assert 'u-stars' in result_markup(4, '고민해볼 만함') and '고민해볼 만함' in result_markup(4, '고민해볼 만함')
+    assert '별점 없음' in result_markup(None, '분석 준비 중')
+    assert card_period('2027-01-04 ~ 2027-01-04') == '2027-01-04 하루'
+    assert card_period('2027-01-04 ~ 2027-01-06') == '2027-01-04 ~ 2027-01-06'
+    unit = {'payments': [{'amount_won': 460000000, 'date': '2027-05-11'}, {'amount_won': 460000000, 'date': '2027-12-01'}]}
+    table = payment_table(unit, payment_rows(unit))
+    assert 'class="sum"' in table and '9억 2,000만' in table
+    unknown = {'payments': [{'amount_won': None, 'date': '2027-05-11'}, {'amount_won': 1, 'date': '2027-12-01'}]}
+    assert 'class="sum"' not in payment_table(unknown, payment_rows(unknown))
+
+
+def test_card_puts_kicker_above_name():
+    html = notice_card('디에이치 반포124', '서울 · 접수 2027-01-04 하루', {'month': '1월', 'day': '4', 'label': 'D-5', 'live': False},
+                       '고민해볼 만함', 4, '24억', '특별공급 930', '분석 공개', 'ok', '', '특별공급 · 10개 주택형')
+    assert html.index('특별공급 · 10개 주택형') < html.index('디에이치 반포124') and 'u-result' in html

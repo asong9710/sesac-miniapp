@@ -125,20 +125,33 @@ def card_stars(rating):
     return '★' * rating + f'<i>{"★" * (5 - rating)}</i>'
 
 
-def notice_card(name, meta, calendar, verdict, rating, price, units, status_label, status_tone, marks):
+def result_markup(rating, verdict):
+    """공통 결과 표시: 노란 별 다섯 칸과 판정 한 마디. 홈·목록 카드·상세 팝업이 모두 이것을 씁니다.
+    점수가 없으면 빈 별 대신 "별점 없음"을 둡니다. 빈 별 다섯 개는 0점으로 읽힙니다."""
+    if rating:
+        return (f'<div class="u-result" aria-label="분석 점수 5점 만점에 {rating}점">'
+                f'<span class="u-stars">{card_stars(rating)}</span><small>{escape(verdict or "")}</small></div>')
+    return f'<div class="u-result"><span class="u-none">별점 없음</span><small class="mute">{escape(verdict or "")}</small></div>'
+
+
+def card_period(period):
+    """접수 기간이 하루면 날짜를 한 번만 적습니다."""
+    parts = [part.strip() for part in str(period or '').split('~')]
+    return f'{parts[0]} 하루' if len(parts) == 2 and parts[0] == parts[1] else str(period or '')
+
+
+def notice_card(name, meta, calendar, verdict, rating, price, units, status_label, status_tone, marks, kicker=''):
     """E4 카드: 왼쪽 달력 칩으로 언제 접수하는지, 오른쪽 위 별 다섯 칸으로 점수를,
     아래 이름표 목록으로 분양가와 공급 세대를 봅니다. 시세·입지 칩은 접수 줄 바로 아래에 둡니다.
 
     별점은 분석이 공개돼 점수가 매겨진 공고에만 답니다. 점수가 없는데 빈 별을
     다섯 개 그리면 0점으로 읽혀, 아직 안 본 공고가 나쁜 공고처럼 보입니다."""
-    score = (f'<div class="sub-score" aria-label="분석 점수 5점 만점에 {rating}점">'
-             f'<span class="sub-star">{card_stars(rating)}</span><small>{escape(verdict)}</small></div>') if rating else (
-             f'<div class="sub-score off"><span class="sub-none">별점 없음</span><small>{escape(verdict or "")}</small></div>')
+    score = result_markup(rating, verdict)
     status = '' if status_tone == 'ok' else f'<span class="sub-tag {status_tone}">{escape(status_label)}</span>'
     return (f'<div class="sub-card">{score}<div class="sub-row">'
             f'<div class="sub-cal{" live" if calendar["live"] else ""}"><small>{escape(calendar["month"]) or "&nbsp;"}</small>'
             f'<b>{escape(calendar["day"])}</b><em>{escape(calendar["label"])}</em></div>'
-            f'<div class="sub-nm"><p class="sub-t">{escape(name)}</p><p class="sub-m">{escape(meta)}</p>'
+            f'<div class="sub-nm">' + (f'<p class="u-kick">{escape(kicker)}</p>' if kicker else '') + f'<p class="sub-t">{escape(name)}</p><p class="sub-m">{escape(meta)}</p>'
             f'<div class="sub-bar">{status}{marks}</div></div></div>'
             f'<dl class="sub-dl"><dt>분양가</dt><dd>{escape(price)}</dd><dt>공급 세대</dt><dd>{escape(units)}</dd></dl></div>')
 
@@ -360,13 +373,24 @@ def payment_rows(unit):
     return rows
 
 
+def payment_table(unit, rows):
+    """회차 표를 직접 그립니다. 금액은 오른쪽에 맞추고, 금액을 모두 아는 때만 합계 줄을 붙입니다."""
+    amounts = [payment.get('amount_won') for payment in unit.get('payments', [])]
+    body = ''.join(f"<tr><td>{escape(row['회차'])}</td><td>{escape(str(row['언제']))}</td>"
+                   f"<td class=\"n\">{escape(_short_money(amount) if type(amount) is int else row['금액'])}</td></tr>"
+                   for row, amount in zip(rows, amounts))
+    total = (f'<tr class="sum"><td>합계</td><td>{len(rows)}회</td><td class="n">{escape(_short_money(sum(amounts)))}</td></tr>'
+             if amounts and all(type(amount) is int for amount in amounts) else '')
+    return f'<table class="u-tb"><tr><th>회차</th><th>언제</th><th class="n">금액</th></tr>{body}{total}</table>'
+
+
 def _first_sentences(text, count=2):
     parts = re.split(r'(?<=[다요])\.\s+', str(text or '').strip())
     head = '. '.join(parts[:count]).rstrip('.')
     return (head + '.' if head else ''), len(parts) > count
 
 
-def render_analysis(analysis, selection=None, all_rows=None):
+def render_analysis(analysis, selection=None, all_rows=None, source_footer=None):
     """상세 보고서를 요약 · 시세 전문가 · 입지 전문가 · 돈 · 원문 다섯 탭으로 나눕니다.
 
     한 장에 모두 쌓으면 회차별 현금 부담만 수십 개, 같은 주의 문장이 주택형마다 되풀이돼
@@ -386,11 +410,9 @@ def render_analysis(analysis, selection=None, all_rows=None):
         market["unit_comparisons"] = [c for c in market.get("unit_comparisons", []) if allowed((c.get("comparison") or {}).get("unit_scope"))]
         contexts["expert_reports"] = {}
         analysis["citations"] = []
-    st.subheader(analysis['verdict'])
+    # 판정과 별점은 팝업 머리에 있습니다. 여기서는 탭만 그립니다.
     if analysis.get('editorial_exception'):
         st.caption('추천 대상의 표현은 추가로 다듬을 필요가 있습니다. 수치와 근거는 별도로 검토했습니다.')
-    if analysis.get('rating'):
-        st.write('★'*analysis['rating']+'☆'*(5-analysis['rating']))
     contexts = analysis.get('contexts', {})
     facts = analysis.get('facts') or {}
     verified = facts.get('verified_rules') or []
@@ -403,7 +425,7 @@ def render_analysis(analysis, selection=None, all_rows=None):
         # 숫자는 세 칸만 둡니다. 나머지 공고 사실은 원문 탭과 전문가 탭에 있습니다.
         tiles = [row for row in overview_rows(facts) if row[0] in {'총 세대수', '입주 예정', '규제지역'}]
         if tiles:
-            st.html('<div class="rp-tiles">' + ''.join(f'<div><small>{escape(k)}</small><b>{escape(v)}</b></div>'
+            st.html(f'<div class="rp-tiles" style="grid-template-columns:repeat({len(tiles)},1fr)">' + ''.join(f'<div><small>{escape(k)}</small><b>{escape(v)}</b></div>'
                                                      for k, v in tiles) + '</div>')
         if partial:
             st.caption('결론은 공고 전체 기준입니다. 유형별로 분리되지 않은 종합 의견은 표시하지 않습니다.')
@@ -514,7 +536,7 @@ def render_analysis(analysis, selection=None, all_rows=None):
             unit = units[picked]
             rows = payment_rows(unit)
             if rows:
-                st.dataframe(rows, hide_index=True)
+                st.html(payment_table(unit, rows))
             else:
                 st.write('확인 못 함 · 공고문 납부표의 금액 또는 일정 확인이 필요합니다.')
             if unit.get('cost_scope'):
@@ -532,10 +554,10 @@ def render_analysis(analysis, selection=None, all_rows=None):
             # 값이 비어 있는 규칙은 "대출 규제 ·"처럼 빈 줄만 남으므로 뺍니다.
             selected = [rule for rule in verified if rule.get('field') in fields and str(rule.get('value') or '').strip()]
             if selected:
-                st.write(heading)
-                for rule in selected:
-                    label = FIELD_LABELS.get(rule.get('field'), rule.get('field'))
-                    st.write(f"• {label} · {rule.get('value') or ''} {rule.get('unit') or ''}".rstrip())
+                st.html(f'<div class="rp-rules"><p>{escape(heading)}</p><dl>' + ''.join(
+                    f"<dt>{escape(str(FIELD_LABELS.get(rule.get('field'), rule.get('field'))))}</dt>"
+                    f"<dd>{escape((str(rule.get('value') or '') + ' ' + str(rule.get('unit') or '')).strip())}</dd>"
+                    for rule in selected) + '</dl></div>')
         regulation = facts.get('regulation') or {}
         if regulation:
             st.caption('공고 지역 규제 정보: ' + ('청약홈 API 확인 완료' if regulation.get('status') == 'verified' else '공고별 공식 자료에서 확인 필요'))
@@ -593,22 +615,34 @@ def render_analysis(analysis, selection=None, all_rows=None):
                 for line in dict.fromkeys(citation_line(source) for source in cited):
                     st.caption(line)
         st.caption('분석 기준 버전 ' + analysis['policy_version'])
+        if source_footer:
+            source_footer()
 
 
 @st.dialog('공고 상세 · 분석 보고서', width='large')
 def notice_detail(item, group):
     """카드 아래로 펼치지 않고 큰 대화창에 상세 보고서를 띄웁니다. 목록은 그대로 두고 한 공고만 깊게 봅니다.
-    대화창 안의 고르기·탭은 대화창만 다시 그리므로, 저장소도 여기서 따로 엽니다."""
+    대화창 안의 고르기·탭은 대화창만 다시 그리므로, 저장소도 여기서 따로 엽니다.
+
+    머리에는 결론(공고명 · 별점)을 먼저 둡니다. 운영자가 쓰는 수집·분석 단추와 처리 기록은
+    사용자가 읽을 것이 아니므로 원문 탭 맨 아래로 내립니다."""
     notice,route,key,analysis,current,models,selection,scoped=(item[name] for name in
         ('notice','route','key','analysis','current','models','selection','scoped'))
-    st.markdown(f"#### {notice['name']}")
+    pipeline_flag=f"pipeline_run_{notice['notice_id']}"
+    link=''
+    if notice.get('house_manage_no'):
+        endpoint='selectAPTRemndrLttotPblancDetailView.do' if route['kind']=='residual' else 'selectAPTLttotPblancDetailView.do'
+        url=f"https://www.applyhome.co.kr/ai/aia/{endpoint}?houseManageNo={notice['house_manage_no']}&pblancNo={notice['pblanc_no']}"
+        link=f'<a href="{escape(url)}" target="_blank" rel="noopener noreferrer">청약홈 공식 공고 ↗</a>'
+    st.html(f'<div class="u-dh"><div><p class="u-kick">{escape(item.get("kicker",""))} · {escape(item.get("meta",""))}</p>'
+            f'<p class="u-dtitle">{escape(notice["name"])}</p><p class="u-dlinks">{link}</p></div>'
+            f'{result_markup(item.get("rating"), item.get("verdict"))}</div>')
     try:
         repo=open_repository()
     except Exception:
         st.error('분석 저장소에 연결하지 못했습니다.')
         return
     try:
-        # 보고서보다 먼저 길게 놓이면 결론이 밀리므로 접어 둡니다.
         with st.expander('공급 위치 · '+route['label']+' 주택형별 공급'):
             st.write('공급 위치: '+notice['address'])
             if selection['items']:
@@ -616,10 +650,8 @@ def notice_detail(item, group):
                 st.dataframe([{'주택형': item['type'], '공급 세대수': item['count'], '최고 분양가': money(item['price']*10000) if item['price'] is not None else '확인 필요'} for item in selection['items']], hide_index=True)
             if not selection['complete']:
                 st.caption('공급 유형별 물량을 확인하지 못한 주택형은 표시하지 않습니다. 청약홈 원문을 확인해 주세요.')
-        if notice.get('house_manage_no'):
-            endpoint='selectAPTRemndrLttotPblancDetailView.do' if route['kind']=='residual' else 'selectAPTLttotPblancDetailView.do'
-            st.link_button('청약홈 공식 공고',f"https://www.applyhome.co.kr/ai/aia/{endpoint}?houseManageNo={notice['house_manage_no']}&pblancNo={notice['pblanc_no']}")
-        base_requested = st.button('공식 공고 수집·분석·검토',key=f"pipeline_{notice['notice_id']}_{group}")
+        # 단추는 원문 탭 맨 아래에 있고, 눌리면 표시만 남깁니다. 대화창이 다시 그려질 때 여기서 실행합니다.
+        base_requested = st.session_state.pop(pipeline_flag, False)
         if base_requested:
             started=perf_counter()
             with st.spinner('공식 원문과 근거를 확인하고 있습니다.'):
@@ -635,6 +667,7 @@ def notice_detail(item, group):
                 prior=analysis.get('contexts') or {}
                 if report_has_detailed_unit_counts(analysis) or report_has_supply_conflict(analysis) or report_has_merged_numbers(analysis) or report_has_balcony_conflict(analysis) or report_has_personal_eligibility(analysis) or ((not analysis.get('editorial_exception')) and report_has_uninformative_recommendations(analysis)) or report_has_duplicate_audience(analysis) or report_has_verbose_recommendations(analysis) or report_has_restriction_as_strength(analysis) or report_has_neutral_strengths(analysis) or unsupported_walkability((prior.get('expert_reports') or {}).get('location'),prior.get('location')):
                     analysis=None
+        scope_notes=[]
         if analysis and route['kind']=='special':
             scoped = special_result(repo,analysis,models)
             if not scoped and selection['complete'] and selection['items']:
@@ -648,9 +681,7 @@ def notice_detail(item, group):
                         except Exception:
                             scoped={'status':'failed','issues':['특별공급 분석 연결 또는 응답을 확인해 주세요.']}
             if scoped and scoped.get('status')!='published':
-                st.write(STATUS.get(scoped.get('status'),scoped.get('status','확인 필요')))
-                for issue in scoped.get('issues',[]):
-                    st.write('• '+str(issue))
+                scope_notes=[STATUS.get(scoped.get('status'),scoped.get('status','확인 필요'))]+['• '+str(issue) for issue in scoped.get('issues',[])]
         outcome=st.session_state.get('subscription_outcomes',{}).get(notice['notice_id'])
         if not outcome and current.get('status')=='held' and current.get('evidence_version'):
             from dataclasses import asdict
@@ -658,34 +689,44 @@ def notice_detail(item, group):
             from subscription_analysis import POLICY_VERSION
             outcome_id=fingerprint([asdict(key),current['version'],current['evidence_version'],POLICY_VERSION])
             outcome=repo.get_record('outcome',outcome_id)
-        if outcome:
-            st.write(STATUS.get(outcome['status'],outcome['status']))
-            for correction in outcome.get('correction_reviews',[]):
-                label='승인' if correction.get('status')=='approved' else '보류'
-                st.write(f"정정 검토 에이전트 {label}: 원문 `{correction.get('original_quote','')}` → {correction.get('proposed_value_won',0):,}원 · {correction.get('reason','')}")
-            if outcome.get('issues'):
-                if outcome['status'] in {'needs_review','needs_source'}:
-                    for detail in validation_hold_details(outcome):
-                        st.write(detail)
-                elif outcome['status']=='held':
-                    st.write('자동 검토를 마친 뒤에도 다음 사항을 확인하지 못했습니다.')
-                    for issue in outcome['issues']:
-                        st.write('• '+str(issue))
-                else:
-                    st.write(outcome['issues'])
-            if outcome.get('review_attempts') is not None:
-                st.caption(f"분석·검토 {outcome['review_attempts']}회 / 최대 {outcome.get('max_review_attempts',3)}회")
-            st.caption(f"처리 시간 {outcome.get('total_seconds',outcome.get('seconds',0)):.1f}초")
-        if analysis and route['kind']=='special':
-            if scoped and scoped.get('status')=='published':
-                st.caption('특별공급 주택형을 기준으로 독립 검토한 분석입니다.')
-                render_analysis(scoped['analysis'])
-            else:
-                st.caption('특별공급에 해당하는 주택형으로 분석·검토가 완료되면 추천과 결론이 표시됩니다.')
-        elif analysis:
-            render_analysis(analysis,selection,models)
+
+        def operator_tools():
+            """처리 기록과 수집·분석 단추. 사용자 결론 뒤, 원문 탭 맨 아래에 둡니다."""
+            with st.container(key=f"sub_ops_{notice['notice_id']}"):
+                st.html('<p class="u-ops-h">처리 기록</p>')
+                if route['kind']=='special' and scoped and scoped.get('status')=='published':
+                    st.caption('특별공급 주택형을 기준으로 독립 검토한 분석입니다.')
+                for line in scope_notes:
+                    st.write(line)
+                if outcome:
+                    st.write(STATUS.get(outcome['status'],outcome['status']))
+                    for correction in outcome.get('correction_reviews',[]):
+                        label='승인' if correction.get('status')=='approved' else '보류'
+                        st.write(f"정정 검토 에이전트 {label}: 원문 `{correction.get('original_quote','')}` → {correction.get('proposed_value_won',0):,}원 · {correction.get('reason','')}")
+                    if outcome.get('issues'):
+                        if outcome['status'] in {'needs_review','needs_source'}:
+                            for detail in validation_hold_details(outcome):
+                                st.write(detail)
+                        elif outcome['status']=='held':
+                            st.write('자동 검토를 마친 뒤에도 다음 사항을 확인하지 못했습니다.')
+                            for issue in outcome['issues']:
+                                st.write('• '+str(issue))
+                        else:
+                            st.write(outcome['issues'])
+                    if outcome.get('review_attempts') is not None:
+                        st.caption(f"분석·검토 {outcome['review_attempts']}회 / 최대 {outcome.get('max_review_attempts',3)}회")
+                    st.caption(f"처리 시간 {outcome.get('total_seconds',outcome.get('seconds',0)):.1f}초")
+                st.button('공식 공고 수집·분석·검토',key=f"pipeline_{notice['notice_id']}_{group}",
+                          on_click=st.session_state.update,kwargs={pipeline_flag:True})
+
+        if analysis and route['kind']=='special' and scoped and scoped.get('status')=='published':
+            render_analysis(scoped['analysis'],source_footer=operator_tools)
+        elif analysis and route['kind']!='special':
+            render_analysis(analysis,selection,models,source_footer=operator_tools)
         else:
-            st.caption('원문 검증과 검토가 끝난 분석에만 결론과 별점이 표시됩니다.')
+            st.info('특별공급에 해당하는 주택형으로 분석·검토가 완료되면 추천과 결론이 표시됩니다.' if analysis
+                    else '원문 검증과 검토가 끝난 분석에만 결론과 별점이 표시됩니다.')
+            operator_tools()
     finally:
         repo.close()
 
@@ -761,7 +802,8 @@ def render_subscription_page():
                              'models':models,'selection':selection,'scoped':scoped,
                              'rating':(card_analysis or {}).get('rating'),'verdict':verdict_text,
                              'status':card_status,'marks':expert_marks(card_analysis),
-                             'meta':f"{card['region']} · 접수 {card['period']} · {len(selection['items'])}개 주택형"})
+                             'kicker':f"{route['label']} · {len(selection['items'])}개 주택형",
+                             'meta':f"{card['region']} · 접수 {card_period(card['period'])}"})
         # 별점이 높은 공고부터 봅니다. 마감이 급하면 접수일 순으로 바꿉니다.
         order=st.segmented_control('정렬',['별점순','마감 임박순'],default='별점순',required=True,
                                    key='subscription_sort',label_visibility='collapsed')
@@ -772,14 +814,16 @@ def render_subscription_page():
             # 두 장씩 한 줄에 놓습니다. 좁은 화면에서는 스트림릿이 한 줄에 한 장으로 접습니다.
             if index%2==0:
                 columns=st.columns(2,gap='small')
-            with columns[index%2]:
+            with columns[index%2], st.container(key=f"subcard_{item['notice']['notice_id']}_{group}"):
                 notice,route,key,analysis,current,models,selection,scoped=(item[name] for name in
                     ('notice','route','key','analysis','current','models','selection','scoped'))
                 st.html(notice_card(
                     notice['name'], item['meta'], card_calendar(route,today_value), item['verdict'], item['rating'],
                     card_price(selection['items']), card_units(route['label'],selection,models),
-                    STATUS.get(item['status'],'분석 준비 중'), STATUS_TONE.get(item['status'],'grey'), item['marks']))
-                if st.button('상세 보고서 보기 ›',key=f"sub_open_{notice['notice_id']}_{group}"):
+                    STATUS.get(item['status'],'분석 준비 중'), STATUS_TONE.get(item['status'],'grey'), item['marks'], item['kicker']))
+                # 카드 바닥 띠입니다. 카드와 한 장으로 붙어 있어 어느 공고의 단추인지 헷갈리지 않습니다.
+                if st.button('상세 보고서 보기',key=f"sub_open_{notice['notice_id']}_{group}",width='stretch',
+                             icon=':material/chevron_right:'):
                     notice_detail(item,group)
     finally:
         repo.close()

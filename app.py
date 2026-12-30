@@ -2200,8 +2200,9 @@ def home_feature(analysis):
     rating = analysis.get("rating")
     # 판정 한 마디(verdict)는 점수 밑에, 왜 그렇게 봤는지(summary)는 단지명 아래에 둡니다.
     verdict = str(analysis.get("verdict", "")).strip()
-    score = (f'<div class="score"><div class="stars">{"★" * rating}{"☆" * (5 - rating)}</div>'
-             f'<b>{rating}</b><small>{escape(verdict or "5점 만점")}</small></div>') if rating else ""
+    # 목록 카드·상세 팝업과 같은 별점 부품을 씁니다. 숫자를 따로 적지 않습니다.
+    from subscription_view import result_markup
+    score = result_markup(rating, verdict) if rating else ""
     line = first_sentence(analysis.get("summary"))
     return (f'<article class="feat"><div><span class="mini" style="color:var(--muted)">{escape(label)}</span>'
             f'<h3>{escape(str(facts.get("name", "")))}</h3>'

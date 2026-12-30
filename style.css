@@ -788,3 +788,82 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
   border-radius:0 0 12px 12px;background:var(--paper);color:var(--ac-text);padding:8px 15px;min-height:0}
 [class*="st-key-sub_open_"] button:hover{background:var(--ac-soft);color:var(--ac-text);border-color:var(--line)}
 [class*="st-key-sub_open_"] button p{font-size:13px;font-weight:600;letter-spacing:-.02em}
+
+/* ══ 공통 디자인 (salpyujip-common-system.html) ══════════════════════
+   공공임대와 분양 청약을 한 디자인 언어로 맞춥니다. 아래 규칙만 씁니다.
+   색 역할 — 노랑: 별점·지금 선택된 것·주된 단추 / 초록: 확인됨·지원 가능 /
+             주황: 주의·확인 필요 / 빨강: 지원 불가·마감 임박 / 회색: 자료 없음
+   글자 28·22·16·13.5·12px · 모서리 8(칩·단추·입력)·12(카드·상자·팝업)·알약 · 간격 8의 배수 */
+:root{--u-warn:#B4530A; --u-warn-bg:#FDF0E6; --u-warn-line:#F3CFAF;
+ --u-bad:#C0264B; --u-bad-bg:#FBE9EE; --u-ok-line:#BFE0CC}
+
+/* 공통 결과 표시: 별점(분양) · 판정 배지(공공임대) */
+.u-result{text-align:right;line-height:1}
+.u-result small{display:block;margin-top:6px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.u-result small.mute{color:var(--muted);font-weight:500}
+.u-stars{font-size:19px;letter-spacing:1px;color:var(--ac);white-space:nowrap}
+.u-stars i{font-style:normal;color:#EDE4C8}
+.u-stars .sub-s5{display:inline-block;font-size:27px;line-height:0;vertical-align:-3px;color:var(--ac);text-shadow:0 1px 0 var(--ac-deep)}
+.u-none{display:inline-block;font-size:12px;color:var(--faint);border:1px dashed var(--line-strong);border-radius:var(--r-pill);padding:4px 10px}
+.u-badge{display:inline-block;font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:var(--r-pill);white-space:nowrap}
+.u-badge.ok{background:var(--good-bg);color:var(--good)}
+.u-badge.warn{background:var(--u-warn-bg);color:var(--u-warn)}
+.u-badge.bad{background:var(--u-bad-bg);color:var(--u-bad)}
+.u-badge.grey{background:var(--neutral-bg);color:var(--muted)}
+/* 홈 "최근 승인된 청약 분석"도 같은 별점 부품입니다. */
+.salpyujip-home .feat .u-result small{font-size:12px}
+
+/* 공통 날짜 칩 */
+.u-cal{flex:0 0 56px;height:max-content;text-align:center;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:#fff}
+.u-cal small{display:block;background:var(--ink);color:#fff;font-size:11px;font-weight:600;padding:2px 0}
+.u-cal b{display:block;font-size:22px;font-weight:800;letter-spacing:-.04em;padding:4px 0 0;color:var(--ink)}
+.u-cal em{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--ac-text);padding:0 0 4px}
+.u-cal.hot small{background:var(--u-bad)}.u-cal.hot em{color:var(--u-bad)}
+.u-cal.off small{background:var(--faint)}.u-cal.off em{color:var(--muted)}
+.u-kick{margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:600}
+.u-row{display:flex;gap:16px;align-items:flex-start}
+.u-nm{min-width:0;flex:1}
+
+/* 공통 카드 껍데기(분양 청약): 흰 바탕 · 1px 선 · 12px 모서리 · 바닥 단추 띠.
+   공공임대 카드는 따로 시안을 정한 뒤 맞춥니다. */
+.stApp [class*="st-key-subcard_"]{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;
+  padding:0;gap:0;margin-bottom:16px}
+.stApp [class*="st-key-subcard_"] .sub-card{border:0;border-radius:0;margin:0;padding:16px 16px 12px}
+.stApp [class*="st-key-subcard_"] .sub-card .u-result{position:absolute;top:16px;right:16px}
+[class*="st-key-sub_open_"]{margin:0!important}
+[class*="st-key-sub_open_"] button{width:100%;justify-content:space-between;border:0!important;
+  border-top:1px solid var(--line)!important;border-radius:0!important;background:var(--paper)!important;
+  color:var(--ac-text)!important;min-height:40px;padding:8px 16px}
+[class*="st-key-sub_open_"] button:hover{background:var(--ac-soft)!important}
+[class*="st-key-sub_open_"] button p{font-size:13px;font-weight:700}
+
+/* 상세 팝업: 결론을 머리로 */
+.u-dh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:0 0 8px}
+.u-dtitle{margin:0;font-size:22px;font-weight:800;letter-spacing:-.045em;color:var(--ink)}
+.u-dlinks{margin:8px 0 0;font-size:12.5px}.u-dlinks a{color:var(--ac-text);font-weight:600;text-decoration:none}
+.u-ops-h{margin:24px 0 4px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted)}
+/* 상자는 한 종류: 흰 바탕 · 1px 선 · 12px · 왼쪽 색 띠로만 구분 */
+.rp-tiles div{background:#fff;border-radius:var(--r-md);padding:12px 16px}
+.rp-tiles small{font-size:12px}.rp-tiles b{font-size:16px;margin-top:4px}
+.rp-col{border-top:1px solid var(--line)!important;border-left:3px solid var(--line-strong);padding:12px 16px}
+.rp-col.good{border-left-color:var(--good)}.rp-col.warn{border-left-color:var(--ac)}.rp-col.risk{border-left-color:var(--u-bad)}
+.op article{border-radius:var(--r-md)}
+.op header{background:#fff}
+.op footer.src{background:#fff}
+.rb-box{border-radius:var(--r-md)!important;background:#fff!important}
+/* 돈 탭 회차 표 */
+.u-tb{width:100%;border-collapse:collapse;font-size:13px;margin:0 0 8px}
+.u-tb th,.u-tb td{border-top:1px solid var(--line);padding:10px 8px;text-align:left;color:var(--ink-2)}
+.u-tb th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
+.u-tb .n{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+.u-tb tr.sum td{border-top:2px solid var(--ink);font-weight:700;color:var(--ink)}
+.rp-rules{margin:16px 0 0}.rp-rules p{margin:0 0 8px;font-size:13.5px;font-weight:700}
+.rp-rules dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:13px}
+.rp-rules dt{color:var(--muted)}.rp-rules dd{margin:0;font-weight:650;color:var(--ink)}
+.sub-nm .sub-t{font-size:16px}
+.sub-nm .u-kick{margin:0 0 2px}
+/* 바닥 띠: 글은 왼쪽, 꺾쇠는 오른쪽 끝 */
+[class*="st-key-sub_open_"] button{flex-direction:row}
+[class*="st-key-sub_open_"] button>div{width:100%}
+[class*="st-key-sub_open_"] button>div>span{display:flex!important;flex-direction:row-reverse;justify-content:space-between;width:100%}
+.rp-rules dl{padding:0}.rp-rules dt,.rp-rules dd{padding:0}
