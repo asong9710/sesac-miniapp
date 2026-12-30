@@ -27,7 +27,7 @@ def run():
             app.run()
             prefix=f'saved_rental:{provider}:{identity}:'
             app.text_input(key=prefix+'birth').input('1990-01-01').run()
-            choices={'family_home':'모두 무주택'}
+            choices={'family_home':'모두 무주택','spouse_registration':'국내 거주 내국인' if family else '배우자 없음'}
             if family:
                 choices.update(newborn='아니요',marriage='기혼',marriage_7years='예',children='1명',
                                family_members='3인',both_earn='아니요',recent_children='없음',general_priority='해당 없음')

@@ -33,7 +33,10 @@ identity, profile = qa_case(name)
 try:
     snapshot, pages, title, audit = source(folder, identity)
 except (ValueError, OSError) as exc:
-    st.error('과거 승인 QA 자료를 읽지 못했습니다. RENTAL_QA_SOURCE_DIR에 QA DB 폴더를 지정하세요.')
+    if isinstance(exc, ValueError) and '현재 정책 재승인 필요' in str(exc):
+        st.error('과거 정책 승인 자료입니다. 현재 정책으로 재승인한 뒤 화면을 검증해 주세요.')
+    else:
+        st.error('과거 승인 QA 자료를 읽지 못했습니다. RENTAL_QA_SOURCE_DIR에 QA DB 폴더를 지정하세요.')
     st.stop()
 state = st.session_state
 call_log = Path(gettempdir()) / f'salpyujip-qa-model-{os.getpid()}.log'

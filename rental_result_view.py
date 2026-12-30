@@ -40,7 +40,9 @@ def _check_rows(selected, profile, rules, original_rules):
     output, seen = [], set()
     labels = {'homeless': '세대 무주택', 'monthly_income': '월 소득', 'assets': '총자산',
               'car_value': '차량가액', 'age': '나이', 'registered_district': '주민등록 지역',
-              'not_prior_resident': '일반 매입임대 기입주', 'family_eligible': '공급 대상'}
+              'not_prior_resident': '일반 매입임대 기입주', 'family_eligible': '공급 대상',
+              'spouse_eligible':'배우자 거주·등록 요건','residence_eligible':'거주지역 제한',
+              'priority_eligible':'우선공급 자격'}
     for result in selected:
         for detail in result.checks:
             identity = detail.get('rule_id')
@@ -108,6 +110,10 @@ def build_rental_result_view(profile: dict, rules) -> dict:
         summary = f'{rank}순위 조건을 충족합니다.' if rank is not None else '입력한 조건을 충족합니다.'
     elif status == REVIEW:
         missing = list(dict.fromkeys(item for result in selected for item in result.missing_inputs))
+        missing=[{'spouse_eligible':'배우자 거주·등록 요건','residence_eligible':'거주지역 조건',
+                  'priority_eligible':'우선공급 자격','family_eligible':'공급 대상',
+                  'age':'나이','homeless':'세대 무주택','assets':'총자산',
+                  'car_value':'차량가액','monthly_income':'월 소득'}.get(item.rsplit('.',1)[-1],item) for item in missing]
         summary = '추가 입력 필요' + (f': {", ".join(missing)}' if missing else ': 조건 적용 범위 확인 필요')
     else:
         summary = '확인한 순위 경로에서 조건을 충족하지 않습니다.'

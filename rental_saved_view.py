@@ -33,7 +33,8 @@ def render_saved_rental_links():
 
 
 def load_saved_rental(repo, provider, notice_id):
-    key=NoticeKey(provider,notice_id)
+    key=repo.canonical_notice_key(NoticeKey(provider,notice_id))
+    provider,notice_id=key.provider,key.source_id
     notice=repo.get_record('rental_notice',f'{provider}:{notice_id}')
     bundle=repo.get_current_bundle(key)
     if not notice and bundle:

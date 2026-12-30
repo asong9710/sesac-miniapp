@@ -439,4 +439,5 @@ class NoticeRepository:
 
 
 def open_repository():
-    return NoticeRepository(dsn=os.getenv('SUPABASE_DB_URL') or None)
+    return NoticeRepository(path=os.getenv('HOUSING_PIPELINE_DB_PATH') or None,
+                            dsn=os.getenv('SUPABASE_DB_URL') or None)

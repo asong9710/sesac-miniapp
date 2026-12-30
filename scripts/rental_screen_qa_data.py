@@ -7,7 +7,7 @@ from pathlib import Path
 from document_sources import parse_pdf
 from notice_conditions import validate_rules
 from notice_contracts import Evidence, NoticeKey, Rule, RuleSet, RuleSourceSnapshot
-from rental_coverage import build_rental_coverage
+from rental_coverage import build_rental_coverage, RENTAL_POLICY_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
@@ -85,6 +85,8 @@ def load_source(folder, source_id):
             or decision.get('evidence_version') != value['evidence_version']
             or decision.get('policy_version') != value['evaluator_version']):
         raise ValueError('승인 규칙 식별자 또는 정책 불일치')
+    if value['evaluator_version'] != RENTAL_POLICY_VERSION:
+        raise ValueError('과거 정책 승인 자료입니다. 현재 정책 재승인 필요')
     rules = RuleSet(NoticeKey(**raw_rules['notice_key']), raw_rules['version'],
                     [Rule(**item) for item in raw_rules['rules']],
                     {key: Evidence(**item) for key, item in raw_rules['evidence'].items()})

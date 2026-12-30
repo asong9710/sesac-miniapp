@@ -91,6 +91,14 @@ def test_all_unknown_routes_leave_rank_empty_and_need_input():
     assert any(check['outcome'] == 'unknown' for check in result['checks'])
 
 
+def test_missing_common_fields_have_korean_names():
+    result = build_rental_result_view({'general_members':3,'household_monthly':400,
+                                       'household_assets':20000,'recent_children':'없음'}, _general_rules())
+    assert 'age' not in result['summary']
+    assert 'homeless' not in result['summary']
+    assert '나이' in result['summary'] and '세대 무주택' in result['summary']
+
+
 def test_family_income_shows_three_person_dual_income_limit():
     rule = _rule('dual3', '공통', 'monthly_income', 16_336_858, '원/월', '맞벌이 3인 소득 16,336,858원 이하',
                  scope={'household_size': 3, 'income_band': '본인·배우자 모두 소득 있음'})

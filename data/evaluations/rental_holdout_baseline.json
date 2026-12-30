@@ -1,0 +1,49 @@
+[
+  {
+    "key": "gg26",
+    "rule_count": 14,
+    "validation_passed": true,
+    "unresolved": [
+      "household_home",
+      "district",
+      "prior_resident",
+      "age",
+      "priority_routes",
+      "income_scope",
+      "assets",
+      "vehicle"
+    ]
+  },
+  {
+    "key": "ii25",
+    "rule_count": 17,
+    "validation_passed": true,
+    "unresolved": [
+      "household_home",
+      "family_membership",
+      "age"
+    ]
+  },
+  {
+    "key": "ii24-original",
+    "rule_count": 6,
+    "validation_passed": true,
+    "unresolved": [
+      "household_home",
+      "family_membership",
+      "age",
+      "income_scope"
+    ]
+  },
+  {
+    "key": "ii24-corrected",
+    "rule_count": 6,
+    "validation_passed": true,
+    "unresolved": [
+      "household_home",
+      "family_membership",
+      "age",
+      "income_scope"
+    ]
+  }
+]

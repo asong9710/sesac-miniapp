@@ -1,4 +1,4 @@
-"""실제 과거 승인 자료의 무결성과 다섯 화면 QA 프로필을 대조한다."""
+"""과거 승인 자료의 무결성과 현재 정책으로의 무단 승격 차단을 대조한다."""
 import hashlib
 import shutil
 import sqlite3
@@ -18,27 +18,15 @@ FOLDER = Path('/private/tmp/rental-full-notices-qa')
 def sources():
     if not FOLDER.exists():
         pytest.skip('실제 과거 승인 QA DB가 이 환경에 없습니다.')
-    return {key: load_source(FOLDER, key) for key in {item[0] for item in CASES.values()}}
+    return {item[0] for item in CASES.values()}
 
 
-def test_five_profiles_use_verified_real_rules(sources):
-    for name in CASES:
-        key, profile = qa_case(name)
-        snapshot, _, _, audit = sources[key]
-        result = build_rental_result_view(profile, snapshot.rules)
-        assert audit['source_verified'] and audit['coverage']['publishable']
-        assert result['status'] == (REVIEW if name == '미입력' else PASS), (name, result)
-        if name != '미입력':
-            assert result['rank'] == 2
-        assert all(c['source']['quote'] and c['source']['page'] for c in result['checks'])
-        if name == '맞벌이':
-            assert next(c['limit_value'] for c in result['checks'] if c['field']=='monthly_income') == 16336858
-        if name == '자산 완화':
-            assert next(c['limit_value'] for c in result['checks'] if c['field']=='assets') == 270000000
-            failed = build_rental_result_view({**profile, 'recent_children':'없음'}, snapshot.rules)
-            assert failed['status'] == '조건 미충족'
-            assert any(c['field']=='assets' and c['limit_value']==245000000
-                       and c['outcome']=='not_satisfied' for c in failed['checks'])
+def test_old_snapshots_require_current_policy_reapproval(sources):
+    # 현재 정책의 다섯 프로필은 qa_current_rental_ui.py에서 실제 서비스 DB로 검증한다.
+    # 과거 승인을 새 검증기로 실행해 현재도 승인된 것처럼 재현하지 않는다.
+    for key in sources:
+        with pytest.raises(ValueError, match='현재 정책 재승인 필요'):
+            load_source(FOLDER,key)
 
 
 def test_read_only_loading_and_old_policy_is_pending(sources):
@@ -47,7 +35,8 @@ def test_read_only_loading_and_old_policy_is_pending(sources):
     for key in sources:
         path = FOLDER / (key + '.sqlite')
         before = hashlib.sha256(path.read_bytes()).hexdigest()
-        load_source(FOLDER, key)
+        with pytest.raises(ValueError, match='현재 정책 재승인 필요'):
+            load_source(FOLDER,key)
         assert hashlib.sha256(path.read_bytes()).hexdigest() == before
         repo = NoticeRepository(':memory:')
         try:

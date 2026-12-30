@@ -10,12 +10,12 @@
       "issues": []
     },
     "state": "ready",
-    "policy": "rental-13+rental-coverage-1",
-    "approval_id": "00b821270e9f4faf802b7df7e77ccfae",
-    "rule_count": 34,
-    "calls": 3,
-    "tokens": 43218,
-    "seconds": 20.57,
+    "policy": "rental-16+rental-coverage-2",
+    "approval_id": "9946a1b584cc4125b8bdbdfa17b4c822",
+    "rule_count": 35,
+    "calls": 1,
+    "tokens": 16828,
+    "seconds": 2.32,
     "base_profile": {
       "status": "신청 가능성 있음",
       "rank": 2
@@ -37,12 +37,12 @@
       "issues": []
     },
     "state": "ready",
-    "policy": "rental-13+rental-coverage-1",
-    "approval_id": "df4dcb8867c1433eae9c6ca785906e97",
-    "rule_count": 20,
-    "calls": 2,
-    "tokens": 26439,
-    "seconds": 24.32,
+    "policy": "rental-16+rental-coverage-2",
+    "approval_id": "7fbb3ce2ab474c459a8dfcf74beea0cc",
+    "rule_count": 21,
+    "calls": 1,
+    "tokens": 9466,
+    "seconds": 10.97,
     "base_profile": {
       "status": "신청 가능성 있음",
       "rank": 2

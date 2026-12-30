@@ -83,3 +83,15 @@ def test_main_menu_leaves_saved_rental_route(monkeypatch):
     assert not app.exception
     assert 'rental_notice' not in app.query_params
     assert 'rental_provider' not in app.query_params
+
+
+def test_saved_detail_follows_explicit_correction_alias(approved_repo):
+    from notice_contracts import NoticeKey
+    repo,notice,publish=approved_repo
+    publish(RENTAL_POLICY_VERSION)
+    original=NoticeKey(notice['provider'],notice['notice_id'])
+    repo.register_notice_alias(NoticeKey(original.provider,'corrected'),original,
+                              evidence={'source_url':'https://apply.lh.or.kr/official','original_notice_id':original.source_id})
+    loaded,context=load_saved_rental(repo,original.provider,'corrected')
+    assert loaded==notice and context.state=='ready'
+    assert context.key==original

@@ -1,0 +1,38 @@
+[
+  {
+    "key": "gg26",
+    "base_rank": 2,
+    "required_inputs_available": true,
+    "exact_source_quotes": true,
+    "variant_switch_correct": true,
+    "model_calls": 0,
+    "passed": true
+  },
+  {
+    "key": "ii25",
+    "base_rank": 2,
+    "required_inputs_available": true,
+    "exact_source_quotes": true,
+    "variant_switch_correct": true,
+    "model_calls": 0,
+    "passed": true
+  },
+  {
+    "key": "ii24-original",
+    "base_rank": 2,
+    "required_inputs_available": true,
+    "exact_source_quotes": true,
+    "variant_switch_correct": true,
+    "model_calls": 0,
+    "passed": true
+  },
+  {
+    "key": "ii24-corrected",
+    "base_rank": 2,
+    "required_inputs_available": true,
+    "exact_source_quotes": true,
+    "variant_switch_correct": true,
+    "model_calls": 0,
+    "passed": true
+  }
+]
