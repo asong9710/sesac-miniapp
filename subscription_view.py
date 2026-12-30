@@ -15,7 +15,8 @@ from subscription_special_analysis import special_result, prepare_special_analys
 from notice_publication import report_has_detailed_unit_counts, report_has_supply_conflict, report_has_merged_numbers, report_has_balcony_conflict, report_has_personal_eligibility, report_has_uninformative_recommendations, report_has_restriction_as_strength, report_has_duplicate_audience, report_has_verbose_recommendations, report_has_neutral_strengths
 from search import today, money
 
-GROUPS={'special':'특별공급','general':'일반공급','residual':'무순위/잔여세대'}
+GROUPS={'special':'특별공급','rank1':'1순위','rank2':'2순위','residual':'무순위',
+        'arbitrary':'임의공급','illegal':'불법행위재공급'}
 STATUS={'published':'분석 공개 완료','needs_source':'원문·필수 자료 확인 필요','needs_review':'조건 검증 보류','held':'검토 보류','processing':'분석 진행 중','superseded':'정정 자료 재검토 필요','failed':'처리 실패','not_applicable':'특별공급 없음'}
 FIELD_LABELS={'price':'가격','payment_amount':'납부 금액','payment_date':'납부 일정',
               'resale_restriction':'전매 제한','residence_obligation':'거주 의무',
@@ -414,7 +415,7 @@ def render_subscription_page():
     cards=visible_cards(st.session_state.get('subscription_notices',[]),today_value)
     cards.sort(key=lambda c: str(c['route'].get('start') or '9999-99-99'))
     group=st.segmented_control('공급 유형',list(GROUPS),format_func=GROUPS.get,default='special',required=True,key='subscription_group')
-    filtered=[c for c in cards if c['route']['kind']==group]
+    filtered=[c for c in cards if c['route'].get('group',c['route']['kind'])==group]
     if not filtered:
         st.info('앞으로 3주 안에 접수를 시작하는 이 유형의 공고가 없습니다.')
         return

@@ -5,11 +5,17 @@ from datetime import date
 def test_cards_reapply_today_filter_and_share_region_date_labels():
     assert importlib.util.find_spec('subscription_view')
     from subscription_view import visible_cards
-    notice={'notice_id':'1','name':'단지','region':'서울','routes':[{'kind':'special','label':'특별공급','start':'2026-12-28','end':'2026-12-30'}, {'kind':'general','label':'일반공급','start':'2026-12-29','end':'2026-12-30'}]}
+    # 접수 기간이 오늘과 겹치면 남깁니다. 어제 시작해 내일 끝나는 접수도 오늘 할 수
+    # 있으므로, 시작일만 보고 거르면 지금 신청 가능한 공고가 빠집니다.
+    notice={'notice_id':'1','name':'단지','region':'서울','routes':[
+        {'kind':'special','label':'특별공급','start':'2026-12-28','end':'2026-12-30'},
+        {'kind':'general','label':'일반공급','start':'2026-12-29','end':'2026-12-30'},
+        {'kind':'general','label':'지난 접수','start':'2026-12-20','end':'2026-12-28'}]}
     cards=visible_cards([notice],date(2026,12,29))
-    assert len(cards)==1
+    assert [card['route']['label'] for card in cards]==['특별공급','일반공급']
     assert cards[0]['region']=='서울'
-    assert cards[0]['period']=='2026-12-29 ~ 2026-12-30'
+    assert cards[0]['period']=='2026-12-28 ~ 2026-12-30'
+    assert cards[1]['period']=='2026-12-29 ~ 2026-12-30'
 
 
 def test_validation_hold_details_name_missing_fields_and_evidence_issues():

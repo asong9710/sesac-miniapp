@@ -60,20 +60,50 @@ def _call(operation: str, start: date, end: date, page: int) -> dict:
     return payload
 
 
+# 청약홈이 가르는 그대로입니다. kind 는 세대수·상세 조회에 쓰는 값이라 그대로 두고,
+# 화면에서 나눠 보여 줄 이름만 group 으로 따로 답니다.
+RESIDUAL_GROUPS = (("불법", "illegal", "불법행위 재공급"), ("임의", "arbitrary", "임의공급"))
+RANK_ROUTES = (("rank1", "1순위", "GNRL_RNK1"), ("rank2", "2순위", "GNRL_RNK2"))
+AREA_PARTS = ("CRSPAREA", "ETC_GG", "ETC_AREA")
+
+
+def _rank_period(row: dict, prefix: str) -> tuple:
+    """1·2순위 접수 기간입니다.
+
+    해당지역·기타경기·기타지역이 하루씩 달라 날짜가 여섯 칸에 흩어져 있습니다.
+    비어 있는 지역을 빼고 가장 이른 날과 늦은 날로 한 기간을 만듭니다."""
+    dates = sorted(str(value) for part in AREA_PARTS for suffix in ("RCPTDE", "ENDDE")
+                   if (value := row.get(f"{prefix}_{part}_{suffix}")))
+    return (dates[0], dates[-1]) if dates else (None, None)
+
+
 def _routes(row: dict, residual: bool) -> list[dict]:
     if residual:
-        return [{"kind": "residual", "label": "무순위·잔여세대",
+        name = str(row.get("HOUSE_SECD_NM") or "").strip()
+        group = next((key for mark, key, _ in RESIDUAL_GROUPS if mark in name), "residual")
+        label = next((text for mark, _, text in RESIDUAL_GROUPS if mark in name), "무순위")
+        return [{"kind": "residual", "group": group, "label": label,
                  "start": row.get("GNRL_RCEPT_BGNDE") or row.get("SUBSCRPT_RCEPT_BGNDE"),
                  "end": row.get("GNRL_RCEPT_ENDDE") or row.get("SUBSCRPT_RCEPT_ENDDE")}]
     routes = []
     if row.get("SPSPLY_RCEPT_BGNDE") or row.get("SPSPLY_RCEPT_ENDDE"):
-        routes.append({"kind": "special", "label": "특별공급",
+        routes.append({"kind": "special", "group": "special", "label": "특별공급",
                        "start": row.get("SPSPLY_RCEPT_BGNDE"), "end": row.get("SPSPLY_RCEPT_ENDDE")})
-    if row.get("RCEPT_BGNDE") or row.get("RCEPT_ENDDE"):
-        routes.append({"kind": "general", "label": "일반공급",
+    # 1순위와 2순위는 접수일이 따로 있습니다. 한 덩이로 묶으면 2순위까지 기다릴 수 있는
+    # 공고와 1순위에서 끝나는 공고가 같아 보입니다.
+    for group, label, prefix in RANK_ROUTES:
+        start, end = _rank_period(row, prefix)
+        if start:
+            routes.append({"kind": "general", "group": group, "label": label,
+                           "start": start, "end": end})
+    # 순위별 날짜가 없는 공고는 예전처럼 일반공급 한 덩이로 둡니다.
+    if not any(route["kind"] == "general" for route in routes) and (
+            row.get("RCEPT_BGNDE") or row.get("RCEPT_ENDDE")):
+        routes.append({"kind": "general", "group": "rank1", "label": "일반공급",
                        "start": row.get("RCEPT_BGNDE"), "end": row.get("RCEPT_ENDDE")})
     if not routes:
-        routes.append({"kind": "general", "label": "일반공급", "start": None, "end": None})
+        routes.append({"kind": "general", "group": "rank1", "label": "일반공급",
+                       "start": None, "end": None})
     return routes
 
 
