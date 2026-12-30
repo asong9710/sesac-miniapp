@@ -712,3 +712,13 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .sub-card{border-radius:12px 12px 0 0;border-bottom:0;padding-bottom:15px}
 .sub-star{display:inline-block;margin-right:7px;color:var(--ac-text);
   letter-spacing:.06em;font-size:12.5px;vertical-align:1px}
+
+/* 청약 한 눈에 보기 — 공고의 뼈대를 결론 바로 아래 한 표에 모읍니다.
+   아래 글을 읽기 전에 어떤 집인지부터 알게 합니다. */
+.ov{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.5px}
+.ov th,.ov td{border-top:1px solid var(--line);padding:9px 2px;text-align:left;
+  vertical-align:top;line-height:1.55}
+.ov tr:last-child th,.ov tr:last-child td{border-bottom:1px solid var(--line)}
+.ov th{width:92px;color:var(--ink-2);font-weight:600;letter-spacing:-.01em;
+  white-space:nowrap}
+.ov td{color:var(--ink);letter-spacing:-.01em}

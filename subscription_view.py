@@ -1,4 +1,5 @@
 """청약 일반 분석의 기능 중심 목록·상세·처리 상태 화면."""
+import re
 from datetime import timedelta
 from html import escape
 from time import perf_counter
@@ -166,6 +167,60 @@ def _plain_report_text(value):
     return str(value or "").replace("~", "\\~")
 
 
+def overview_rows(facts, notice=None):
+    """공고 한 장을 요약한 표의 줄들입니다.
+
+    공급 위치·규모·입주예정·규제가 화면 여기저기 흩어져 있어, 하나를 보려면
+    다른 것을 찾아 헤맵니다. 확인된 값만 적고 없는 칸은 아예 빼서, 빈칸이
+    "없음"으로 읽히지 않게 합니다."""
+    source = {**(notice or {}), **(facts or {})}
+    totals = facts.get('supply_totals') or {}
+    rows = []
+    if source.get('address'):
+        rows.append(('공급 위치', str(source['address'])))
+    if source.get('total_units'):
+        rows.append(('총 세대수', f"{int(source['total_units']):,}세대"))
+    parts = [f'{label} {totals[key]:,}세대' for key, label in (('special', '특별공급'), ('general', '일반공급'))
+             if isinstance(totals.get(key), int)]
+    if parts:
+        rows.append(('공급 구성', ' · '.join(parts)))
+    kinds = facts.get('housing_types') or []
+    if kinds:
+        rows.append(('주택형', f'{len(kinds)}개'))
+    move_in = str(source.get('move_in') or '').strip()
+    if move_in:
+        # 202701 처럼 붙어 오는 값을 사람이 읽는 말로 풉니다.
+        ym = re.fullmatch(r'(20\d{2})[.\-/]?(0[1-9]|1[0-2])', move_in)
+        rows.append(('입주 예정', f'{ym.group(1)}년 {int(ym.group(2))}월' if ym else move_in))
+    regulation = facts.get('regulation') or {}
+    if regulation.get('regulated_area') is not None:
+        rows.append(('규제지역', '해당' if regulation['regulated_area'] else '비해당'))
+    return rows
+
+
+def overview_table(rows):
+    """요약 표를 한 덩이로 그립니다."""
+    cells = ''.join(f'<tr><th>{escape(label)}</th><td>{escape(value)}</td></tr>' for label, value in rows)
+    return f'<table class="ov">{cells}</table>'
+
+
+def safety_margin(comparison):
+    """분양가와 주변 중위 실거래가의 차이를 한 줄로 읽어 줍니다.
+
+    차이만 보여 주고 뜻을 안 달면 어느 쪽이 좋은 것인지 사람마다 달리 읽습니다.
+    비교 거래가 모자라면 셈하지 않습니다. 적은 거래로 낸 차액은 믿을 수 없습니다."""
+    price, median = comparison.get('supply_price_won'), comparison.get('median_price_won')
+    deals = len(comparison.get('transactions') or [])
+    if type(price) is not int or type(median) is not int or deals < 3:
+        return None, f'비교 거래가 {deals}건뿐이라 안전마진을 셈하지 않았습니다.'
+    margin = median - price
+    if margin > 0:
+        return margin, f'주변 중위 실거래가가 분양가보다 {money(margin)} 높습니다.'
+    if margin < 0:
+        return margin, f'분양가가 주변 중위 실거래가보다 {money(-margin)} 높습니다.'
+    return 0, '분양가와 주변 중위 실거래가가 같습니다.'
+
+
 def render_analysis(analysis, selection=None, all_rows=None):
     import copy
     analysis = copy.deepcopy(analysis)
@@ -187,6 +242,10 @@ def render_analysis(analysis, selection=None, all_rows=None):
         st.caption('추천 대상의 표현은 추가로 다듬을 필요가 있습니다. 수치와 근거는 별도로 검토했습니다.')
     if analysis.get('rating'):
         st.write('★'*analysis['rating']+'☆'*(5-analysis['rating']))
+    # 공고 한 장을 먼저 보여 줍니다. 아래 글을 읽기 전에 어떤 집인지 알아야 합니다.
+    rows = overview_rows(analysis.get('facts') or {})
+    if rows:
+        st.html(overview_table(rows))
     if partial:
         st.caption('결론은 공고 전체 기준입니다. 유형별로 분리되지 않은 종합 의견은 표시하지 않습니다.')
     else:
@@ -249,6 +308,9 @@ def render_analysis(analysis, selection=None, all_rows=None):
                     st.write('• 공고 주택형 최고 분양가: '+money(price))
                 if type(median) is int:
                     st.write(f"• 비교 거래 {len(comparison.get('transactions',[]))}건의 중위금액: {money(median)}")
+                    # 차이를 안전마진으로 풀어 적습니다. 숫자만 두면 어느 쪽이 좋은지 갈립니다.
+                    margin, margin_text = safety_margin(comparison)
+                    st.write(('• 안전마진: ' if margin is not None else '• ') + margin_text)
                     diff=comparison.get('difference_won')
                     if type(diff) is int:
                         st.write('• 최고 분양가와 중위금액 차이: '+('높음 ' if diff>0 else '낮음 ' if diff<0 else '')+money(abs(diff)))
