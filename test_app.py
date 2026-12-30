@@ -957,7 +957,7 @@ class MatchSortTests(TestCase):
         self.assertIn("확인 필요", markup)
         self.assertNotIn('class="match-count"', markup)
         # 같은 판정이면 일치 개수가 많은 공고(월세가 확인된 '가')가 먼저 나옵니다.
-        titles = [h.proto.body for h in app.get("html") if 'class="r-t"' in h.proto.body]
+        titles = [h.proto.body for h in app.get("html") if 'class="m-t"' in h.proto.body]
         self.assertLess(titles.index(next(t for t in titles if TITLE + " 가" in t)),
                         titles.index(next(t for t in titles if TITLE + " 나" in t)))
 

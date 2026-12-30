@@ -925,30 +925,52 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .st-key-area_bar [data-baseweb="select"]>div{border:0!important;background:transparent!important;box-shadow:none!important;padding-left:0}
 .st-key-area_bar [data-testid="stSelectbox"] div:has(>input){border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}
 
-/* ── 공공임대 목록 T4: 두 줄 행 + 상세 팝업 ─────────────────────── */
-.stApp [class*="st-key-listing_"]{background:#fff;border:1px solid var(--u-line,#E8E3D8)!important;border-radius:12px!important;
-  padding:12px 14px!important;gap:12px!important;box-shadow:none!important;border-left:1px solid var(--u-line,#E8E3D8)!important}
-.stApp [class*="st-key-listing_"]:hover{border-color:var(--u-ac-line,#F0D98A)!important}
-.stApp [class*="st-key-listing_closed_"]{opacity:.6}
-.stApp [class*="st-key-listing_"]{flex-wrap:nowrap!important;align-items:center!important}
-.stApp [class*="st-key-listing_"]>div:first-child{flex:1 1 0!important;min-width:0;width:auto!important}
-.stApp [class*="st-key-listing_"]>[class*="st-key-why"]{flex:0 0 auto!important;width:auto!important}
-.stApp [class*="st-key-listing_"] [data-testid="stButton"] button{border:0!important;background:none!important;box-shadow:none!important;
-  color:var(--u-ac-text,#8A6500)!important;font-weight:700;padding:4px 6px!important;min-height:0}
-.stApp [class*="st-key-listing_"] [data-testid="stButton"] button>div>span{flex-direction:row-reverse;gap:2px}
-.r-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center}
-.r-cal{width:56px;text-align:center;border:1px solid var(--u-line,#E8E3D8);border-radius:8px;overflow:hidden;background:#fff}
-.r-cal small{display:block;background:var(--u-ink,#1A1814);color:#fff;font-size:11px;font-weight:600;padding:2px 0}
-.r-cal b{display:block;font-size:17px;font-weight:800;letter-spacing:-.04em;padding:3px 0 0;color:var(--u-ink,#1A1814)}
-.r-cal em{display:block;font-style:normal;font-size:10.5px;font-weight:700;color:var(--u-ac-text,#8A6500);padding:0 0 4px;white-space:nowrap}
-.r-cal.hot small{background:var(--u-bad,#C0264B)}.r-cal.hot em{color:var(--u-bad,#C0264B)}
-.r-cal.soon small,.r-cal.off small{background:#7A746A}.r-cal.off em{color:#9A948A}
-.r-nm{min-width:0}
-.r-t{margin:0;font-size:14.5px;font-weight:700;letter-spacing:-.03em;line-height:1.4;color:var(--u-ink,#1A1814)}
-.r-s{margin:3px 0 0;font-size:12.5px;color:var(--u-mute,#6B655B);line-height:1.5}
-.r-s b{color:var(--u-ink,#1A1814);font-weight:650}.r-s b.unk{color:#A8A296;font-weight:500}
-.r-s .r-kind{font-weight:700}
-.r-row .u-result{text-align:right;line-height:1}.r-row .u-result small{display:block;margin-top:6px;font-size:11.5px;color:var(--u-mute,#6B655B)}
+/* ── 공공임대 목록 M1: 묶음 + 두 칸 카드 (카드 전체를 누르면 상세 팝업) ───── */
+.m-grp-h{margin:8px 0 4px}.m-grp-h h4{margin:0;font-size:18px;font-weight:750;letter-spacing:-.03em;color:var(--u-ink,#1A1814)}
+.m-grp-h h4 em{font-style:normal;color:#A8A296;margin-left:4px;font-weight:600}
+.m-grp-h p{margin:4px 0 0;font-size:14px;color:#57524A}
+.m-grp-h.quiet{margin-top:20px}
+.stApp [class*="st-key-listing_"]{position:relative;background:#fff;border:1px solid var(--u-line,#E8E3D8)!important;border-radius:12px!important;
+  padding:18px 20px!important;gap:0!important;box-shadow:none!important;height:100%}
+.stApp [class*="st-key-listing_"][class*="_sm_"]{background:#F6F4EF;border-color:transparent!important;padding:14px 18px!important}
+.stApp [class*="st-key-listing_"]:hover{border-color:var(--u-ink,#1A1814)!important}
+.stApp [class*="st-key-listing_closed_"]{opacity:.65}
+/* 카드 전체를 덮는 보이지 않는 단추. 글자는 카드 안 "자세히 ›"가 대신 보입니다. */
+.stApp [class*="st-key-listing_"] [class*="st-key-why"]{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:2}
+.stApp [class*="st-key-listing_"] [class*="st-key-why"] *{height:100%;width:100%}
+.stApp [class*="st-key-listing_"] [class*="st-key-why"] button{opacity:0;cursor:pointer;min-height:0;padding:0}
+.stApp [class*="st-key-listing_"] [class*="st-key-why"] button:focus-visible{opacity:1;background:transparent!important;color:transparent!important;border:2px solid var(--u-ac,#F5B800)!important;border-radius:12px}
+.m-card{display:flex;flex-direction:column;min-height:148px}.m-card.sm{min-height:0}
+.m-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.m-k{font-size:13px;color:#7A746A;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-due{font-size:13px;font-weight:700;color:#7A746A;white-space:nowrap}.m-due.hot{color:var(--u-bad,#C0264B)}
+.m-when{font-size:12.5px;color:#A8A296;white-space:nowrap}
+.m-t{margin:6px 0 0;font-size:16.5px;font-weight:750;letter-spacing:-.035em;line-height:1.4;color:var(--u-ink,#1A1814)}
+.m-line{margin:8px 0 0;font-size:14px;color:#7A746A}.m-line b{color:var(--u-ink,#1A1814);font-weight:700}
+.m-tags{margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:#7A746A}
+.m-tags .match-count,.m-tags .target-tag{background:none!important;border:0!important;padding:0!important;color:#7A746A;font-size:12.5px}.m-tags b{color:var(--u-ink,#1A1814)}
+.m-todo{margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--u-line,#E8E3D8);font-size:14px;font-weight:650;color:#8A5A12;line-height:1.5}
+.m-go{margin-top:auto;padding-top:12px;font-size:13.5px;font-weight:700;color:var(--u-ink,#1A1814);text-align:right}
+.m-card.sm .m-t{font-size:14.5px;font-weight:650;color:#4A453E}.m-why{margin:6px 0 0;font-size:13px;color:#7A746A;line-height:1.5}
 .rp-tiles b.unk{color:#A8A296;font-weight:500}
-@media (max-width:640px){.r-row{grid-template-columns:48px minmax(0,1fr)}.r-row .u-result{grid-column:2;text-align:left}}
-.r-tags{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+
+/* ── 공공임대 상세 팝업 요약: 결론 → 돈·일정 → 자격 한눈에 → 다음 할 일 ───── */
+.st-key-q_links{gap:14px!important}.st-key-q_links>div{width:auto!important;flex:0 0 auto!important}.st-key-q_links .u-dlinks{margin:0}
+.st-key-q_links button{padding:0!important;min-height:0!important}.st-key-q_links button p{font-size:13px;font-weight:700;color:var(--u-ac-text,#8A6500)}
+.q-verdict{border-radius:12px;padding:14px 16px}.q-verdict b{font-size:16px;letter-spacing:-.03em}.q-verdict p{margin:6px 0 0;font-size:14px;line-height:1.6}
+.q-verdict.ok{background:#E9F5EE;color:#1E5136}.q-verdict.warn{background:var(--u-warn-bg);color:#5E3510}.q-verdict.bad{background:var(--u-bad-bg);color:#6E1F33}
+.q-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0 0}
+.q-tiles div{border:1px solid var(--u-line,#E8E3D8);border-radius:8px;padding:10px 12px}.q-tiles small{display:block;font-size:12px;color:#7A746A}
+.q-tiles b{font-size:15.5px;letter-spacing:-.03em}.q-tiles b.unk{font-size:13.5px;font-weight:500;color:#7A746A}
+.q-sec{margin:20px 0 8px;font-size:15px;font-weight:700}.q-sec small{font-weight:500;color:#7A746A;margin-left:6px;font-size:12px}
+.q-checks{list-style:none;margin:0!important;padding:0!important;border:1px solid var(--u-line,#E8E3D8);border-radius:8px;overflow:hidden}
+.q-checks li{display:grid;grid-template-columns:22px 150px minmax(0,1fr) minmax(0,auto);gap:12px;align-items:center;margin:0;padding:10px 14px;border-top:1px solid var(--u-line,#E8E3D8);font-size:13.5px;line-height:1.5}
+.q-checks li:first-child{border-top:0}.q-checks i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800}
+.q-checks .ok i{background:#E9F5EE;color:#1E7A4C}.q-checks .warn i{background:var(--u-warn-bg);color:var(--u-warn)}.q-checks .bad i{background:var(--u-bad-bg);color:var(--u-bad)}.q-checks .grey i{background:#F1EFEA;color:#7A746A}
+.q-checks .bad{background:#FFF8F9}.q-checks span{color:#57524A}.q-checks em{font-style:normal;font-weight:700;text-align:right}
+.q-todo,.st-key-q_others{background:#FFFBEC;border-radius:12px;padding:14px 16px!important}.st-key-q_others{gap:4px!important}
+.q-todo h5,.st-key-q_others h5{margin:0 0 6px;padding:0;font-size:15px;font-weight:700}
+.q-todo ol{margin:0!important;padding-left:20px!important;font-size:14px;line-height:1.9}.q-todo li{margin:0;font-size:14px}.q-todo small{color:#7A746A;margin-left:4px}
+.st-key-q_others button{padding:4px 0!important;min-height:0!important}.st-key-q_others button>div>span,.st-key-q_others button>div{flex-direction:row-reverse}
+.q-foot{margin:0;font-size:12px;color:#7A746A}
+@media (max-width:640px){.q-checks li{grid-template-columns:22px 1fr}.q-checks span,.q-checks em{grid-column:2;text-align:left}}

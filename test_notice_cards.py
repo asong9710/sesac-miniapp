@@ -81,7 +81,7 @@ def markup(app):
 
 
 class NoticeCardTests(TestCase):
-    """T4 목록: 두 줄 행에서 "상세"를 누르면 요약 · 자격 · 임대조건 · 입지 · 원문 탭 팝업이 뜹니다."""
+    """M1 목록: 카드를 누르면 요약 · 자격 · 임대조건 · 입지 · 원문 탭 팝업이 뜹니다."""
 
     def open_detail(self, app):
         app.button(key="why"+app.session_state.fixture_key).click().run()
@@ -92,8 +92,8 @@ class NoticeCardTests(TestCase):
         app = card_app()
         self.assertFalse(app.exception)
         initial = markup(app)
-        # 행에는 날짜 칩 · 제목 · 종류와 곳 · 모집 단위 수 · 판정 배지만 둡니다.
-        for text in ["r-cal", "강동구", "4개 모집 단위", "u-badge"]:
+        # 카드에는 종류와 곳 · 마감 · 제목 · 모집 단위 수 · 할 일만 둡니다.
+        for text in ["m-due", "강동구", "4개 모집 단위", "m-todo"]:
             self.assertIn(text, initial)
         self.assertNotIn("기존 입주</dt>", initial)
         # 지역명만 있는 모집단위를 개별 주택 주소로 보내지 않아 입지 단추가 없습니다.
@@ -121,9 +121,9 @@ class NoticeCardTests(TestCase):
     def test_place_button_moves_to_the_area_screen(self):
         app = card_app("single")
         key = app.session_state.fixture_key
-        # 비교 기능을 걷어내어 담기 버튼은 없고, 행에는 "상세" 하나만 있습니다.
+        # 비교 기능을 걷어내어 담기 버튼은 없고, 카드에는 전체를 덮는 상세 단추 하나만 있습니다.
         self.assertFalse([b for b in app.button if b.key == "save"+key])
-        self.assertEqual([b.label for b in app.button], ["상세"])
+        self.assertEqual([b.label for b in app.button], ["상세 · 화면 검사 공고"])
         self.open_detail(app)
         app.button(key="geo"+key).click().run()
         self.assertFalse(app.exception)

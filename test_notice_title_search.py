@@ -55,7 +55,7 @@ class NoticeTitleSearchTests(TestCase):
             self.assertIn("공고명 검색 1차 공고", markup(app))
             self.assertIn("공고명 검색 2차 공고", markup(app))
             self.assertEqual(app.session_state.filters["title"], "공고명 검색")
-            self.assertEqual(len([b for b in app.button if b.label == "상세"]), 2)
+            self.assertEqual(len([b for b in app.button if b.label.startswith("상세 · ")]), 2)
             self.assertTrue(app.segmented_control(key="status_filter"))
             # 찾기가 푸는 것은 희망 조건뿐입니다. 넣어 둔 자격은 그대로 남아 판정이 뜻을 잃지 않습니다.
             self.assertEqual(app.session_state.base_profile["birth"], date(1997, 1, 15))
