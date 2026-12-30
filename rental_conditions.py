@@ -1,0 +1,194 @@
+"""공고에서 검증한 임대 기준을 범위별로 정규화하고 개인정보를 코드로만 비교한다."""
+from copy import deepcopy
+from collections import defaultdict
+from notice_contracts import Profile, RuleSet, EligibilityResult
+
+REQUIRED = {
+    '청년': {'age', 'homeless', 'monthly_income', 'assets'},
+    '신혼': {'homeless', 'monthly_income', 'assets'},
+    '행복': {'homeless', 'monthly_income', 'assets', 'car_value'},
+    '국민': {'homeless', 'monthly_income', 'assets', 'car_value'},
+    '영구': {'homeless', 'eligibility'},
+    '매입': {'homeless', 'monthly_income', 'assets'},
+    '전세': {'homeless', 'monthly_income', 'assets'},
+}
+
+
+def required_rental_fields(title):
+    return next((fields for term, fields in REQUIRED.items() if term in title), {'unsupported_program'})
+
+
+def build_rental_rules(bundle, rules: RuleSet) -> RuleSet:
+    result = deepcopy(rules)
+    required = required_rental_fields(bundle.facts.get('title') or bundle.facts.get('name') or '')
+    present = {r.field for r in result.rules if r.state == 'verified'}
+    missing = sorted(required - present)
+    for rule in result.rules:
+        rule.missing_dependencies.extend(missing)
+        if '%' in rule.unit and rule.field == 'monthly_income':
+            rule.missing_dependencies.append('해당 연도·가구수별 월소득 기준표')
+        if rule.field in ('monthly_income', 'assets', 'car_value') and not rule.subject:
+            rule.missing_dependencies.append('합산 대상')
+    return result
+
+
+def _and(states):
+    return 'not_satisfied' if 'not_satisfied' in states else ('unknown' if not states or 'unknown' in states else 'satisfied')
+
+
+def _or(states):
+    return 'satisfied' if 'satisfied' in states else ('unknown' if not states or 'unknown' in states else 'not_satisfied')
+
+
+def _normalized_rule_value(rule):
+    """사용자 프로필 금액(원)과 같은 단위로 공고 기준 금액을 맞춘다."""
+    if rule.field not in ('monthly_income', 'assets', 'car_value'):
+        return rule.value
+    multipliers = {'원': 1, '만원': 10_000, '천원': 1_000, '억원': 100_000_000}
+    multiplier = multipliers.get((rule.unit or '').strip())
+    if multiplier is None or not isinstance(rule.value, (int, float)):
+        return None
+    return rule.value * multiplier
+
+
+def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]:
+    common_routes = {"공통", "전체", "모든 공급"}
+    common_groups = {"전체", "신청자", "본인", ""}
+    candidates = set()
+    scoped_units = {r.unit_scope for r in rules.rules if r.unit_scope}
+    scopes = scoped_units or {''}
+    for scope in scopes:
+        concrete_routes = {r.route for r in rules.rules if r.route not in common_routes and (not r.unit_scope or r.unit_scope == scope)}
+        candidate_routes = concrete_routes or {'공통'}
+        for route in candidate_routes:
+            target_groups = {
+                r.target_group for r in rules.rules
+                if r.target_group not in common_groups and (not r.unit_scope or r.unit_scope == scope)
+                and (r.route == route or r.route in common_routes)
+            }
+            candidates.update((route, group, scope) for group in target_groups or {'전체'})
+    if not candidates:
+        candidates = {(r.route, "전체", r.unit_scope) for r in rules.rules if r.route not in common_routes}
+    if not candidates:
+        first = rules.rules[0] if rules.rules else None
+        candidates = {(first.route if first and first.route not in common_routes else "공통", "전체", first.unit_scope if first else "")}
+    groups = {}
+    order = {r.route:i for i,r in enumerate(rules.rules)}
+    for route, group, scope in sorted(candidates, key=lambda c: order.get(c[0], 0)):
+        groups[(route, group, scope)] = [r for r in rules.rules
+            if r.route in (route, *common_routes) and r.target_group in (group, *common_groups)
+            and (not r.unit_scope or r.unit_scope == scope)]
+    results = []
+    for (route, group, scope), items in groups.items():
+        lookup = {r.field: r for r in items}
+        missing, reasons, evidence = [], [], []
+        def check(rule, seen=frozenset()):
+            if rule.rule_id in seen or rule.state != 'verified' or rule.missing_dependencies or rule.exceptions:
+                missing.extend(rule.missing_dependencies or [rule.field + ' 적용 예외 확인'])
+                return 'unknown'
+            if rule.target_group not in ('전체', '신청자', '본인', '') and profile.values.get('target_group') != rule.target_group:
+                missing.append('target_group')
+                return 'unknown'
+            subject = rule.subject.strip()
+            field = rule.field
+            if subject and subject not in ('본인', '신청자'):
+                normalized = '본인+부모' if '본인' in subject and '부모' in subject else '부모' if '부모' in subject else '세대' if '세대' in subject else subject
+                field = normalized + '.' + field
+            value = profile.values.get(field)
+            if value is None or value == '모름':
+                missing.append(field)
+                base = 'unknown'
+            else:
+                try:
+                    expected = rule.value
+                    if rule.field in ('monthly_income', 'assets', 'car_value'):
+                        expected = _normalized_rule_value(rule)
+                    if rule.field in ('monthly_income', 'assets', 'car_value') and expected is None:
+                        missing.append(field + ' 공고 금액 단위 확인')
+                        return 'unknown'
+                    if isinstance(value, tuple) and rule.operator in ('<=','>='):
+                        low, high = value
+                        if rule.operator == '<=':
+                            base = 'satisfied' if high is not None and high <= expected else 'not_satisfied' if low is not None and low > expected else 'unknown'
+                        else:
+                            base = 'satisfied' if low is not None and low >= expected else 'not_satisfied' if high is not None and high < expected else 'unknown'
+                    elif rule.operator == 'required':
+                        passed = value is True if expected is None else value == expected
+                    elif rule.operator == '<=':
+                        passed = value <= expected
+                    elif rule.operator == '>=':
+                        passed = value >= expected
+                    elif rule.operator == '=':
+                        passed = value == expected
+                    elif rule.operator == 'in' and isinstance(expected, list):
+                        passed = value in expected
+                    else:
+                        return 'unknown'
+                    if not (isinstance(value, tuple) and rule.operator in ('<=','>=')):
+                        base = 'satisfied' if passed else 'not_satisfied'
+                except (TypeError, ValueError):
+                    missing.append(field + ' 단위 확인')
+                    base = 'unknown'
+            visited = seen | {rule.rule_id}
+            if rule.all_of:
+                base = _and([base] + [check(lookup[name], visited) if name in lookup else 'unknown' for name in rule.all_of])
+            if rule.any_of:
+                base = _or([base] + [check(lookup[name], visited) if name in lookup else 'unknown' for name in rule.any_of])
+            return base
+        referenced = {name for r in items for name in r.all_of + r.any_of}
+        roots = [r for r in items if r.field not in referenced] or items
+        states = []
+        for rule in roots:
+            state = check(rule)
+            states.append(state)
+            reasons.append(f'{rule.field}: ' + {'satisfied':'충족','not_satisfied':'미충족','unknown':'미확인'}[state])
+        evidence = list(dict.fromkeys(e for r in items for e in r.evidence_ids))
+        results.append(EligibilityResult(_and(states), reasons, sorted(set(missing)), evidence, ' · '.join(filter(None,(route, group, scope)))))
+    return results or [EligibilityResult('unknown', ['검증된 규칙이 없습니다.'])]
+
+
+def profile_values(profile):
+    values = dict(profile)
+    def won(value):
+        if isinstance(value, (tuple, list)):
+            return tuple(v * 10000 if v is not None else None for v in value)
+        return value * 10000 if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    mapping = {'monthly':'monthly_income','household_monthly':'세대.monthly_income',
+               'family_monthly':'본인+부모.monthly_income','parent_monthly':'부모.monthly_income',
+               'assets':'assets','household_assets':'세대.assets','car':'car_value','household_car':'세대.car_value'}
+    for source, target in mapping.items():
+        if profile.get(source) is not None:
+            values[target] = won(profile[source])
+    if profile.get('home') in ('무주택','주택 보유'):
+        values['homeless'] = profile['home'] == '무주택'
+    return values
+
+
+def legacy_result(profile, rules):
+    from search import PASS, FAIL, REVIEW
+    values = profile_values(profile)
+    evaluated = evaluate_rental(Profile(values), rules)
+    state = _or([r.state for r in evaluated])
+    labels = {'satisfied': PASS, 'not_satisfied': FAIL, 'unknown': REVIEW}
+    return {'status': labels[state], 'rank': None, 'excluded': [],
+            'summary': ' / '.join((r.route or '') + ': ' + ', '.join(r.reasons) for r in evaluated),
+            'checks': [{'확인 항목': r.route or '신청 조건', '내 조건': '입력한 조건', '공고 기준': ', '.join(r.reasons),
+                        '결과': {'satisfied':'충족','not_satisfied':'미충족','unknown':'확인 필요'}[r.state],
+                        '근거': ', '.join(f'{rules.evidence[e].pdf_page}쪽' for e in r.evidence_ids if e in rules.evidence)} for r in evaluated]}
+
+
+from notice_repository import open_repository as repository_factory
+
+
+def stored_rental_result(notice, profile, context=None):
+    """적용 가능한 명시적 normalized 출처만 평가하고 나머지는 기존 엔진에 넘긴다."""
+    from rental_dispatch import resolve_rental_context
+    if context is None:
+        repo = repository_factory()
+        try:
+            context = resolve_rental_context(notice, repo)
+        finally:
+            repo.close()
+    if context.state != 'ready' or context.engine != 'normalized' or context.rules is None:
+        return None
+    return legacy_result(profile, context.rules)
