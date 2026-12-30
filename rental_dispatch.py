@@ -1,6 +1,7 @@
 """기존 임대 판정과 버전별 승인 규칙 사이의 명시적 선택 경계."""
 from notice_contracts import NoticeKey, RuleSourceSnapshot
 from notice_repository import fingerprint
+from rental_coverage import RENTAL_POLICY_VERSION
 
 
 def _notice_key(notice, repo):
@@ -17,7 +18,15 @@ def resolve_rental_context(notice: dict, repo) -> RuleSourceSnapshot:
     bundle = repo.get_current_bundle(key)
     if bundle is None:
         return RuleSourceSnapshot(key, '', 'none', 'missing', issues=['공고 원문 묶음이 없습니다.'])
-    return repo.get_rule_source(key, expected_version=bundle.version)
+    source = repo.get_rule_source(key, expected_version=bundle.version)
+    if (source.state == 'ready' and source.engine == 'normalized'
+            and source.evaluator_version != RENTAL_POLICY_VERSION):
+        return RuleSourceSnapshot(
+            key, bundle.version, 'normalized', 'pending', source.evidence_version,
+            source.evaluator_version, approval_id=source.approval_id,
+            approval_kind=source.approval_kind,
+            issues=['공공임대 평가·커버리지 기준이 바뀌어 현재 공고 규칙의 재검토가 필요합니다.'])
+    return source
 
 
 def register_legacy_source(notice: dict, verification: dict, repo) -> RuleSourceSnapshot:

@@ -83,6 +83,11 @@ def test_published_cache_and_corrected_notice_isolation(tmp_path, monkeypatch):
     monkeypatch.setattr(rental_pipeline, 'validate_rules', lambda *_a, **_k: ValidationReport(True))
     monkeypatch.setattr(rental_pipeline, 'required_rental_fields', lambda *_a: [])
     monkeypatch.setattr(rental_pipeline, 'build_rental_rules', lambda _b, r: r)
+    monkeypatch.setattr(rental_pipeline, 'build_rental_coverage',
+                        lambda *_a: {'publishable': True, 'required_conditions': [],
+                                     'verified_conditions': [], 'source_unresolved': [],
+                                     'input_keys': [], 'program': '테스트',
+                                     'contract_version': 'rental-coverage-1'})
     monkeypatch.setattr(rental_pipeline, 'review_rental_rules', lambda *_a: {'approved': True, 'issues': []})
     notice = {'notice_id': key.source_id, 'provider': key.provider}
     assert rental_pipeline.process_rental_notice(notice, repo)['status'] == 'published'
