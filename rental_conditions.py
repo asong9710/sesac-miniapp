@@ -178,18 +178,34 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
                 continue
             if scope_state == 'unknown':
                 evidence = list(dict.fromkeys(e for r in items for e in r.evidence_ids))
+                details = [{'rule_id': r.rule_id, 'field': r.field, 'input_value': None,
+                            'limit_value': _normalized_rule_value(r) if r.field in ('monthly_income', 'assets', 'car_value') else r.value,
+                            'unit': r.unit, 'outcome': 'unknown',
+                            'reason': '가구원 수·맞벌이 기준을 확인해야 합니다.',
+                            'evidence_ids': list(r.evidence_ids), 'reference_date': r.reference_date,
+                            'scope_constraints': r.scope_constraints} for r in items]
                 results.append(EligibilityResult(
                     'unknown', ['가구원 수·맞벌이 기준을 확인해야 합니다.'], scope_missing,
-                    evidence, ' · '.join(filter(None, (route, group, scope_label(scope))))))
+                    evidence, ' · '.join(filter(None, (route, group, scope_label(scope)))), details))
                 continue
         lookup = {r.field: r for r in items}
-        missing, reasons, evidence = [], [], []
+        missing, reasons, evidence, check_details = [], [], [], []
         def check(rule, seen=frozenset()):
             if rule.rule_id in seen or rule.state != 'verified' or rule.missing_dependencies or rule.exceptions:
                 missing.extend(rule.missing_dependencies or rule.exceptions or [rule.field + ' 적용 예외 확인'])
+                check_details.append({'rule_id': rule.rule_id, 'field': rule.field, 'input_value': None,
+                                      'limit_value': _normalized_rule_value(rule) if rule.field in ('monthly_income', 'assets', 'car_value') else rule.value,
+                                      'unit': rule.unit, 'outcome': 'unknown',
+                                      'reason': ', '.join(rule.missing_dependencies or rule.exceptions or [rule.field + ' 적용 예외 확인']),
+                                      'evidence_ids': list(rule.evidence_ids), 'reference_date': rule.reference_date,
+                                      'scope_constraints': rule.scope_constraints})
                 return 'unknown'
             if rule.target_group not in ('전체', '신청자', '본인', '') and profile.values.get('target_group') != rule.target_group:
                 missing.append('target_group')
+                check_details.append({'rule_id': rule.rule_id, 'field': rule.field, 'input_value': None,
+                                      'limit_value': rule.value, 'unit': rule.unit, 'outcome': 'unknown',
+                                      'reason': '공급 대상 구분을 확인해야 합니다.', 'evidence_ids': list(rule.evidence_ids),
+                                      'reference_date': rule.reference_date, 'scope_constraints': rule.scope_constraints})
                 return 'unknown'
             subject = rule.subject.strip()
             field = rule.field
@@ -203,6 +219,8 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
             if value is None or value == '모름':
                 missing.append(field)
                 base = 'unknown'
+                expected = (_normalized_rule_value(rule) if rule.field in ('monthly_income', 'assets', 'car_value')
+                            else rule.value)
             else:
                 try:
                     expected = rule.value
@@ -210,6 +228,12 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
                         expected = _normalized_rule_value(rule)
                     if rule.field in ('monthly_income', 'assets', 'car_value') and expected is None:
                         missing.append(field + ' 공고 금액 단위 확인')
+                        check_details.append({'rule_id': rule.rule_id, 'field': rule.field, 'input_value': value,
+                                              'limit_value': None, 'unit': rule.unit, 'outcome': 'unknown',
+                                              'reason': '공고 기준 금액 단위를 확인하지 못했습니다.',
+                                              'evidence_ids': list(rule.evidence_ids),
+                                              'reference_date': rule.reference_date,
+                                              'scope_constraints': rule.scope_constraints})
                         return 'unknown'
                     if isinstance(value, tuple) and rule.operator in ('<=','>='):
                         low, high = value
@@ -239,6 +263,14 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
                 base = _and([base] + [check(lookup[name], visited) if name in lookup else 'unknown' for name in rule.all_of])
             if rule.any_of:
                 base = _or([base] + [check(lookup[name], visited) if name in lookup else 'unknown' for name in rule.any_of])
+            check_details.append({'rule_id': rule.rule_id, 'field': rule.field, 'input_value': value,
+                                  'limit_value': expected, 'unit': rule.unit, 'outcome': base,
+                                  'reason': {'satisfied': '입력값이 이 원문 조건을 충족합니다.',
+                                             'not_satisfied': '입력값이 이 원문 조건을 충족하지 않습니다.',
+                                             'unknown': '입력 또는 조건 적용 범위를 확인해야 합니다.'}[base],
+                                  'evidence_ids': list(rule.evidence_ids),
+                                  'reference_date': rule.reference_date,
+                                  'scope_constraints': rule.scope_constraints})
             return base
         referenced = {name for r in items for name in r.all_of + r.any_of}
         roots = [r for r in items if r.field not in referenced] or items
@@ -255,7 +287,8 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
             if family_rank:
                 display_route = f'{family_rank}순위'
         results.append(EligibilityResult(_and(states), reasons, sorted(set(missing)), evidence,
-                                         ' · '.join(filter(None, (display_route, group, scope_label(scope))))))
+                                         ' · '.join(filter(None, (display_route, group, scope_label(scope)))),
+                                         check_details))
     return results or [EligibilityResult('unknown', ['검증된 규칙이 없습니다.'])]
 
 
@@ -277,16 +310,9 @@ def profile_values(profile):
 
 
 def legacy_result(profile, rules):
-    from search import PASS, FAIL, REVIEW
-    values = profile_values(profile)
-    evaluated = evaluate_rental(Profile(values), rules)
-    state = _or([r.state for r in evaluated])
-    labels = {'satisfied': PASS, 'not_satisfied': FAIL, 'unknown': REVIEW}
-    return {'status': labels[state], 'rank': None, 'excluded': [],
-            'summary': ' / '.join((r.route or '') + ': ' + ', '.join(r.reasons) for r in evaluated),
-            'checks': [{'확인 항목': r.route or '신청 조건', '내 조건': '입력한 조건', '공고 기준': ', '.join(r.reasons),
-                        '결과': {'satisfied':'충족','not_satisfied':'미충족','unknown':'확인 필요'}[r.state],
-                        '근거': ', '.join(f'{rules.evidence[e].pdf_page}쪽' for e in r.evidence_ids if e in rules.evidence)} for r in evaluated]}
+    from rental_result_view import build_rental_result_view
+    result = build_rental_result_view(profile, rules)
+    return {**result, 'excluded': []}
 
 
 from notice_repository import open_repository as repository_factory

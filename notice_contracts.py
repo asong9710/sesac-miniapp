@@ -133,6 +133,7 @@ class EligibilityResult:
     missing_inputs: list[str] = field(default_factory=list)
     evidence_ids: list[str] = field(default_factory=list)
     route: str | None = None
+    checks: list[dict[str, Any]] = field(default_factory=list)
 
 
 def load_manifest(root: Path) -> list[NoticeBundle]:
