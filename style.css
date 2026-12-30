@@ -867,3 +867,38 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 [class*="st-key-sub_open_"] button>div{width:100%}
 [class*="st-key-sub_open_"] button>div>span{display:flex!important;flex-direction:row-reverse;justify-content:space-between;width:100%}
 .rp-rules dl{padding:0}.rp-rules dt,.rp-rules dd{padding:0}
+
+/* ── 공통 머리 H3: 제목 한 줄 + 오른쪽 끝 정렬 + 건수 붙은 밑줄 탭 ── */
+.u-h3{margin:8px 0 0!important;padding:0!important;font-size:28px!important;font-weight:800;letter-spacing:-.045em;color:var(--ink)}
+.st-key-u_head_rent,.st-key-u_head_sub{justify-content:space-between;flex-wrap:nowrap;margin:0 0 4px}
+.st-key-u_head_rent>div:has(.u-h3),.st-key-u_head_sub>div:has(.u-h3){flex:1 1 auto;width:auto!important}
+.st-key-u_head_rent>div:not(:has(.u-h3)),.st-key-u_head_sub>div:not(:has(.u-h3)){flex:0 0 auto!important;width:auto!important}
+.st-key-u_head_rent [data-testid="stSelectbox"]{width:190px}
+/* 밑줄 탭: 공급 유형 · 자격 결과 */
+.st-key-subscription_group [data-testid="stButtonGroup"],.st-key-status_filter [data-testid="stButtonGroup"]{
+  width:100%;border-bottom:1px solid var(--line);gap:4px;flex-wrap:wrap}
+.st-key-subscription_group button,.st-key-status_filter button{background:none!important;border:0!important;
+  border-bottom:2.5px solid transparent!important;border-radius:0!important;margin-bottom:-1px;padding:8px 14px!important;
+  min-height:0!important;box-shadow:none!important;color:var(--muted)!important}
+.st-key-subscription_group button p,.st-key-status_filter button p{font-size:13.5px!important;font-weight:500}
+.st-key-subscription_group button[kind*="Active"],.st-key-status_filter button[kind*="Active"],
+.st-key-subscription_group button[aria-checked="true"],.st-key-status_filter button[aria-checked="true"]{
+  border-bottom-color:var(--ac)!important;color:var(--ink)!important;background:none!important}
+.st-key-status_filter button[aria-checked="true"] *,.st-key-subscription_group button[aria-checked="true"] *{color:var(--ink)!important}
+.st-key-subscription_group button[kind*="Active"] p,.st-key-status_filter button[kind*="Active"] p,
+.st-key-subscription_group button[aria-checked="true"] p,.st-key-status_filter button[aria-checked="true"] p{font-weight:700}
+
+/* ── 입지 분석 L2: 큰 검색 하나 + 빠른 출발점 + 세 칸 ── */
+.l-hero{text-align:center;padding:24px 0 8px}
+.l-hero h2{margin:0!important;padding:0!important;font-size:28px!important;font-weight:800;letter-spacing:-.045em}
+.l-hero p{margin:8px 0 8px;color:var(--ink-2);font-size:13.5px}
+.st-key-l_quick{gap:8px!important;flex-wrap:wrap!important;margin:8px 0 0}
+.st-key-l_quick>div{flex:0 0 auto!important;width:auto!important}
+.st-key-l_quick button{border-radius:var(--r-pill)!important;min-height:32px!important;padding:4px 14px!important}
+.st-key-l_quick button p{font-size:13px;font-weight:600}
+.l-three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0 0}
+.l-three div{border:1px solid var(--line);border-radius:var(--r-md);padding:16px;background:#fff}
+.l-three i{display:inline-flex;width:32px;height:32px;border-radius:var(--r-sm);background:var(--ac-soft);align-items:center;justify-content:center;font-style:normal;font-size:16px}
+.l-three b{display:block;margin:12px 0 4px;font-size:16px;color:var(--ink)}
+.l-three p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.6}
+@media (max-width:760px){.l-three{grid-template-columns:1fr}}

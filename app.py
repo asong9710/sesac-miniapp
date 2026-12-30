@@ -226,7 +226,7 @@ def search_form():
                               home_province=["서울", "경기", "서울·경기 밖"], home_district=ALL_DISTRICTS,
                               car_choice=["없음", "있음"]))
     if "filters" in state and not state.get("editing"):
-        condition_summary()
+        # 내 조건 막대는 결과 제목(찾은 공고 N건) 바로 아래에 둡니다. results 가 그립니다.
         return
     with st.container(key="search", border=False):
         # 4안: 제목과 안내문 덩어리를 지우고 문장이 곧 제목이 되게 합니다.
@@ -1813,30 +1813,16 @@ def page_header(crumbs, title, lede, step):
             f'{heading}<nav class="steps" aria-label="공공임대 진행 단계">{steps}</nav></section>')
 
 
-def list_header(counts, total):
-    """확정된 시안(rent-2-list)의 머리글입니다. 어디까지 왔는지와 판정 비율을 먼저 보여 줍니다."""
-    ok, unknown, no = (counts.get("지원 가능", 0), counts.get("확인 필요", 0), counts.get("지원 불가", 0))
-    bar = "".join(f'<span class="t-{cls}" style="flex:{max(n, 0)}"></span>'
-                  for cls, n in (("ok", ok), ("unk", unknown), ("no", no)) if n)
-    st.html(page_header([("메인", "?view=home"), ("공공임대", "?view=form"), ("추천 공고", None)],
-                        f"찾은 공고 {total}건",
-                        "공고문 원문을 읽을 수 있으면 자격 조건을 원문 위치와 함께 대조하고,"
-                        " 읽지 못한 공고는 지어내지 않고 확인 필요로 남깁니다.", 2)
-            + f"""<div class="tally">
-        <div class="tally-bar" role="img" aria-label="지원 가능 {ok}건, 확인 필요 {unknown}건, 지원 불가 {no}건">{bar}</div>
-        <dl class="tally-key">
-          <div><dt>지원 가능</dt><dd class="k-ok">{ok}<i>건</i></dd></div>
-          <div><dt>확인 필요</dt><dd class="k-unk">{unknown}<i>건</i></dd></div>
-          <div><dt>지원 불가</dt><dd class="k-no">{no}<i>건</i></dd></div>
-        </dl></div>""")
-
-
 def results():
     for warning in state.issues:
         st.warning(warning)
-    if state.get("synced"):
-        moment = state.synced.astimezone(SEOUL)
-        st.caption(f"공고 기준 {moment.month}월 {moment.day}일 {moment:%H:%M}")
+    def synced_note():
+        if state.get("synced"):
+            moment = state.synced.astimezone(SEOUL)
+            st.caption(f"공고 기준 {moment.month}월 {moment.day}일 {moment:%H:%M}")
+    if not state.listings:
+        condition_summary()
+        synced_note()
     if not state.listings and state.issues:
         return
     if not state.listings:
@@ -1857,6 +1843,8 @@ def results():
             continue
         matched.append((n, rows, rows[0].get("review", dict(status=REVIEW, rank=None))))
     if not matched:
+        condition_summary()
+        synced_note()
         st.info("추천 0건 · 입력한 자격에 적용할 수 있는 주택과 가격이 검색 조건에 남아 있지 않습니다.")
         title_search()
         return
@@ -1864,13 +1852,16 @@ def results():
     active = [item for item in matched if item not in closed]
     counts = {name: sum(qualification_status(r) in group for _, _, r in active) for name, group in GROUPS.items()}
     names = {"전체": f"전체 {len(active)}", **{k: f"{k} {v}" for k, v in counts.items()}}
-    list_header(counts, len(active))
-    with st.container(horizontal=True, vertical_alignment="bottom", key="result_tools"):
-        group = st.segmented_control("자격 결과", list(names), format_func=names.get, default="전체", required=True,
-                                     key="status_filter", label_visibility="collapsed")
+    # 공통 머리 H3: 제목 한 줄(오른쪽 끝 정렬)과 건수가 붙은 밑줄 탭. 설명 문장과 막대는 탭의 건수가 대신합니다.
+    with st.container(horizontal=True, vertical_alignment="bottom", key="u_head_rent"):
+        st.html(f'<h2 class="u-h3">찾은 공고 {len(active)}건</h2>')
         st.selectbox("공고 정렬", SORTS, key="order", label_visibility="collapsed",
                      format_func=lambda s: "신청 자격 우선" if s == SORTS[0] else s, width=190,
                      help="필수 신청 자격 판정 순서로 묶고, 같은 판정 안에서 조건 일치 %가 높은 공고를 먼저 보여 줘요. 신청 가능성이나 당첨 확률 순서가 아니에요.")
+    condition_summary()
+    synced_note()
+    group = st.segmented_control("자격 결과", list(names), format_func=names.get, default="전체", required=True,
+                                 key="status_filter", label_visibility="collapsed")
     # 숨긴 까닭을 밝힙니다. 말없이 빼면 사용자는 공고가 사라진 줄 압니다.
     if superseded_hidden:
         st.caption(f"정정공고로 바뀐 공고 {superseded_hidden}건은 정정공고로 대신 보여 드립니다.")
@@ -1969,9 +1960,16 @@ def kakao_failed():
 
 def neighborhood(popup=False):
     """입지 분석 화면. popup 이면 공고 카드에서 연 팝업 안이라 제목과 탭 이동 버튼을 빼요."""
-    if not popup:
+    chosen = state.get("environment_choice")
+    # L2 시안: 아직 고른 곳이 없으면 큰 검색 하나에 모읍니다. 빈 화면 대신 무엇을 보는지와 빠른 출발점을 둡니다.
+    empty = not popup and (not chosen or chosen == "주소 직접 입력")
+    if empty:
+        st.html('<div class="l-hero"><h2>어디를 살펴볼까요?</h2>'
+                '<p>주소나 단지 이름 하나면 걸어서 닿는 거리와 출퇴근 시간을 모아 드려요.</p></div>'
+                # 빈 화면에서만 검색 칸을 가운데 좁게 둡니다.
+                + '<style>.stApp .st-key-area_panel{max-width:680px;margin:0 auto;width:100%;border:2px solid var(--ink)!important}</style>')
+    elif not popup:
         # 시안(rent-3-place)의 머리글입니다. 고른 주소가 있으면 그 단지 이름을 제목으로 씁니다.
-        chosen = state.get("environment_choice")
         title = chosen if chosen and chosen != "주소 직접 입력" else "주택 주변 입지 분석"
         st.html(page_header([("메인", "?view=home"), ("공공임대", "?view=form"),
                              ("추천 공고", "?view=rent"), ("단지 입지", None)], title,
@@ -2009,7 +2007,19 @@ def neighborhood(popup=False):
                                format_func=lambda a: f"{DEMO} (시연용)" if a == DEMO else a)
     point = None
     if not selected or selected == direct:
-        panel.caption("공고 탐색에서 찾은 주택을 고르거나, 이 칸에 주소나 건물명을 입력하고 Enter를 누르세요.")
+        if not empty:
+            panel.caption("공고 탐색에서 찾은 주택을 고르거나, 이 칸에 주소나 건물명을 입력하고 Enter를 누르세요.")
+            return
+        # 빠른 출발점: 공고에서 본 주소와 시연용 주소. 누르면 바로 그 주소로 분석합니다.
+        quick = [a for a in known if a != direct][:4]
+        with st.container(horizontal=True, horizontal_alignment="center", key="l_quick"):
+            for index, address in enumerate(quick):
+                st.button(f"{DEMO} (시연용)" if address == DEMO else address, key=f"l_quick_{index}",
+                          on_click=state.update, kwargs=dict(environment_choice=address))
+        st.html('<div class="l-three">'
+                '<div><i>🚶</i><b>걸어서 닿는 곳</b><p>편의점·전철역·버스·약국·학교·공원까지 직선거리</p></div>'
+                '<div><i>🚇</i><b>출퇴근 시간</b><p>직장·학교 주소를 넣으면 대중교통 시간</p></div>'
+                '<div><i>🌿</i><b>공개 환경 정보</b><p>대기질처럼 공공기관이 공개한 값만</p></div></div>')
         return
     if selected not in known:
         entry = selected.strip()

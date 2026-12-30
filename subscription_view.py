@@ -732,9 +732,8 @@ def notice_detail(item, group):
 
 
 def render_subscription_page():
-    st.title('분양 청약')
-    st.write('서울·경기에서 앞으로 3주 안에 접수가 있는 공고를 확인합니다.')
     if not configured():
+        st.title('분양 청약')
         st.warning('공공데이터 서비스 인증 설정을 확인해 주세요.')
         return
     today_value=today()
@@ -753,11 +752,23 @@ def render_subscription_page():
         st.error(st.session_state.subscription_notice_error)
     cards=visible_cards(st.session_state.get('subscription_notices',[]),today_value)
     cards.sort(key=lambda c: str(c['route'].get('start') or '9999-99-99'))
-    group=st.segmented_control('공급 유형',list(GROUPS),format_func=GROUPS.get,default='special',required=True,key='subscription_group')
-    filtered=[c for c in cards if c['route'].get('group',c['route']['kind'])==group]
-    # 특별공급 물량이 없는 공고는 특별공급 칩에서 뺍니다. 볼 것이 없는데 자리만 찹니다.
-    if group=='special':
-        filtered=[c for c in filtered if has_special_supply(c['notice'])]
+    def in_group(card, name):
+        # 특별공급 물량이 없는 공고는 특별공급 칩에서 뺍니다. 볼 것이 없는데 자리만 찹니다.
+        return (card['route'].get('group',card['route']['kind'])==name
+                and (name!='special' or has_special_supply(card['notice'])))
+    counts={name:sum(in_group(c,name) for c in cards) for name in GROUPS}
+    group=st.session_state.get('subscription_group') or 'special'
+    filtered=[c for c in cards if in_group(c,group)]
+    # 공통 머리 H3: 제목 한 줄과 오른쪽 끝 정렬, 아래에 건수가 붙은 밑줄 탭입니다.
+    with st.container(horizontal=True, vertical_alignment='bottom', key='u_head_sub'):
+        # 제목은 공급 유형과 상관없는 합계입니다. 한 공고가 여러 유형에 걸리므로 공고 수로 셉니다.
+        total=len({c['notice']['notice_id'] for c in cards if any(in_group(c,name) for name in GROUPS)})
+        st.html(f'<h2 class="u-h3">분양 청약 {total}건</h2>')
+        order=st.segmented_control('정렬',['별점순','마감 임박순'],default='별점순',required=True,
+                                   key='subscription_sort',label_visibility='collapsed')
+    group=st.segmented_control('공급 유형',list(GROUPS),format_func=lambda g: f'{GROUPS[g]} {counts[g]}',
+                               default='special',required=True,key='subscription_group',label_visibility='collapsed')
+    st.caption('서울·경기에서 앞으로 3주 안에 접수가 있는 공고입니다.')
     if not filtered:
         st.info('앞으로 3주 안에 접수가 있는 이 유형의 공고가 없습니다.')
         return
@@ -805,11 +816,8 @@ def render_subscription_page():
                              'kicker':f"{route['label']} · {len(selection['items'])}개 주택형",
                              'meta':f"{card['region']} · 접수 {card_period(card['period'])}"})
         # 별점이 높은 공고부터 봅니다. 마감이 급하면 접수일 순으로 바꿉니다.
-        order=st.segmented_control('정렬',['별점순','마감 임박순'],default='별점순',required=True,
-                                   key='subscription_sort',label_visibility='collapsed')
         if order=='별점순':
             prepared.sort(key=lambda item: (-(item['rating'] or 0), str(item['route'].get('start') or '9999-99-99')))
-        st.caption(f"공고 {len(prepared)}건 · 별점 {sum(1 for item in prepared if item['rating'])}건")
         for index,item in enumerate(prepared):
             # 두 장씩 한 줄에 놓습니다. 좁은 화면에서는 스트림릿이 한 줄에 한 장으로 접습니다.
             if index%2==0:
