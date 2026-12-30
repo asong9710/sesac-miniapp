@@ -1,0 +1,520 @@
+"""청약 일반 분석의 기능 중심 목록·상세·처리 상태 화면."""
+from datetime import timedelta
+from html import escape
+from time import perf_counter
+import streamlit as st
+from notice_contracts import NoticeKey
+from notice_repository import open_repository
+from subscription_api import configured, fetch_house_types, fetch_subscription_notices, filter_future_application_notices, filter_seoul_gyeonggi_notices
+from notice_processing import process_notice
+from subscription_experts import unsupported_walkability
+from subscription_conditions import exclusive_area
+from subscription_supply import supply_selection, scope_allowed
+from subscription_special_analysis import special_result, prepare_special_analysis
+from notice_publication import report_has_detailed_unit_counts, report_has_supply_conflict, report_has_merged_numbers, report_has_balcony_conflict, report_has_personal_eligibility, report_has_uninformative_recommendations, report_has_restriction_as_strength, report_has_duplicate_audience, report_has_verbose_recommendations, report_has_neutral_strengths
+from search import today, money
+
+GROUPS={'special':'특별공급','general':'일반공급','residual':'무순위/잔여세대'}
+STATUS={'published':'분석 공개 완료','needs_source':'원문·필수 자료 확인 필요','needs_review':'조건 검증 보류','held':'검토 보류','processing':'분석 진행 중','superseded':'정정 자료 재검토 필요','failed':'처리 실패'}
+FIELD_LABELS={'price':'가격','payment_amount':'납부 금액','payment_date':'납부 일정',
+              'resale_restriction':'전매 제한','residence_obligation':'거주 의무',
+              'rewinning_restriction':'재당첨 제한','loan_regulation':'대출 규제',
+              'eligibility':'신청 자격','supply_units':'공급 세대수','mandatory_option':'필수 옵션'}
+
+
+def validation_hold_details(outcome):
+    if outcome.get('status') not in {'needs_review','needs_source'}:
+        return []
+    details=[]
+    missing=[FIELD_LABELS.get(name,name) for name in outcome.get('missing_fields',[])]
+    if missing:
+        details.append('필수 정보 확인 필요: '+', '.join(missing))
+    for issue in outcome.get('issues',[]):
+        if issue.startswith('필수 기준 누락: '):
+            continue
+        field, separator, reason = issue.partition(': ')
+        label=FIELD_LABELS.get(field,field) if separator else FIELD_LABELS.get(issue,issue)
+        if not separator and label in missing:
+            continue
+        details.append(label+separator+reason if separator else label)
+    return details or ['원문 근거와 기준값의 대조가 필요합니다.']
+
+
+def citation_line(evidence):
+    if evidence.get('source_type') in {'official_api','market_data','location_data'}:
+        return f"{evidence.get('provider','공식 API')} · 확인일 {evidence.get('checked_at','확인 필요')} · {evidence.get('quote','')}"
+    return f"{evidence.get('pdf_page','')}쪽 · {evidence.get('quote','')}"
+
+
+EXPERT_TITLES = {'market': '시세 전문가', 'location': '입지 전문가'}
+EXPERT_FIELDS = [('findings', '분석'), ('suitable_for', '대상과 전제'),
+                 ('cautions', '한계'), ('decision_factors', '판단이 달라지는 조건')]
+EXPERT_TAGS = {'verified': ('ok', '자료 확인됨'), 'partial': ('part', '일부 자료 부족'),
+               'needs_source': ('no', '자료 확인 필요'), 'needs_review': ('no', '보고서 확인 필요')}
+
+
+EXPERT_MARKS={'verified':('ok','✓'),'partial':('hold','△'),
+              'needs_source':('no','✗'),'needs_review':('no','✗')}
+STATUS_TONE={'published':'ok','needs_review':'hold','held':'hold',
+             'needs_source':'no','failed':'no','superseded':'hold','processing':'grey'}
+
+def expert_marks(analysis):
+    """시세·입지 두 전문가가 자료를 확인했는지 목록에서 바로 보이게 합니다.
+    보고서가 없으면 아직 못 본 것이므로 — 으로 둡니다. 없는 것을 좋게 적지 않습니다."""
+    reports=(analysis or {}).get('contexts',{}).get('expert_reports') or {}
+    marks=''
+    for kind,title in (('market','시세'),('location','입지')):
+        tone,sign=EXPERT_MARKS.get((reports.get(kind) or {}).get('status'),('grey','—'))
+        marks+=f'<span class="sub-tag {tone}">{title} {sign}</span>'
+    return marks
+
+
+def notice_card_head(name, status_label, status_tone, route_label, meta, verdict, marks, rating=None):
+    """목록 카드의 머리입니다. 배지 줄에서 분석이 섰는지와 어느 전문가 자료가
+    모자란지를 먼저 읽고, 아래 한 줄로 결론을 봅니다. 숫자는 펼쳐서 봅니다.
+
+    별점은 분석이 공개돼 점수가 매겨진 공고에만 답니다. 점수가 없는데 빈 별을
+    다섯 개 그리면 0점으로 읽혀, 아직 안 본 공고가 나쁜 공고처럼 보입니다."""
+    body=(f'<div class="sub-bar"><span class="sub-tag {status_tone}">{escape(status_label)}</span>'
+          f'{marks}<span class="sub-tag grey">{escape(route_label)}</span></div>'
+          f'<p class="sub-t">{escape(name)}</p>'
+          f'<p class="sub-m">{escape(meta)}</p>')
+    if verdict:
+        stars=(f'<span class="sub-star" aria-label="분석 점수 5점 만점에 {rating}점">'
+               f'{"★"*rating}{"☆"*(5-rating)}</span>') if rating else ''
+        body+=f'<p class="sub-v">{stars}{escape(verdict)}</p>'
+    return f'<div class="sub-card">{body}</div>'
+
+
+def expert_sheet(kind, report, evidence):
+    """확정된 1안: 전문가 한 사람을 소견서 한 장으로 그립니다.
+    네 묶음을 늘 같은 차례로 적어 두 장을 같은 줄에서 견줄 수 있게 하고,
+    무엇을 보고 썼는지는 맨 아래 서명 자리에 한 번만 답니다."""
+    tone, label = EXPERT_TAGS.get(report.get('status'), ('no', '확인 필요'))
+    rows = ''
+    for field, title in EXPERT_FIELDS:
+        items = [item for item in report.get(field, []) if item.get('text')]
+        if not items:
+            continue
+        rows += f'<dt>{escape(title)}</dt>' + ''.join(
+            f'<dd{" class=\'warn\'" if field == "cautions" else ""}>{escape(str(item["text"]))}</dd>'
+            for item in items)
+    if not rows:
+        # 자료가 없어 의견을 내지 못한 전문가입니다. 빈 장을 두지 않고 그 사실을 적습니다.
+        rows = '<dt>의견</dt><dd>자료를 확인하지 못해 의견을 내지 않았습니다.</dd>'
+    # 출처는 문장마다 같은 뭉치로 달려 오므로, 장마다 한 번만 모아서 답니다.
+    seen, marks = set(), []
+    for field, _ in EXPERT_FIELDS:
+        for item in report.get(field, []):
+            for eid in item.get('evidence_ids', []):
+                if eid in seen:
+                    continue
+                seen.add(eid)
+                source = evidence.get(eid, {})
+                line = escape(citation_line(source))
+                url = source.get('source_url')
+                marks.append(f'<a href="{escape(str(url))}" target="_blank" rel="noopener">{line} ↗</a>'
+                             if url else line)
+    foot = f'<footer class="src">{" · ".join(marks)}</footer>' if marks else ''
+    return (f'<article><header><h3>{escape(EXPERT_TITLES.get(kind, kind))}</h3>'
+            f'<span class="tag {tone}">{escape(label)}</span></header>'
+            f'<div class="body"><dl>{rows}</dl></div>{foot}</article>')
+
+
+# 지금 신청할 수 있는 공고만 세웁니다. 더 먼 공고는 접수 시작이 가까워지면 들어옵니다.
+APPLICATION_WINDOW_DAYS=21
+# 모집공고일 기준으로 한 해치를 불러옵니다. 접수는 공고가 난 지 한참 뒤일 수 있습니다.
+LOOKBACK_DAYS=365
+
+def visible_cards(notices, as_of, within_days=APPLICATION_WINDOW_DAYS):
+    cards=[]
+    for notice in filter_seoul_gyeonggi_notices(
+            filter_future_application_notices(notices,as_of,within_days=within_days)):
+        for route in notice['routes']:
+            cards.append({'notice':notice,'route':route,'region':notice['region'],'period':f"{route['start']} ~ {route.get('end') or '확인 필요'}"})
+    return cards
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_house_types(house_manage_no, pblanc_no, residual):
+    notice={'house_manage_no':house_manage_no,'pblanc_no':pblanc_no,
+            'routes':[{'kind':'residual' if residual else 'general'}]}
+    return fetch_house_types(notice)
+
+
+def representative_price(notice, residual):
+    """공식 청약홈 주택형 응답의 첫 주택형만 표시합니다. 가격을 추정하거나 평균내지 않습니다."""
+    try:
+        rows=cached_house_types(notice['house_manage_no'],notice['pblanc_no'],residual)
+    except Exception:
+        return None,None,None
+    if not rows:
+        return None,None,None
+    row=rows[0]
+    raw=row.get('LTTOT_TOP_AMOUNT') or row.get('SUPLY_AMOUNT')
+    try:
+        price=int(str(raw).replace(',',''))*10000 if raw not in (None,'') else None
+        area=exclusive_area(row.get('HOUSE_TY') or row.get('TP'))
+        units=int(str(row.get('SUPLY_HSHLDCO') or '').replace(',','')) if row.get('SUPLY_HSHLDCO') not in (None,'') else None
+    except ValueError:
+        return None,None,None
+    return price,area,units
+
+
+def _plain_report_text(value):
+    """범위 기호가 마크다운 취소선으로 해석되지 않게 합니다."""
+    return str(value or "").replace("~", "\\~")
+
+
+def render_analysis(analysis, selection=None, all_rows=None):
+    import copy
+    analysis = copy.deepcopy(analysis)
+    partial = bool(selection is not None and (selection.get("unknown") or len(selection["items"]) != len(all_rows or [])))
+    allowed = lambda scope: scope_allowed(scope, selection, all_rows or []) if selection is not None else True
+    if partial:
+        facts = analysis.get("facts") or {}
+        facts["verified_rules"] = [r for r in facts.get("verified_rules", []) if r.get("field") not in {"price", "payment_amount"} or allowed(r.get("unit_scope"))]
+        facts["unit_plans"] = [u for u in facts.get("unit_plans", []) if allowed(u.get("unit_scope"))]
+        contexts = analysis.get("contexts") or {}
+        cash = contexts.get("cash_plan") or {}
+        cash["scenarios"] = [u for u in cash.get("scenarios", []) if allowed(u.get("unit_scope"))]
+        market = contexts.get("market") or {}
+        market["unit_comparisons"] = [c for c in market.get("unit_comparisons", []) if allowed((c.get("comparison") or {}).get("unit_scope"))]
+        contexts["expert_reports"] = {}
+        analysis["citations"] = []
+    st.subheader(analysis['verdict'])
+    if analysis.get('editorial_exception'):
+        st.caption('추천 대상의 표현은 추가로 다듬을 필요가 있습니다. 수치와 근거는 별도로 검토했습니다.')
+    if analysis.get('rating'):
+        st.write('★'*analysis['rating']+'☆'*(5-analysis['rating']))
+    if partial:
+        st.caption('결론은 공고 전체 기준입니다. 유형별로 분리되지 않은 종합 의견은 표시하지 않습니다.')
+    else:
+        st.write(_plain_report_text(analysis.get('summary','')))
+        for heading,field in [('이런 분에게 추천','recommended_for'),('이런 경우 신중하게','caution_for'),('장점','strengths'),('확인할 위험','risks')]:
+            items=analysis.get(field) or []
+            if items:
+                st.subheader(heading)
+                for item in items:
+                    st.write('• '+_plain_report_text(item))
+        if (analysis.get('facts') or {}).get('verification_warnings'):
+            st.caption('일부 선택 기준은 원문 확인이 끝나지 않아 결론에서 제외하거나 확인 필요로 표시했습니다.')
+        for heading,items in [('생활 관점',analysis.get('life',[])),('투자 관점',analysis.get('investment',[]))]:
+            st.write(heading)
+            for item in items if isinstance(items,list) else [items]:
+                if item:
+                    st.write('• '+_plain_report_text(item))
+        for branch in analysis.get('branches',[]):
+            st.write('판단이 달라지는 조건 · '+_plain_report_text(branch))
+    contexts=analysis.get('contexts',{})
+    facts=analysis.get('facts') or {}
+    verified=facts.get('verified_rules') or []
+    evidence=facts.get('evidence') or {}
+    for unit in facts.get('unit_plans',[]):
+        with st.expander(f"회차별 현금 부담 · {unit.get('unit_scope','주택형 확인 필요')}"):
+            rows=[]
+            for payment in unit.get('payments',[]):
+                date_text=payment.get('date') or (f"{payment.get('due_from','확인 못 함')} ~ {payment.get('due_to','확인 못 함')}" if payment.get('due_from') else payment.get('due_description','날짜 확인 못 함'))
+                rows.append({'회차 근거':'원문 인용 확인','납부일':date_text,'금액':f"{payment.get('amount_won',0):,}원",'구분':'공고문 납부'})
+            if rows:
+                st.dataframe(rows,hide_index=True)
+            else:
+                st.write('확인 못 함 · 공고문 납부표의 금액 또는 일정 확인이 필요합니다.')
+    for scenario in (contexts.get('cash_plan') or {}).get('scenarios',[]):
+        st.write(f"{scenario['unit_scope']} · {scenario['assumption']}")
+        if scenario.get('status')=='range':
+            st.write(f"확인된 납부금 합계 {scenario.get('known_total_won',0):,}원 · 납부 가능 구간 기준이며 일별 최대 현금은 계산하지 않았습니다.")
+            st.dataframe([{'납부 가능 구간':f"{row['from']} ~ {row['to']}",'금액':f"{row['amount_won']:,}원"}
+                          for row in scenario.get('due_windows',[])],hide_index=True)
+        elif scenario.get('max_cash_need_won') is not None:
+            st.write(f"최대 필요 현금 {scenario['max_cash_need_won']:,}원 · {scenario['scope']}")
+            st.dataframe(scenario['schedule'],hide_index=True)
+    # 상세는 일정과 돈으로 열고, 전문가 소견서로 받은 다음, 원문에서 무엇을
+    # 확인했는지를 맨 뒤에 둡니다. 급한 것부터 읽히도록 한 차례입니다.
+    reports=contexts.get('expert_reports') or {}
+    sheets=[expert_sheet(kind,reports[kind],evidence) for kind in ('market','location') if reports.get(kind)]
+    if sheets:
+        st.html('<div class="op">'+''.join(sheets)+'</div>')
+    # 시세 전문가의 근거이므로 소견서 바로 뒤에 둡니다.
+    comparisons=(contexts.get('market') or {}).get('unit_comparisons') or []
+    if comparisons:
+        with st.expander('주변 아파트 실거래 비교',expanded=True):
+            st.caption('같은 법정동의 취소되지 않은 실거래 중 전용면적과 준공연도를 비교합니다. 직선거리 기준 주변 단지 목록은 아닙니다.')
+            for comparison in comparisons:
+                target=comparison.get('comparison') or {}
+                st.write(f"주택형 {target.get('unit_scope') or '확인 필요'} · 전용 {target.get('area','확인 필요')}㎡ · 최근 {comparison.get('period_months','?')}개월")
+                price=comparison.get('supply_price_won')
+                median=comparison.get('median_price_won')
+                if type(price) is int:
+                    st.write('• 공고 주택형 최고 분양가: '+money(price))
+                if type(median) is int:
+                    st.write(f"• 비교 거래 {len(comparison.get('transactions',[]))}건의 중위금액: {money(median)}")
+                    diff=comparison.get('difference_won')
+                    if type(diff) is int:
+                        st.write('• 최고 분양가와 중위금액 차이: '+('높음 ' if diff>0 else '낮음 ' if diff<0 else '')+money(abs(diff)))
+                else:
+                    st.write('• 비교 가능한 거래가 부족해 중위금액과 차이를 계산하지 않았습니다.')
+                rows=comparison.get('nearby_apartments') or []
+                if rows:
+                    st.dataframe([{'단지':r.get('name'), '법정동':r.get('district'),'전용면적(㎡)':r.get('area'),
+                                   '준공연도':r.get('build_year'),'거래일':r.get('date'),
+                                   '층':r.get('floor') or '확인 못 함',
+                                   '거래금액':money(r['price_won']) if type(r.get('price_won')) is int else '확인 못 함'}
+                                  for r in rows],hide_index=True)
+                st.caption(comparison.get('limitations',''))
+            source=(contexts.get('market') or {}).get('source_url')
+            if source:
+                st.link_button('국토교통부 실거래 자료 출처',source)
+    # 원문에서 확인한 것끼리 모읍니다.
+    rule_groups=[('분양가와 계약금',{'price','payment_amount'}),
+                 ('중도금 대출',{'loan_regulation'}),
+                 ('전매 제한과 거주 의무',{'resale_restriction','residence_obligation','rewinning_restriction'})]
+    for heading,fields in rule_groups:
+        selected=[rule for rule in verified if rule.get('field') in fields]
+        with st.expander(heading,expanded=heading=='분양가와 계약금'):
+            if not selected:
+                st.write('확인 못 함 · 원문에서 해당 기준을 찾지 못했습니다.')
+            for rule in selected:
+                st.write(f"{rule.get('unit_scope') or rule.get('route') or ''} · {rule.get('field')} · {rule.get('value') or ''} {rule.get('unit') or ''} · {rule.get('effective_period') or rule.get('reference_date') or ''}")
+                for evidence_id in rule.get('evidence_ids',[]):
+                    source=evidence.get(evidence_id) or {}
+                    st.caption(f"원문: {source.get('quote','')} · PDF {source.get('pdf_page','?')}쪽")
+                    scope_page=source.get('scope_page')
+                    if scope_page and source.get('scope_quote'):
+                        st.caption(f"주택형 병합 셀: {source['scope_quote']} · PDF {scope_page}쪽")
+                        if scope_page != source.get('pdf_page') and source.get('source_url'):
+                            st.link_button('주택형 원문 확인',source['source_url'].split('#')[0]+f'#page={scope_page}',key=f'scope_{rule.get("rule_id")}_{evidence_id}')
+    regulation=facts.get('regulation') or {}
+    if regulation:
+        st.caption('공고 지역 규제 정보: '+('청약홈 API 확인 완료' if regulation.get('status')=='verified' else '공고별 공식 자료에서 확인 필요'))
+        st.caption('개인별 LTV·DSR 및 실제 대출 가능액: 별도 금융기관 심사 필요')
+        caps=regulation.get('price_cap_sources') or {}
+        if caps:
+            st.write('분양가상한제 출처별 확인')
+            st.write('• 청약홈 API: '+caps.get('api',{}).get('label','미확인'))
+            doc=caps.get('document',{})
+            st.write('• 모집공고문: '+doc.get('label','미확인'))
+            for eid in doc.get('evidence_ids',[]):
+                source=evidence.get(eid,{})
+                st.caption(citation_line(source))
+                if source.get('source_url'):
+                    st.link_button('분양가상한제 공고문 근거',source['source_url'],key='cap_'+eid)
+            if caps.get('conflict'):
+                st.warning('API와 공고문 표시가 달라 원문과 최신 기준을 다시 확인해야 합니다.')
+    for label,context in ([] if partial else [('시세 비교',contexts.get('market')),('입지',contexts.get('location'))]):
+        with st.expander(label):
+            st.write(context or '자료 확인 필요')
+    with st.expander('판단 근거와 확인한 원문'):
+        for rule in analysis.get('facts',{}).get('verified_rules',[]):
+            correction=rule.get('correction')
+            if correction and correction.get('status')=='approved':
+                st.write(f"정정 검토 에이전트 승인: 원문 `{correction.get('original_quote','')}` → {correction.get('approved_value_won',0):,}원 · {correction.get('reason','')}")
+        for eid in analysis.get('citations',[]):
+            evidence=analysis.get('facts',{}).get('evidence',{}).get(eid,{})
+            if evidence.get('source_type') in {'official_api','market_data','location_data'}:
+                st.write(citation_line(evidence))
+            else:
+                st.write(citation_line(evidence))
+            if evidence.get('source_url'):
+                st.link_button('해당 원문 열기',evidence['source_url'])
+        st.caption('분석 기준 버전 '+analysis['policy_version'])
+    with st.expander('내 현금과 비교하기 · 선택'):
+        budget=st.number_input('마련 가능한 현금(만원)',min_value=0,value=0,key='cash_'+analysis['analysis_id'])
+        if st.button('현금 차이 확인',key='compare_'+analysis['analysis_id']):
+            for scenario in (contexts.get('cash_plan') or {}).get('scenarios',[]):
+                if scenario.get('max_cash_need_won') is None:
+                    st.write(f"{scenario['unit_scope']} · 납부 가능 구간 때문에 일별 최대 현금은 계산할 수 없습니다.")
+                    continue
+                difference=scenario['max_cash_need_won']-budget*10000
+                st.write(f"{scenario['unit_scope']} · "+(f'{difference:,}원 추가 마련 필요' if difference>0 else '입력 현금이 해당 시나리오의 최대 필요 현금 이상입니다.'))
+            st.caption('개인 대출 실행 가능 여부와 신청 자격은 별도 확인이 필요합니다.')
+
+
+def render_subscription_page():
+    st.title('분양 청약')
+    st.write('서울·경기에서 앞으로 3주 안에 접수를 시작하는 공고를 확인합니다.')
+    if not configured():
+        st.warning('공공데이터 서비스 인증 설정을 확인해 주세요.')
+        return
+    today_value=today()
+    # 모집공고일 범위는 사용자가 고를 일이 아닙니다. 오래전에 난 공고도 접수는 곧일 수 있어
+    # 한 해치를 통째로 불러오고, 보여 줄 공고는 접수 시작일(3주)로 추립니다.
+    if st.button('청약홈 공고 불러오기',key='subscription_fetch'):
+        try:
+            st.session_state.subscription_notices=fetch_subscription_notices(
+                today_value-timedelta(days=LOOKBACK_DAYS), today_value)
+            st.session_state.subscription_notice_error=''
+        except Exception:
+            st.session_state.subscription_notice_error='청약홈 조회 연결을 확인한 뒤 다시 시도해 주세요.'
+    if st.session_state.get('subscription_notice_error'):
+        st.error(st.session_state.subscription_notice_error)
+    cards=visible_cards(st.session_state.get('subscription_notices',[]),today_value)
+    cards.sort(key=lambda c: str(c['route'].get('start') or '9999-99-99'))
+    group=st.segmented_control('공급 유형',list(GROUPS),format_func=GROUPS.get,default='special',required=True,key='subscription_group')
+    filtered=[c for c in cards if c['route']['kind']==group]
+    if not filtered:
+        st.info('앞으로 3주 안에 접수를 시작하는 이 유형의 공고가 없습니다.')
+        return
+    try:
+        repo=open_repository()
+    except Exception:
+        st.error('분석 저장소에 연결하지 못했습니다.')
+        return
+    try:
+        current_status={(row['provider'],row['source_id']):row for row in repo.current_list()}
+        for index,card in enumerate(filtered):
+            notice,route=card['notice'],card['route']
+            key=NoticeKey(notice['provider'],notice['notice_id'])
+            analysis=repo.get_published(key)
+            current=current_status.get((key.provider,key.source_id)) or {}
+            processing={'status':current.get('status','discovered')}
+            if analysis:
+                prior=analysis.get('contexts') or {}
+                if report_has_detailed_unit_counts(analysis) or report_has_supply_conflict(analysis) or report_has_merged_numbers(analysis) or report_has_balcony_conflict(analysis) or report_has_personal_eligibility(analysis) or ((not analysis.get('editorial_exception')) and report_has_uninformative_recommendations(analysis)) or report_has_duplicate_audience(analysis) or report_has_verbose_recommendations(analysis) or report_has_restriction_as_strength(analysis) or report_has_neutral_strengths(analysis) or unsupported_walkability((prior.get('expert_reports') or {}).get('location'),prior.get('location')):
+                    analysis=None
+                    processing={'status':'needs_review'}
+            try:
+                models=cached_house_types(notice['house_manage_no'],notice['pblanc_no'],route['kind']=='residual')
+            except Exception:
+                models=[]
+            selection=supply_selection(models,route['kind'])
+            scoped = special_result(repo,analysis,models) if analysis and route['kind']=='special' else None
+            scoped_analysis = scoped.get('analysis') if scoped and scoped.get('status') == 'published' else None
+
+            fallback=STATUS.get(processing['status'],'분석 준비 중') if processing['status'] != 'discovered' else '분석 준비 중'
+            card_analysis = scoped_analysis if route['kind']=='special' else analysis
+            card_label = '특별공급 분석 · ' if route['kind']=='special' else '공고 전체 분석 · '
+            scope_fallback = STATUS.get(scoped.get('status'), '특별공급 분석 준비 중') if scoped else '특별공급 분석 준비 중'
+            supply_text = (f"{route['label']} {selection['total']}세대 · {len(selection['items'])}개 주택형"
+                           if selection['complete'] else f"{route['label']} 공급 세대수·주택형 확인 필요")
+            # 결론 한 줄입니다. 별점은 카드에 두지 않고 펼친 상세에 남깁니다.
+            verdict_text = (card_analysis['verdict'] if card_analysis
+                            else (scope_fallback if analysis and route['kind']=='special' else fallback))
+            # 특별공급 카드의 배지는 특별공급 분석의 상태를 따릅니다. 공고 전체 분석이
+            # 공개됐어도 이 유형의 검토가 멈춰 있으면 "분석 공개 완료"라 적을 수 없습니다.
+            card_status = (scoped.get('status') if route['kind'] == 'special' and scoped
+                           else processing['status'])
+            st.html(notice_card_head(
+                notice['name'], STATUS.get(card_status, '분석 준비 중'),
+                STATUS_TONE.get(card_status, 'grey'), card_label.strip(' ·'),
+                f"{card['region']} · 접수 {card['period']} · {supply_text}",
+                verdict_text, expert_marks(card_analysis),
+                (card_analysis or {}).get('rating')))
+            with st.expander('공고 상세 · 분석 확인',expanded=len(filtered)==1,
+                             key=f"sub_more_{notice['notice_id']}_{group}"):
+                st.write('공급 위치: '+notice['address'])
+                if selection['items']:
+                    st.write(route['label']+' 주택형별 공급')
+                    st.caption('아래 층별 분양가·납부금은 해당 주택형의 공고문 전체 가격표이며, 각 층이 이 공급 유형에 배정됐다는 뜻은 아닙니다.')
+                    st.dataframe([{'주택형': item['type'], '공급 세대수': item['count'], '최고 분양가': money(item['price']*10000) if item['price'] is not None else '확인 필요'} for item in selection['items']], hide_index=True)
+                if not selection['complete']:
+                    st.caption('공급 유형별 물량을 확인하지 못한 주택형은 표시하지 않습니다. 청약홈 원문을 확인해 주세요.')
+                if notice.get('house_manage_no'):
+                    endpoint='selectAPTRemndrLttotPblancDetailView.do' if route['kind']=='residual' else 'selectAPTLttotPblancDetailView.do'
+                    st.link_button('청약홈 공식 공고',f"https://www.applyhome.co.kr/ai/aia/{endpoint}?houseManageNo={notice['house_manage_no']}&pblancNo={notice['pblanc_no']}")
+                base_requested = st.button('공식 공고 수집·분석·검토',key=f"pipeline_{notice['notice_id']}_{group}")
+                if base_requested:
+                    started=perf_counter()
+                    with st.spinner('공식 원문과 근거를 확인하고 있습니다.'):
+                        try:
+                            outcome=process_notice(notice,repo,product="subscription")
+                            st.session_state.setdefault('subscription_outcomes',{})[notice['notice_id']]=outcome
+                        except Exception as exc:
+                            message=str(exc) if getattr(exc,'stage',None) else '처리 연결 또는 응답 확인 필요: '+type(exc).__name__
+                            outcome={'status':'failed','issues':[message], 'total_seconds':perf_counter()-started}
+                            st.session_state.setdefault('subscription_outcomes',{})[notice['notice_id']]=outcome
+                    analysis=repo.get_published(key)
+                    if analysis:
+                        prior=analysis.get('contexts') or {}
+                        if report_has_detailed_unit_counts(analysis) or report_has_supply_conflict(analysis) or report_has_merged_numbers(analysis) or report_has_balcony_conflict(analysis) or report_has_personal_eligibility(analysis) or ((not analysis.get('editorial_exception')) and report_has_uninformative_recommendations(analysis)) or report_has_duplicate_audience(analysis) or report_has_verbose_recommendations(analysis) or report_has_restriction_as_strength(analysis) or report_has_neutral_strengths(analysis) or unsupported_walkability((prior.get('expert_reports') or {}).get('location'),prior.get('location')):
+                            analysis=None
+                if analysis and route['kind']=='special':
+                    scoped = special_result(repo,analysis,models)
+                    if not scoped and selection['complete'] and selection['items']:
+                        special_requested = base_requested or st.button('특별공급 분석·검토',key=f"special_analysis_{notice['notice_id']}")
+                        if special_requested:
+                            with st.spinner('특별공급 주택형에 맞춰 분석하고 독립 검토하고 있습니다.'):
+                                try:
+                                    scoped=prepare_special_analysis(repo,key,analysis,models)
+                                    if scoped.get('status') in {'published','held'}:
+                                        st.rerun()
+                                except Exception:
+                                    scoped={'status':'failed','issues':['특별공급 분석 연결 또는 응답을 확인해 주세요.']}
+                    if scoped and scoped.get('status')!='published':
+                        st.write(STATUS.get(scoped.get('status'),scoped.get('status','확인 필요')))
+                        for issue in scoped.get('issues',[]):
+                            st.write('• '+str(issue))
+                outcome=st.session_state.get('subscription_outcomes',{}).get(notice['notice_id'])
+                if not outcome and current.get('status')=='held' and current.get('evidence_version'):
+                    from dataclasses import asdict
+                    from notice_repository import fingerprint
+                    from subscription_analysis import POLICY_VERSION
+                    outcome_id=fingerprint([asdict(key),current['version'],current['evidence_version'],POLICY_VERSION])
+                    outcome=repo.get_record('outcome',outcome_id)
+                if outcome:
+                    st.write(STATUS.get(outcome['status'],outcome['status']))
+                    for correction in outcome.get('correction_reviews',[]):
+                        label='승인' if correction.get('status')=='approved' else '보류'
+                        st.write(f"정정 검토 에이전트 {label}: 원문 `{correction.get('original_quote','')}` → {correction.get('proposed_value_won',0):,}원 · {correction.get('reason','')}")
+                    if outcome.get('issues'):
+                        if outcome['status'] in {'needs_review','needs_source'}:
+                            for detail in validation_hold_details(outcome):
+                                st.write(detail)
+                        elif outcome['status']=='held':
+                            st.write('자동 검토를 마친 뒤에도 다음 사항을 확인하지 못했습니다.')
+                            for issue in outcome['issues']:
+                                st.write('• '+str(issue))
+                        else:
+                            st.write(outcome['issues'])
+                    if outcome.get('review_attempts') is not None:
+                        st.caption(f"분석·검토 {outcome['review_attempts']}회 / 최대 {outcome.get('max_review_attempts',3)}회")
+                    st.caption(f"처리 시간 {outcome.get('total_seconds',outcome.get('seconds',0)):.1f}초")
+                if analysis and route['kind']=='special':
+                    if scoped and scoped.get('status')=='published':
+                        st.caption('특별공급 주택형을 기준으로 독립 검토한 분석입니다.')
+                        render_analysis(scoped['analysis'])
+                    else:
+                        st.caption('특별공급에 해당하는 주택형으로 분석·검토가 완료되면 추천과 결론이 표시됩니다.')
+                elif analysis:
+                    render_analysis(analysis,selection,models)
+                else:
+                    st.caption('원문 검증과 검토가 끝난 분석에만 결론과 별점이 표시됩니다.')
+    finally:
+        repo.close()
+
+
+def render_operations():
+    st.subheader('공공임대·청약 처리 기록')
+    try:
+        repo=open_repository()
+        try:
+            jobs=repo.jobs()
+            st.dataframe([{'작업':j['id'],'상태':j['state'],'실패 이유':j['error'] or ''} for j in jobs],hide_index=True)
+            current=repo.current_list()
+            if current:
+                selected=st.selectbox('처리 공고',range(len(current)),format_func=lambda i: current[i]['provider']+' · '+current[i]['source_id'],key='pipeline_operator_notice')
+                row=current[selected]
+                key=NoticeKey(row['provider'],row['source_id'])
+                bundle=repo.get_current_bundle(key)
+                st.write('현재 상태',row['status'])
+                st.write('원문 버전',row['version'])
+                history=repo.analysis_history(key)
+                st.write('작성·검토 횟수',len(history))
+                for entry in history:
+                    with st.expander('분석 '+entry['analysis_id']):
+                        st.write(entry)
+                if row['status'] != 'cancelled' and st.button('공식 원문 다시 확인하고 처리',key='pipeline_operator_retry'):
+                    try:
+                        if '청약' in key.provider:
+                            result=process_notice(bundle.facts,repo,product='subscription')
+                        else:
+                            result=process_notice(bundle.facts,repo,product='rental')
+                        st.write(result['status'],result.get('issues',[]))
+                    except Exception as exc:
+                        st.warning('재처리 실패: '+type(exc).__name__)
+                with st.expander('원문 변경 이력'):
+                    st.write([{'버전':b['version'],'첨부 수':len(b['attachments'])} for b in repo.history(key)])
+        finally:
+            repo.close()
+    except Exception:
+        st.warning('공고 분석 저장소 연결을 확인해 주세요.')
