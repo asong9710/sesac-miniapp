@@ -853,6 +853,7 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
                 quote_ok = bool(any(
                     item['field'] == rule.field and item['value'] == rule.value and rule.unit == '원'
                     and item['pdf_page'] == evidence.pdf_page and item['quote'] == evidence.quote
+                    and item['pdf_page'] == evidence.scope_page
                     and item['scope_quote'] == evidence.scope_quote
                     and item['asset_birth_scope'] == rule.scope_constraints['asset_birth_scope']
                     for item in asset_rows.get(evidence.document_sha256, []))

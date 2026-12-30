@@ -82,6 +82,7 @@ def test_incomplete_header_keeps_existing_review_required(sample):
     changed = deepcopy(doc)
     for chunk in changed['chunks']:
         for table in chunk.get('tables') or []:
+            table['text'] = str(table.get('text') or '').replace('1인 (+10%p)', '확인되지 않은 열')
             table['rows'] = [[str(cell or '').replace('1인 (+10%p)', '확인되지 않은 열') for cell in row]
                              for row in table.get('rows') or []]
     assert not asset_scope_candidates(changed)

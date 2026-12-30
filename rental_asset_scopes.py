@@ -13,15 +13,26 @@ def asset_scope_candidates(document):
     found = []
     for chunk in document.get('chunks', []):
         for table_index, table in enumerate(chunk.get('tables') or []):
-            for row_index, row in enumerate(table.get('rows') or []):
-                text = '\n'.join(str(cell or '') for cell in row)
+            table_found = []
+            sources = [(index, '\n'.join(str(cell or '') for cell in row),
+                        (table.get('row_bboxes') or [None] * len(table['rows']))[index])
+                       for index, row in enumerate(table.get('rows') or [])]
+            # 중첩 셀의 값이 빠진 경우에도 같은 좌표로 잘라 얻은 표 원문을 대조한다.
+            sources.append((None, table.get('text') or '', table.get('bbox')))
+            for row_index, text, bbox in sources:
+                if table_found:
+                    break
                 compact = re.sub(r'\s+', '', text)
                 # 금액의 개수만으로 열을 추정하지 않고 지원하는 머리글·각주를 함께 확인한다.
+                basic_header = ('자녀가없거나' in compact and '출생한자녀만있는경우' in compact
+                                or '없음(기준)' in compact)
                 if not all(token in compact for token in (
-                        '자녀가없거나', '출생한자녀만있는경우', '1인(+10%p)', '2인이상(+20%p)',
-                        '태아', '입양', '기준일이전', '기존미성년자녀', '최대2자녀', '같은세대별주민등록표')):
+                        '1인(+10%p)', '2인이상(+20%p)', '태아', '입양', '기준일이전',
+                        '기존미성년자녀', '같은세대별주민등록표')) or not basic_header:
                     continue
-                cutoff = re.search(r'(20\d{2}|\d{2})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*이후', text)
+                if not re.search(r'최대2(?:인)?자녀', compact):
+                    continue
+                cutoff = re.search(r'(20\d{2}|\d{2})[.년]\s*(\d{1,2})[.월]\s*(\d{1,2})[.일]?\s*이후', text)
                 if not cutoff:
                     continue
                 year, month, day = map(int, cutoff.groups())
@@ -37,20 +48,28 @@ def asset_scope_candidates(document):
                     values = re.findall(r'(\d{1,3}(?:,\d{3})+)\s*원\s*이하', line)
                     if len(values) == 3:
                         limits[field] = (line.strip(), [int(value.replace(',', '')) for value in values])
-                # 표가 잘렸거나 복수 표가 섞이면 일부 열을 임의로 승격하지 않는다.
-                if set(limits) != {'assets', 'car_value'}:
+                # 자동차 기준이 없는 자산 단독 표도 그대로 읽고 없는 열은 생성하지 않는다.
+                if not limits:
                     continue
+                reference = ('공고일' if '공고일기준태아' in compact else
+                             '신청일' if '신청일기준태아' in compact else None)
+                if not reference:
+                    continue
+                explicit_base = re.search(r'\((\d{2,3})%\)', compact)
                 for field, (quote, amounts) in limits.items():
                     for index, (choice, amount) in enumerate(zip(CHOICES, amounts)):
-                        found.append({'field': field, 'value': amount, 'unit': '원',
-                                      'pdf_page': chunk['pdf_page'], 'quote': quote, 'scope_quote': text,
-                                      'bbox': (table.get('row_bboxes') or [None] * len(table['rows']))[row_index],
+                        table_found.append({'field': field, 'value': amount, 'unit': '원',
+                                      'pdf_page': table.get('pdf_page', chunk['pdf_page']),
+                                      'quote': quote, 'scope_quote': text, 'bbox': bbox,
                                       'table_index': table_index, 'row_index': row_index,
                                       'asset_birth_scope': {'profile_key': 'recent_children', 'choice': choice,
                                           'bonus_pp': index * 10, 'cutoff_date': cutoff_date,
+                                          'reference_event': reference,
+                                          'base_percent': int(explicit_base.group(1)) if explicit_base else None,
                                           'includes_fetus_and_adoption': True,
                                           'includes_older_minor_if_qualifying_child': True,
                                           'same_household_required': True, 'maximum_children': 2}})
+            found.extend(table_found)
     return found
 
 

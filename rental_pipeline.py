@@ -14,7 +14,7 @@ from document_condition_candidates import (add_income_candidate_rules,
                                            income_candidates,
                                            resolve_unmapped_income_scopes)
 
-RENTAL_POLICY_VERSION = 'rental-8'
+RENTAL_POLICY_VERSION = 'rental-9'
 
 
 def process_rental_notice(notice,repo,*,supplied_attachments=None):

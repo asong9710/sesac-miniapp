@@ -1,0 +1,32 @@
+{
+  "documents": [
+    {
+      "pdf_sha256": "de631baf924f70d0bfd04f9e593d687c99bc923a502b1d7c4bd58dc9b762f59d",
+      "title": "서울지역본부 일반 매입임대주택 예비입주자 모집 공고",
+      "format": "소득표 다음 쪽에 이어지는 중첩 자산표, 없음(기준) 머리글",
+      "pdf_page": 5,
+      "cutoff_date": "2023-03-28",
+      "reference_event": "공고일",
+      "base_percent": null,
+      "choices": [
+        {"choice": "없음", "assets": 245000000, "car_value": 45420000},
+        {"choice": "1명", "assets": 270000000, "car_value": 49960000},
+        {"choice": "2명 이상", "assets": 294000000, "car_value": 54510000}
+      ]
+    },
+    {
+      "pdf_sha256": "a4c7c51976edf6528dc0b645b69ea1757f4975909b923fcb2970dcc252af4440",
+      "title": "2026년 신혼·신생아 전세임대Ⅱ 입주자 수시모집",
+      "format": "자동차 열이 없는 총자산 단독 표, 105% 기본 기준",
+      "pdf_page": 2,
+      "cutoff_date": "2023-03-28",
+      "reference_event": "신청일",
+      "base_percent": 105,
+      "choices": [
+        {"choice": "없음", "assets": 362000000},
+        {"choice": "1명", "assets": 396000000},
+        {"choice": "2명 이상", "assets": 431000000}
+      ]
+    }
+  ]
+}

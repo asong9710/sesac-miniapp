@@ -160,9 +160,11 @@ def _income_scope_quote_matches(document, pdf_page, quote, page_text=''):
     if not compact:
         return False
     for chunk in document.get('chunks', []):
-        if chunk.get('pdf_page') != pdf_page:
-            continue
         for table in chunk.get('tables') or []:
+            if table.get('pdf_page', chunk.get('pdf_page')) != pdf_page:
+                continue
+            if compact in re.sub(r'\s+', '', str(table.get('text') or '')):
+                return True
             for row in table.get('rows') or []:
                 cells = [str(cell or '') for cell in row or []]
                 if any(compact in re.sub(r'\s+', '', cell) for cell in cells):
