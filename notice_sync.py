@@ -40,7 +40,7 @@ def listing_hash(notice):
 
 
 def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None, load_listing=None,
-         pause=PAUSE_SECONDS, force=False):
+         pause=PAUSE_SECONDS, force=False, on_fetched=None):
     """동기화. 오늘 이미 했거나 다른 곳이 돌리는 중이면 None, 돌렸으면 결과 dict.
 
     저장소에 공고 목록 칸(save_listing)이 있으면 검색 화면이 읽을 공고·주택별 행·원문도 넣습니다.
@@ -81,6 +81,8 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
                 continue
             try:
                 data, link = fetch_pdf(notice)
+                if data and on_fetched:
+                    on_fetched(notice, data, link)
                 pages = read_pages(data) if data else None
                 if data:
                     indexed = dict(notice, pdf=link, pdf_sha256=sha256(data).hexdigest())
@@ -93,7 +95,11 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
                 else:
                     result["no_pdf"] += 1
                 if listings:
-                    loaded = load_listing(notice)
+                    listing_notice = dict(notice)
+                    if data:
+                        listing_notice['_prefetched_document'] = (pages, link, sha256(data).hexdigest())
+                    loaded = load_listing(listing_notice)
+                    loaded.pop('_prefetched_document', None)
                     stored_pages = loaded.pop("pages", None) or pages
                     if data and not loaded.get("pdf_sha256"):
                         loaded.update(pdf=loaded.get("pdf") or link, pdf_sha256=sha256(data).hexdigest())
@@ -150,8 +156,106 @@ def main():
     store = PgStore()
     store.ensure_schema()
     started = time.time()
-    result = sync(store, force=True)
-    print(f"동기화 결과: {result} · {time.time() - started:.0f}초")
+    from notice_repository import open_repository
+    repo = open_repository()
+    try:
+        result = run_scheduled_sync(store, repo)
+    finally:
+        repo.close()
+    print(f"동기화 결과: {_sync_log_summary(result)} · {time.time() - started:.0f}초")
+    if not result.get('ok'):
+        raise SystemExit(1)
+
+
+
+
+def _safe_error_diagnostic(exc):
+    """요청 주소나 인증값을 기록하지 않고 실패 종류만 남긴다."""
+    result = {'type': type(exc).__name__}
+    known_messages = {'청약홈 API가 오류를 반환했습니다.': 'api_error_response',
+                      '청약홈 분양정보를 불러오지 못했습니다.': 'request_failed',
+                      '청약홈 응답 형식이 올바르지 않습니다.': 'invalid_response',
+                      '청약홈 공고 목록 형식을 확인할 수 없습니다.': 'invalid_rows'}
+    if type(exc).__name__ == 'SubscriptionAPIError' and str(exc) in known_messages:
+        result['category'] = known_messages[str(exc)]
+    cause = exc.__cause__
+    if cause is not None:
+        result['cause'] = type(cause).__name__
+        response = getattr(cause, 'response', None)
+        code = getattr(response, 'status_code', None) if response is not None else None
+        if isinstance(code, int) and 100 <= code <= 599:
+            result['http_status'] = code
+    return result
+
+
+def _sync_log_summary(result):
+    """원문이나 상세 검토 내용 대신 운영에 필요한 상태만 기록한다."""
+    rental = result.get('rental') or {}
+    subscription = result.get('subscription') or {}
+    rental_sync = rental.get('sync') or {}
+    items = (subscription.get('subscription') or {}).get('results') or []
+    safe_items = []
+    for item in items:
+        safe = {key: item[key] for key in ('notice_id', 'status', 'cache_hit', 'database_verified') if key in item}
+        special = item.get('special_analysis') or {}
+        if special:
+            safe['special_analysis'] = {key: special[key] for key in ('status', 'database_verified') if key in special}
+        safe_items.append(safe)
+    return {
+        'ok': result.get('ok'),
+        'rental': {**{key: rental[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in rental},
+                   'sync': {key: rental_sync[key] for key in ('status', 'notices', 'added', 'kept', 'no_pdf', 'failed', 'listed', 'unchanged', 'error') if key in rental_sync}},
+        'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error', 'error_info') if key in subscription},
+                         'results': safe_items},
+    }
+
+
+def run_scheduled_sync(store, repo, as_of=None):
+    """기존 예약 진입점에서 임대와 청약을 독립적으로 시도하고 실패를 합친다."""
+    from notice_processing import process_notice
+    from subscription_pipeline import sync_subscription_notices
+    results = {'rental': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []},
+               'subscription': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []}}
+    print('청약 공고 동기화 시작', flush=True)
+    try:
+        subscription = sync_subscription_notices(repo, as_of=as_of)
+        results['subscription'].update(subscription=subscription, count=subscription.get('count', 0),
+                                       statuses=[r.get('status', 'unknown') for r in subscription.get('results', [])],
+                                       failed=sum(r.get('status') == 'failed' or (r.get('special_analysis') or {}).get('status') == 'failed' for r in subscription.get('results', [])))
+        results['subscription']['ok'] = results['subscription']['failed'] == 0
+    except Exception as exc:
+        results['subscription']['error'] = type(exc).__name__
+        results['subscription']['error_info'] = _safe_error_diagnostic(exc)
+    print(f"청약 공고 동기화 완료: {_sync_log_summary(results)['subscription']}", flush=True)
+    print('공공임대 공고 동기화 시작', flush=True)
+    try:
+        fetched = {}
+        def remember_download(notice, data, link):
+            from notice_contracts import FetchedAttachment
+            fetched[notice['notice_id']] = [FetchedAttachment(
+                title='모집공고문', source_url=link,
+                media_type='application/pdf' if data.lstrip().startswith(b'%PDF-') else 'application/octet-stream',
+                data=data)]
+        synced = sync(store, force=True, on_fetched=remember_download)
+        results['rental']['sync'] = synced or {'status': 'already_running'}
+        listings = store.load_listings()
+        for notice in listings:
+            try:
+                attachments = fetched.get(notice.get('notice_id'))
+                outcome = process_notice(notice, repo, product='rental',
+                                         **({'supplied_attachments': attachments} if attachments else {}))
+                results['rental']['statuses'].append(outcome.get('status', 'unknown'))
+            except Exception as exc:
+                results['rental']['failed'] += 1
+                results['rental']['statuses'].append(type(exc).__name__)
+        results['rental']['count'] = len(listings)
+        results['rental']['ok'] = (results['rental']['failed'] == 0 and not (synced or {}).get('error')
+                                    and not (synced or {}).get('failed'))
+    except Exception as exc:
+        results['rental']['error'] = type(exc).__name__
+    print(f"공공임대 공고 동기화 완료: {_sync_log_summary(results)['rental']}", flush=True)
+    results['ok'] = results['rental']['ok'] and results['subscription']['ok']
+    return results
 
 
 if __name__ == "__main__":
