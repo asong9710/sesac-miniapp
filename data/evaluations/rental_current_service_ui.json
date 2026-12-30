@@ -1,0 +1,26 @@
+[
+  {
+    "provider": "공공임대",
+    "notice_id": "de631baf924f",
+    "source": "실제 서비스 저장소",
+    "base_rank": 2,
+    "income_excess_rejected": true,
+    "exception_switch_verified": true,
+    "blank_income_unknown": true,
+    "source_quotes_present": true,
+    "model_calls": 0,
+    "passed": true
+  },
+  {
+    "provider": "LH",
+    "notice_id": "LH:19832",
+    "source": "실제 서비스 저장소",
+    "base_rank": 2,
+    "income_excess_rejected": true,
+    "exception_switch_verified": true,
+    "blank_income_unknown": true,
+    "source_quotes_present": true,
+    "model_calls": 0,
+    "passed": true
+  }
+]

@@ -2376,12 +2376,25 @@ if state.get("general_purchase_review_version") != 2:
     if state.get("listings") and state.get("base_profile") and state.get("filters"):
         run_reviews()
     state.general_purchase_review_version = 2
+def clear_saved_rental_route():
+    for parameter in ('rental_notice','rental_provider'):
+        if parameter in st.query_params:
+            del st.query_params[parameter]
+
+
+if st.query_params.get('rental_notice'):
+    state.view='공공임대'
+
+
 with st.container(horizontal=True, vertical_alignment="center", key="topbar"):
     banner(f'<div class="brand">{LOGO}살펴집</div>')
     view = st.segmented_control("메뉴", ["홈", "공공임대", "분양 청약", "입지 분석"], default="홈", required=True,
-                                label_visibility="collapsed", key="view")
+                                label_visibility="collapsed", key="view", on_change=clear_saved_rental_route)
     st.html('<span class="topbar-spacer"></span>')
-if view == "홈":
+if st.query_params.get("rental_notice"):
+    from rental_saved_view import render_saved_rental
+    render_saved_rental(st.query_params.get("rental_provider", "공공임대"), st.query_params["rental_notice"])
+elif view == "홈":
     home_page()
 elif view == "입지 분석":
     neighborhood()
@@ -2390,6 +2403,8 @@ elif view == "분양 청약":
 else:
     # 소개 카드는 걷어냈습니다. 바로 아래 "신청 조건을 입력하세요" 머리글이 같은 말을 하고 있어,
     # 두 번 읽히고 화면만 길어졌습니다.
+    from rental_saved_view import render_saved_rental_links
+    render_saved_rental_links()
     search_form()
     if "filters" in state and not state.get("editing"):
         results()

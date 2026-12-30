@@ -83,7 +83,8 @@ def normalize_rental_answer(key: str, value, profile: dict):
         return profile.get('registered_district')
     if key in ('household_monthly', 'family_monthly', 'household_assets', 'household_car'):
         try:
-            return int(str(value).replace(',', '').strip()) if str(value).strip() else None
+            amount = int(str(value).replace(',', '').strip()) if str(value).strip() else None
+            return amount if amount is not None and amount >= 0 else None
         except (TypeError, ValueError):
             return None
     return value

@@ -1,0 +1,56 @@
+[
+  {
+    "title": "서울지역본부 일반 매입임대주택 예비입주자 모집 공고",
+    "key": {
+      "provider": "공공임대",
+      "source_id": "de631baf924f"
+    },
+    "outcome": {
+      "status": "published",
+      "issues": []
+    },
+    "state": "ready",
+    "policy": "rental-13+rental-coverage-1",
+    "approval_id": "00b821270e9f4faf802b7df7e77ccfae",
+    "rule_count": 34,
+    "calls": 3,
+    "tokens": 43218,
+    "seconds": 20.57,
+    "base_profile": {
+      "status": "신청 가능성 있음",
+      "rank": 2
+    },
+    "approval_matches": true,
+    "repeat": {
+      "status": "published",
+      "cache_hit": true
+    }
+  },
+  {
+    "title": "2026년 신혼·신생아 전세임대Ⅱ 입주자 수시모집",
+    "key": {
+      "provider": "LH",
+      "source_id": "LH:19832"
+    },
+    "outcome": {
+      "status": "published",
+      "issues": []
+    },
+    "state": "ready",
+    "policy": "rental-13+rental-coverage-1",
+    "approval_id": "df4dcb8867c1433eae9c6ca785906e97",
+    "rule_count": 20,
+    "calls": 2,
+    "tokens": 26439,
+    "seconds": 24.32,
+    "base_profile": {
+      "status": "신청 가능성 있음",
+      "rank": 2
+    },
+    "approval_matches": true,
+    "repeat": {
+      "status": "published",
+      "cache_hit": true
+    }
+  }
+]
