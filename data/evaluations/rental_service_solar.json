@@ -1,0 +1,138 @@
+{
+  "outcome": {
+    "status": "published",
+    "issues": []
+  },
+  "source_state": "ready",
+  "calls": [
+    {
+      "usage": {
+        "prompt_tokens": 2334,
+        "completion_tokens": 313,
+        "total_tokens": 2647,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "mappings": [
+          {
+            "threshold_percent": 70,
+            "target_links": [
+              {
+                "route": "2순위",
+                "label": "신생아가구(소득 70% 이하)",
+                "profile_requirements": {
+                  "newborn": "예"
+                },
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "신생아가구\n(소득 70% 이하)"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "신청일로부터 최근 2년이내 출산한 자녀(태아, 2년이내 출생한 입양자를 포함)가\n있는 가구 중 해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당\n월평균소득의 70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하,\n자동차 4,542만원 이하)을 충족하는 사람"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "2순위"
+                  }
+                ]
+              },
+              {
+                "route": "3순위",
+                "label": "월평균소득 70% 이하인 자",
+                "profile_requirements": {},
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "월평균소득\n70% 이하인 자"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의\n70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하, 자동차\n4,542만원 이하)을 충족하는 사람"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "3순위"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "usage": {
+        "prompt_tokens": 2724,
+        "completion_tokens": 11,
+        "total_tokens": 2735,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "approved": true,
+        "issues": []
+      }
+    },
+    {
+      "usage": {
+        "prompt_tokens": 23549,
+        "completion_tokens": 11,
+        "total_tokens": 23560,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "approved": true,
+        "issues": []
+      }
+    }
+  ],
+  "policy_version": "rental-7",
+  "stored_rule_count": 27,
+  "mapped_rule_count": 12,
+  "mapping_matches_gold": true,
+  "income_profiles": {
+    "below_income": [
+      "satisfied",
+      "satisfied"
+    ],
+    "above_income": [
+      "not_satisfied",
+      "not_satisfied"
+    ]
+  },
+  "repeat": {
+    "status": "published",
+    "cache_hit": true
+  },
+  "correction_hides_previous": true,
+  "passed": true,
+  "total_tokens": 28942
+}

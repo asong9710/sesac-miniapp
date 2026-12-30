@@ -12,7 +12,7 @@ from threading import Lock
 from notice_contracts import Evidence, NoticeBundle, Rule, RuleSet, ValidationReport
 from solar import chat
 
-SCHEMA_VERSION = "5"
+SCHEMA_VERSION = "7"
 DOCUMENT_SCHEMA_VERSION = "14"
 # 저장된 규칙을 통째로 버리고 새로 뽑고 싶을 때 올립니다. 저장소는 덮어쓰기를 막으므로
 # 이 수가 유일한 되돌리기 수단입니다.
@@ -554,7 +554,11 @@ def extract_rules(bundle: NoticeBundle, documents: list[dict], feedback=None) ->
             _RULE_CACHE.move_to_end(cache_key)
             return deepcopy(_RULE_CACHE[cache_key])
 
-    payment_rules, payment_evidence, payment_rows, payment_issues = _payment_schedule_rules(bundle, documents[0])
+    is_rental = (bundle.key.provider in {'공공임대', '마이홈', 'LH', 'SH', 'GH'}
+                 or (bundle.key.provider != '청약홈'
+                     and '임대' in str(bundle.facts.get('title') or bundle.facts.get('name') or '')))
+    payment_rules, payment_evidence, payment_rows, payment_issues = (
+        ([], {}, [], []) if is_rental else _payment_schedule_rules(bundle, documents[0]))
     payment_pages = {row["page"] for row in payment_rows}
     chunks = [item for item in _candidates(documents) if item["pdf_page"] not in payment_pages]
     evidence: dict[str, Evidence] = dict(payment_evidence)
@@ -610,8 +614,27 @@ def extract_rules(bundle: NoticeBundle, documents: list[dict], feedback=None) ->
                 _RULE_BATCH_CACHE.move_to_end(batch_identity)
                 return deepcopy(_RULE_BATCH_CACHE[batch_identity])
         for attempt in range(2):
-            response = chat([{"role": "system", "content": SYSTEM + "\n검토 피드백: " + json.dumps(feedback or [],ensure_ascii=False) + "\n현재 자료 제공기관: " + bundle.key.provider + "\n청약 자료는 청약 필드명을 우선 사용하고 가격표의 주택형별 금액·납부일을 생략하지 마세요." + (" 직전 응답에 rules 배열이 없었습니다. 규칙이 없더라도 반드시 {\\\"rules\\\":[]} 형식의 JSON 객체를 반환하세요." if attempt else "")},
-                             {"role": "user", "content": json.dumps(batch_source, ensure_ascii=False)}],
+            task = ('\n이 공고는 공공임대입니다. 임대 필드 age, monthly_income, assets, car_value, homeless, residence만 추출하세요. '
+                    '분양가·계약금·중도금·납부표는 이 작업의 필수 항목이 아닙니다. '
+                    '자산과 자동차 기준은 value를 숫자, unit을 원문 단위로, subject를 해당 세대로 기록하세요. '
+                    '무주택세대구성원 조건은 homeless, operator=required, value=null, unit=여부, subject=본인으로 기록하세요. '
+                    '공고 전체에 적용되는 기준은 route=공통, target_group=전체로 기록하세요. '
+                    '원문 표에 출생 자녀별 완화 기준이 있으나 적용 대상을 구분할 수 없다면 '
+                    '기본 기준과 exceptions에 완화 대상 별도 확인을 기록하세요. 원문에 표가 있는데 없다고 기록하지 마세요. '
+                    'quote는 숫자 또는 조건을 포함하는 짧은 원문 구절을 그대로 복사하세요. '
+                    '퍼센트만 나온 소득 규칙은 추출하지 마세요. 가구원수별 실제 소득 금액은 별도 표 추출기가 처리합니다.'
+                    if is_rental else '\n청약 자료는 청약 필드명을 우선 사용하고 가격표의 주택형별 금액·납부일을 생략하지 마세요.')
+            source_input = batch_source
+            if is_rental:
+                tables = [{'pdf_page': chunk.get('pdf_page'), 'bbox': table.get('bbox'),
+                           'rows': table.get('rows')}
+                          for chunk in documents[0].get('chunks', [])
+                          if str(chunk.get('pdf_page')) in batch_source
+                          for table in chunk.get('tables') or []
+                          if re.search(r'자격|소득|자산|무주택|자동차', str(table.get('rows') or ''))]
+                source_input = {'pdf_pages': batch_source, 'source_tables': tables}
+            response = chat([{"role": "system", "content": SYSTEM + task + "\n검토 피드백: " + json.dumps(feedback or [],ensure_ascii=False) + "\n현재 자료 제공기관: " + bundle.key.provider + (" 직전 응답에 rules 배열이 없었습니다. 규칙이 없더라도 반드시 {\\\"rules\\\":[]} 형식의 JSON 객체를 반환하세요." if attempt else "")},
+                             {"role": "user", "content": json.dumps(source_input, ensure_ascii=False)}],
                             temperature=0, max_tokens=5000, response_format={"type": "json_object"})
             try:
                 payload = _response_object(response)

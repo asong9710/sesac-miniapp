@@ -253,7 +253,8 @@ class NoticeRepository:
             return RuleSourceSnapshot(key, current['version'], 'none', state,
                                       issues=['현재 공고 버전은 자동 판정이 보류되었습니다.'])
         active = self.execute('SELECT * FROM housing_rule_active WHERE provider=? AND source_id=?', key_args(key)).fetchone()
-        if not active or active['version'] != current['version'] or current['status'] != 'published':
+        if (not active or active['version'] != current['version'] or current['status'] != 'published'
+                or current['published'] != active['approval_id']):
             state = 'superseded' if active and active['version'] != current['version'] else 'missing'
             if state == 'missing':
                 pending = self.execute(

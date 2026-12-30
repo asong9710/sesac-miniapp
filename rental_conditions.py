@@ -29,6 +29,19 @@ def build_rental_rules(bundle, rules: RuleSet) -> RuleSet:
             rule.missing_dependencies.append('해당 연도·가구수별 월소득 기준표')
         if rule.field in ('monthly_income', 'assets', 'car_value') and not rule.subject:
             rule.missing_dependencies.append('합산 대상')
+        if rule.subject in ('본인으로', '신청자로'):
+            rule.subject = '본인' if rule.subject == '본인으로' else '신청자'
+        if rule.field in {'age', 'residence'} and rule.operator == 'required' and rule.value is None:
+            rule.exceptions.append('자격 수치·범위를 확정하지 못해 해당 조건 확인 필요')
+    # 출생자녀 가산 등 적용 범위가 없는 여러 금액 중 마지막 금액을 선택하면 안 된다.
+    ambiguous = defaultdict(list)
+    for rule in result.rules:
+        if rule.field in {'assets', 'car_value'} and not rule.scope_constraints:
+            ambiguous[(rule.field, rule.route, rule.target_group, rule.subject, rule.unit_scope)].append(rule)
+    for group in ambiguous.values():
+        if len({(rule.value, rule.unit) for rule in group}) > 1:
+            for rule in group:
+                rule.exceptions.append('기본·완화 금액의 적용 대상 연결 확인 필요')
     return result
 
 
