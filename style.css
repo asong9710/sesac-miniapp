@@ -713,6 +713,36 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .sub-star{display:inline-block;margin-right:7px;color:var(--ac-text);
   letter-spacing:.06em;font-size:12.5px;vertical-align:1px}
 
+/* E4 카드 — 왼쪽 달력 칩(접수 시작일·남은 날), 오른쪽 위 별 다섯 칸(점수),
+   아래 이름표 목록(분양가·공급 세대). 두 장씩 한 줄에 놓습니다. */
+.sub-card{position:relative;overflow:hidden;padding:15px 15px 13px}
+.sub-row{display:flex;gap:13px;align-items:flex-start}
+.sub-cal{flex:0 0 54px;text-align:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.sub-cal small{display:block;background:var(--ink);color:#fff;font-size:10.5px;font-weight:600;padding:2px 0}
+.sub-cal b{display:block;font-size:22px;font-weight:800;letter-spacing:-.04em;padding:3px 0 0;color:var(--ink)}
+.sub-cal em{display:block;font-style:normal;font-size:10.5px;color:var(--ac-text);font-weight:700;padding:0 0 4px}
+.sub-cal.live small{background:var(--good)}.sub-cal.live em{color:var(--good)}
+.sub-nm{min-width:0;padding-right:118px}
+.sub-nm .sub-t{font-size:15.5px}
+.sub-nm .sub-m{margin-top:4px;font-size:12px}
+.sub-dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:13px 0 0;padding-top:11px;
+  border-top:1px dashed var(--line);font-size:12.5px}
+.sub-dl dt{color:var(--muted)}
+.sub-dl dd{margin:0;font-weight:650;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.sub-nm .sub-bar{margin:8px 0 0}
+.sub-nm .sub-bar:empty{display:none}
+/* 별점 — 카드 오른쪽 위에 별 다섯 칸과 판정 글을 오른쪽으로 맞춥니다.
+   다섯 개를 모두 받은 공고는 마지막 별을 크게 그려 한 단계 위로 보이게 합니다. */
+.sub-score{position:absolute;top:13px;right:15px;text-align:right;line-height:1}
+.sub-score .sub-star{margin:0;font-size:19px;letter-spacing:1px;color:var(--ac);white-space:nowrap;vertical-align:0}
+.sub-score .sub-star i{font-style:normal;color:#EDE4C8}
+.sub-score .sub-s5{display:inline-block;font-size:27px;line-height:0;vertical-align:-3px;color:var(--ac);
+  text-shadow:0 1px 0 var(--ac-deep)}
+.sub-score small{display:block;margin-top:5px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.sub-score.off .sub-none{display:inline-block;font-size:12px;color:var(--faint);border:1px dashed var(--line-strong);
+  border-radius:999px;padding:3px 9px}
+.sub-score.off small{color:var(--muted);font-weight:500}
+
 /* 청약 한 눈에 보기 — 공고의 뼈대를 결론 바로 아래 한 표에 모읍니다.
    아래 글을 읽기 전에 어떤 집인지부터 알게 합니다. */
 .ov{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.5px}
