@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "GH 국민임대 2건, GH 장기전세 2건, LH 행복주택 2건",
+  "notices": [
+    {"file_contains": "다산메트로3단지"},
+    {"file_contains": "안성공도"},
+    {"file_contains": "대곡역 두산위브"},
+    {"file_contains": "탑석센트럴자이"},
+    {"file_contains": "서울가좌"},
+    {"file_contains": "과천주암"}
+  ],
+  "gold_items": [
+    {"id": "GH-N-01", "file_contains": "다산메트로3단지", "json_path": "eligibility.asset_limits", "expected": {"total_assets_won": 345000000, "car_value_won": 45420000}, "source": {"pdf_page": 3, "printed_page": 3}},
+    {"id": "GH-N-02", "file_contains": "다산메트로3단지", "json_path": "supply.housing_types", "expected": {"kind": "32B", "area_m2": 32.5579, "construction_units": 250, "existing_preliminary_units": 9, "recruitment_preliminary_units": 40, "deposit_won": 15762000, "rent_won": 174380, "conversion_rates": {"rent_to_deposit_rate_pct": 7.0, "deposit_to_rent_rate_pct": 3.5}, "conversion_options": [{"direction": "rent_to_deposit", "deposit_change_limit_won": 19000000, "converted_deposit_won": 34762000, "converted_rent_won": 63550}, {"direction": "deposit_to_rent", "deposit_change_limit_won": -10000000, "converted_deposit_won": 5762000, "converted_rent_won": 203540}]}, "source": {"pdf_page": 5, "printed_page": 5}},
+    {"id": "GH-N-03", "file_contains": "안성공도", "json_path": "eligibility.asset_limits", "expected": {"total_assets_won": 345000000, "car_value_won": 45420000}, "source": {"pdf_page": 3, "printed_page": 3}},
+    {"id": "GH-N-04", "file_contains": "안성공도", "json_path": "supply.housing_types", "expected": {"kind": "39", "area_m2": 39.58, "construction_units": 470, "existing_preliminary_units": 28, "recruitment_preliminary_units": 60, "deposit_won": 11216000, "rent_won": 123320, "conversion_rates": {"rent_to_deposit_rate_pct": 7.0, "deposit_to_rent_rate_pct": 3.5}, "conversion_options": [{"direction": "rent_to_deposit", "deposit_change_limit_won": 5000000, "converted_deposit_won": 16216000, "converted_rent_won": 94160}, {"direction": "deposit_to_rent", "deposit_change_limit_won": -7000000, "converted_deposit_won": 4216000, "converted_rent_won": 143730}]}, "source": {"pdf_page": 5, "printed_page": 5}},
+    {"id": "GH-J-01", "file_contains": "대곡역 두산위브", "json_path": "eligibility.asset_limits", "expected": {"total_assets_won": 417000000, "car_value_won": 45420000}, "source": {"pdf_page": 3, "printed_page": 5}},
+    {"id": "GH-J-02", "file_contains": "대곡역 두산위브", "json_path": "supply.housing_types", "expected": {"kind": "34", "area_m2": [34.99], "management_units": 9, "waiting_preliminary_units": 1, "recruitment_total_units": 4, "recruitment_occupant_units": 0, "recruitment_preliminary_units": 4, "deposit_won": 170000000, "rent_won": null}, "source": {"pdf_page": 2, "printed_page": 2}},
+    {"id": "GH-J-03", "file_contains": "탑석센트럴자이", "json_path": "eligibility.asset_limits", "expected": {"total_assets_won": 417000000, "car_value_won": 45420000}, "source": {"pdf_page": 3, "printed_page": 5}},
+    {"id": "GH-J-04", "file_contains": "탑석센트럴자이", "json_path": "supply.housing_types", "expected": {"kind": "49", "area_m2": [49.9285, 49.9091, 49.9438], "management_units": 164, "waiting_preliminary_units": 0, "recruitment_total_units": 70, "recruitment_occupant_units": 14, "recruitment_preliminary_units": 56, "deposit_won": 211901000, "rent_won": null}, "source": {"pdf_page": 2, "printed_page": 2}},
+    {"id": "LH-H-01", "file_contains": "서울가좌", "json_path": "eligibility.asset_limits", "expected": {"total_assets_won": 108000000, "car_rule": "산정 대상 자동차 미보유"}, "source": {"pdf_page": 4, "printed_page": 5}},
+    {"id": "LH-H-02", "file_contains": "서울가좌", "json_path": "supply.housing_types", "expected": {"kind": "16", "target": "대학생", "area_m2": [16.19, 16.42, 16.55], "recruitment_preliminary_units": 100, "deposit_won": 37400000, "rent_won": 155830, "conversion_rates": {"rent_to_deposit_rate_pct": 6.0, "deposit_to_rent_rate_pct": 3.5}, "conversion_options": [{"direction": "rent_to_deposit", "deposit_change_limit_won": 18000000, "converted_deposit_won": 55400000, "converted_rent_won": 65830}, {"direction": "deposit_to_rent", "deposit_change_limit_won": -31000000, "converted_deposit_won": 6400000, "converted_rent_won": 246240}]}, "source": {"pdf_page": 2, "printed_page": 2}},
+    {"id": "LH-H-03", "file_contains": "과천주암", "json_path": "eligibility.asset_limits", "expected": {"total_assets_won": 345000000, "car_value_won": 45420000}, "source": {"pdf_page": 6, "printed_page": 6}},
+    {"id": "LH-H-04", "file_contains": "과천주암", "json_path": "supply.housing_types", "expected": {"kind": "46A", "priority_supply_units": 15, "general_supply_units": 15, "total_supply_units": 30, "area_m2": 46.79, "deposit_won": 199600000, "rent_won": 798400, "conversion_rates": {"rent_to_deposit_rate_pct": 6.0, "deposit_to_rent_rate_pct": 3.5}, "conversion_options": [{"direction": "rent_to_deposit", "deposit_change_limit_won": 95000000, "converted_deposit_won": 294600000, "converted_rent_won": 323400}, {"direction": "deposit_to_rent", "deposit_change_limit_won": -168000000, "converted_deposit_won": 31600000, "converted_rent_won": 1288400}]}, "source": {"pdf_page": 3, "printed_page": 3}}
+  ]
+}

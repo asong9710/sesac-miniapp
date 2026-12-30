@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "documents": [
+    {
+      "path": "data/notice_sources/454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd.pdf",
+      "sha256": "454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd",
+      "page_count": 26,
+      "provider": "로컬 예제",
+      "source_id": "454afced0f15fac3",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/4dba4bcac3e3727354ee2f0e03486f37146a9d4b319a7642fbf4ea3653178d23.pdf",
+      "sha256": "4dba4bcac3e3727354ee2f0e03486f37146a9d4b319a7642fbf4ea3653178d23",
+      "page_count": 30,
+      "provider": "로컬 예제",
+      "source_id": "4dba4bcac3e37273",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f.pdf",
+      "sha256": "5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f",
+      "page_count": 27,
+      "provider": "로컬 예제",
+      "source_id": "5215a1b33df6051d",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1.pdf",
+      "sha256": "6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1",
+      "page_count": 15,
+      "provider": "로컬 예제",
+      "source_id": "6f0296b0b3c67b7b",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91.pdf",
+      "sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+      "page_count": 7,
+      "provider": "로컬 예제",
+      "source_id": "8a6023cb889535d1",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd.pdf",
+      "sha256": "96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd",
+      "page_count": 14,
+      "provider": "로컬 예제",
+      "source_id": "96afb9156dc679da",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/a4c7c51976edf6528dc0b645b69ea1757f4975909b923fcb2970dcc252af4440.pdf",
+      "sha256": "a4c7c51976edf6528dc0b645b69ea1757f4975909b923fcb2970dcc252af4440",
+      "page_count": 15,
+      "provider": "로컬 예제",
+      "source_id": "a4c7c51976edf652",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420.pdf",
+      "sha256": "cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420",
+      "page_count": 25,
+      "provider": "로컬 예제",
+      "source_id": "cbc70282b6ab3275",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/de631baf924f70d0bfd04f9e593d687c99bc923a502b1d7c4bd58dc9b762f59d.pdf",
+      "sha256": "de631baf924f70d0bfd04f9e593d687c99bc923a502b1d7c4bd58dc9b762f59d",
+      "page_count": 25,
+      "provider": "로컬 예제",
+      "source_id": "de631baf924f70d0",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    },
+    {
+      "path": "data/notice_sources/e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc.pdf",
+      "sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "page_count": 27,
+      "provider": "로컬 예제",
+      "source_id": "e327d37ee9cb641e",
+      "role": "공고문 여부 확인 필요",
+      "source_url": "",
+      "status": "local_sample"
+    }
+  ]
+}

@@ -1,0 +1,6480 @@
+{
+  "schema_version": 2,
+  "scope": "GH 국민임대·GH 장기전세·LH 행복주택 공급 및 임대조건",
+  "generalization": "공고 제목·기관명이 아닌 표 머리글 계열과 의미 열 진단으로 파싱 경로를 선택",
+  "notice_count": 25,
+  "golden_notice_count": 6,
+  "counts": {
+    "필수값 채움": 8,
+    "필수값 누락": 14,
+    "표 미추출": 3,
+    "오류": 0
+  },
+  "notices": [
+    {
+      "provider": "GH",
+      "housing_type": "장기전세",
+      "title": "(의정부)탑석센트럴자이(49형) 장기전세주택 입주자 및 예비입주자 모집",
+      "pdf_file": "(의정부)탑석센트럴자이(49형) 장기전세주택 입주자 및 예비입주자 모집__(261106)_탑석센트럴자이_장기전세주택_입주자_및_예비입주자_모집공고(주택번호부여).pdf",
+      "golden_notice": true,
+      "table_count": 78,
+      "extracted_rows": 1,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "gh_longterm_deposit",
+        "gh_longterm_supply",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "gh_longterm_supply",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "구조/난방",
+            "관리호수",
+            "대기예비자",
+            "모집호수",
+            "계",
+            "입주자",
+            "예비자",
+            "탑석센트럴자이",
+            "49A",
+            "49.9285",
+            "17.4208",
+            "32.5564",
+            "99.9057",
+            "철근콘크리트/개별난방(도시가스)",
+            "164",
+            "0",
+            "70",
+            "14",
+            "56",
+            "49B",
+            "49.9091",
+            "17.7556",
+            "32.5437",
+            "100.2084"
+          ],
+          "semantic_columns": {
+            "management_units": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "관리호수164"
+              ],
+              "status": "unique"
+            },
+            "waiting_preliminary_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "대기예비자0"
+              ],
+              "status": "unique"
+            },
+            "recruitment_total_units": {
+              "columns": [
+                9
+              ],
+              "labels": [
+                "모집호수계70"
+              ],
+              "status": "unique"
+            },
+            "recruitment_occupant_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "입주자14"
+              ],
+              "status": "unique"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                8,
+                11
+              ],
+              "labels": [
+                "대기예비자0",
+                "예비자56"
+              ],
+              "status": "ambiguous"
+            }
+          }
+        },
+        {
+          "page": 2,
+          "family": "gh_longterm_deposit",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "임대보증금(원)",
+            "비고",
+            "계",
+            "계약금(계약시)",
+            "잔금(입주시)",
+            "탑석센트럴자이",
+            "49(A,B,C)",
+            "211,901,000",
+            "21,190,000",
+            "190,711,000",
+            "-"
+          ],
+          "semantic_columns": {}
+        }
+      ],
+      "rows": [
+        {
+          "kind": "49",
+          "area_m2": [
+            49.9285,
+            49.9091,
+            49.9438
+          ],
+          "management_units": 164,
+          "subtypes": [
+            "49A",
+            "49B",
+            "49C"
+          ],
+          "waiting_preliminary_units": 0,
+          "recruitment_total_units": 70,
+          "recruitment_occupant_units": 14,
+          "recruitment_preliminary_units": 56,
+          "page": 2,
+          "source_type": "gh_longterm_deposit",
+          "deposit_won": 211901000,
+          "rent_won": null
+        }
+      ]
+    },
+    {
+      "provider": "GH",
+      "housing_type": "국민임대",
+      "title": "다산메트로3단지 국민임대주택 예비입주자 모집공고",
+      "pdf_file": "다산메트로3단지 국민임대주택 예비입주자 모집공고__다산 메트로3단지 국민임대주택 예비입주자 모집 공고(26.11.13.).pdf",
+      "golden_notice": true,
+      "table_count": 40,
+      "extracted_rows": 4,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "gh_national_supply",
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 5,
+          "family": "gh_national_supply",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "세대당계약면적(㎡)",
+            "구조/난방",
+            "최초입주",
+            "공급호수",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "건설호수",
+            "공고일기준예비자수",
+            "예비자모집호수",
+            "다산메트로3단지",
+            "32B",
+            "32.5579",
+            "16.4834",
+            "19.6454",
+            "68.6867",
+            "철근콘크리트벽식구조/개별난방",
+            "‘21년3월",
+            "250",
+            "9",
+            "40",
+            "34A",
+            "34.9749",
+            "17.6049",
+            "21.1042",
+            "73.684",
+            "297",
+            "13",
+            "40"
+          ],
+          "semantic_columns": {
+            "construction_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "공급호수건설호수250297"
+              ],
+              "status": "unique"
+            },
+            "existing_preliminary_units": {
+              "columns": [],
+              "labels": [],
+              "status": "missing"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "예비자모집호수4040"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 5,
+          "family": "rental_conversion",
+          "header_signature": [
+            "주택명",
+            "주택형",
+            "임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시임대조건",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금",
+            "잔금",
+            "32B",
+            "15,762,000",
+            "3,152,000",
+            "12,610,000",
+            "174,380",
+            "(+)19,000,000",
+            "34,762,000"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2
+              ],
+              "labels": [
+                "임대조건임대보증금(원)계15,762,000"
+              ],
+              "status": "unique"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)174,380",
+                "월임대료(원)"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)(+)19,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "32B",
+          "area_m2": 32.5579,
+          "construction_units": 250,
+          "existing_preliminary_units": 9,
+          "recruitment_preliminary_units": 40,
+          "page": 5,
+          "source_type": "gh_national_lease",
+          "deposit_won": 15762000,
+          "rent_won": 174380,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 19000000,
+              "converted_deposit_won": 34762000,
+              "converted_rent_won": 63550
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -10000000,
+              "converted_deposit_won": 5762000,
+              "converted_rent_won": 203540
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 7.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "34A",
+          "area_m2": 34.9749,
+          "construction_units": 297,
+          "existing_preliminary_units": 13,
+          "recruitment_preliminary_units": 40,
+          "page": 5,
+          "source_type": "gh_national_lease",
+          "deposit_won": 16803000,
+          "rent_won": 183110,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 21000000,
+              "converted_deposit_won": 37803000,
+              "converted_rent_won": 60610
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -11000000,
+              "converted_deposit_won": 5803000,
+              "converted_rent_won": 215190
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 7.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "41A",
+          "area_m2": 41.8732,
+          "construction_units": 112,
+          "existing_preliminary_units": 14,
+          "recruitment_preliminary_units": 15,
+          "page": 5,
+          "source_type": "gh_national_lease",
+          "deposit_won": 30497000,
+          "rent_won": 231270,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 25000000,
+              "converted_deposit_won": 55497000,
+              "converted_rent_won": 85440
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -22000000,
+              "converted_deposit_won": 8497000,
+              "converted_rent_won": 295430
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 7.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "51A",
+          "area_m2": 51.8043,
+          "construction_units": 96,
+          "existing_preliminary_units": 6,
+          "recruitment_preliminary_units": 25,
+          "page": 5,
+          "source_type": "gh_national_lease",
+          "deposit_won": 42320000,
+          "rent_won": 292150,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 24000000,
+              "converted_deposit_won": 66320000,
+              "converted_rent_won": 152150
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -32000000,
+              "converted_deposit_won": 10320000,
+              "converted_rent_won": 385480
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 7.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        }
+      ]
+    },
+    {
+      "provider": "GH",
+      "housing_type": "국민임대",
+      "title": "안성공도 참아름 2단지 국민임대주택 예비입주자 모집공고",
+      "pdf_file": "안성공도 참아름 2단지 국민임대주택 예비입주자 모집공고__안성공도 참아름 국민임대주택 예비입주자 모집공고문.pdf",
+      "golden_notice": true,
+      "table_count": 38,
+      "extracted_rows": 3,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "gh_national_supply",
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 5,
+          "family": "gh_national_supply",
+          "header_signature": [
+            "주택명",
+            "단지명",
+            "주택형",
+            "세대당계약면적(㎡)",
+            "구조/난방",
+            "공급호수",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "건설호수",
+            "공고일기준예비자수",
+            "예비자모집호수",
+            "안성공도참아름",
+            "2단지",
+            "39형",
+            "39.58",
+            "14.97",
+            "14.18",
+            "68.73",
+            "철근콘크리트벽식구조/개별난방",
+            "470",
+            "28",
+            "60",
+            "49형",
+            "49.52",
+            "18.36",
+            "16.55",
+            "84.43",
+            "443",
+            "7",
+            "70"
+          ],
+          "semantic_columns": {
+            "construction_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "공급호수건설호수470443"
+              ],
+              "status": "unique"
+            },
+            "existing_preliminary_units": {
+              "columns": [],
+              "labels": [],
+              "status": "missing"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "예비자모집호수6070"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 5,
+          "family": "rental_conversion",
+          "header_signature": [
+            "주택명",
+            "주택형",
+            "임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시임대조건",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금",
+            "잔금"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2
+              ],
+              "labels": [
+                "임대조건임대보증금(원)계"
+              ],
+              "status": "unique"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)",
+                "월임대료(원)"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "39",
+          "area_m2": 39.58,
+          "construction_units": 470,
+          "existing_preliminary_units": 28,
+          "recruitment_preliminary_units": 60,
+          "page": 5,
+          "source_type": "gh_national_lease",
+          "deposit_won": 11216000,
+          "rent_won": 123320,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 5000000,
+              "converted_deposit_won": 16216000,
+              "converted_rent_won": 94160
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -7000000,
+              "converted_deposit_won": 4216000,
+              "converted_rent_won": 143730
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 7.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "49",
+          "area_m2": 49.52,
+          "construction_units": 443,
+          "existing_preliminary_units": 7,
+          "recruitment_preliminary_units": 70,
+          "page": 5,
+          "source_type": "gh_national_lease",
+          "deposit_won": 19943000,
+          "rent_won": 183160,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 9000000,
+              "converted_deposit_won": 28943000,
+              "converted_rent_won": 130660
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -14000000,
+              "converted_deposit_won": 5943000,
+              "converted_rent_won": 223990
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 7.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "59",
+          "area_m2": 59.99,
+          "construction_units": 126,
+          "existing_preliminary_units": 2,
+          "recruitment_preliminary_units": 20,
+          "page": 5,
+          "source_type": "gh_national_lease",
+          "deposit_won": 28667000,
+          "rent_won": 235510,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 14000000,
+              "converted_deposit_won": 42667000,
+              "converted_rent_won": 153850
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -20000000,
+              "converted_deposit_won": 8667000,
+              "converted_rent_won": 293840
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 7.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        }
+      ]
+    },
+    {
+      "provider": "GH",
+      "housing_type": "장기전세",
+      "title": "(고양)대곡역 두산위브(34형) 장기전세주택 예비입주자 모집",
+      "pdf_file": "(고양)대곡역 두산위브(34형) 장기전세주택 예비입주자 모집__(261211)_대곡역두산위브(34형)_장기전세주택_예비입주자_모집공고(주택번호부여)_확인.pdf",
+      "golden_notice": true,
+      "table_count": 78,
+      "extracted_rows": 1,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "gh_longterm_deposit",
+        "gh_longterm_supply",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "gh_longterm_supply",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "구조/난방",
+            "관리호수",
+            "대기예비자",
+            "모집호수",
+            "계",
+            "입주자",
+            "예비자",
+            "대곡역두산위브",
+            "34형",
+            "34.99",
+            "16.74",
+            "40.94",
+            "92.67",
+            "철근콘크리트/지역난방",
+            "9",
+            "1",
+            "4",
+            "0",
+            "4"
+          ],
+          "semantic_columns": {
+            "management_units": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "관리호수9"
+              ],
+              "status": "unique"
+            },
+            "waiting_preliminary_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "대기예비자1"
+              ],
+              "status": "unique"
+            },
+            "recruitment_total_units": {
+              "columns": [
+                9
+              ],
+              "labels": [
+                "모집호수계4"
+              ],
+              "status": "unique"
+            },
+            "recruitment_occupant_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "입주자0"
+              ],
+              "status": "unique"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                8,
+                11
+              ],
+              "labels": [
+                "대기예비자1",
+                "예비자4"
+              ],
+              "status": "ambiguous"
+            }
+          }
+        },
+        {
+          "page": 2,
+          "family": "gh_longterm_deposit",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "임대보증금(원)",
+            "비고",
+            "계",
+            "계약금(계약시)",
+            "잔금(입주시)",
+            "대곡역두산위브",
+            "34형",
+            "170,000,000",
+            "17,000,000",
+            "153,000,000",
+            "-"
+          ],
+          "semantic_columns": {}
+        }
+      ],
+      "rows": [
+        {
+          "kind": "34",
+          "area_m2": [
+            34.99
+          ],
+          "management_units": 9,
+          "subtypes": [
+            "34"
+          ],
+          "waiting_preliminary_units": 1,
+          "recruitment_total_units": 4,
+          "recruitment_occupant_units": 0,
+          "recruitment_preliminary_units": 4,
+          "page": 2,
+          "source_type": "gh_longterm_deposit",
+          "deposit_won": 170000000,
+          "rent_won": null
+        }
+      ]
+    },
+    {
+      "provider": "GH",
+      "housing_type": "장기전세",
+      "title": "(남양주)남광신우부영7(59형) 장기전세주택 입주자 및 예비입주자 모집",
+      "pdf_file": "(남양주)남광신우부영7(59형) 장기전세주택 입주자 및 예비입주자 모집__(261204)_남광신우부영7_장기전세주택_입주자_및_예비입주자_모집공고(주택번호부여).pdf",
+      "golden_notice": false,
+      "table_count": 44,
+      "extracted_rows": 1,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "gh_longterm_deposit",
+        "gh_longterm_supply",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 3,
+          "family": "gh_longterm_supply",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "세대당계약면적(㎡)",
+            "구조/난방",
+            "관리호수",
+            "대기예비자",
+            "모집호수",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "계",
+            "입주자",
+            "예비자",
+            "남광신우부영7",
+            "59형",
+            "59.94",
+            "27.81",
+            "38.31",
+            "126.06",
+            "철근콘크리트/개별난방",
+            "34",
+            "0",
+            "14",
+            "1",
+            "13"
+          ],
+          "semantic_columns": {
+            "management_units": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "관리호수34"
+              ],
+              "status": "unique"
+            },
+            "waiting_preliminary_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "대기예비자0"
+              ],
+              "status": "unique"
+            },
+            "recruitment_total_units": {
+              "columns": [
+                9
+              ],
+              "labels": [
+                "모집호수계14"
+              ],
+              "status": "unique"
+            },
+            "recruitment_occupant_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "입주자1"
+              ],
+              "status": "unique"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                8,
+                11
+              ],
+              "labels": [
+                "대기예비자0",
+                "예비자13"
+              ],
+              "status": "ambiguous"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "gh_longterm_deposit",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "임대보증금(원)",
+            "비고",
+            "계",
+            "계약금",
+            "잔금",
+            "남광신우부영7",
+            "59형",
+            "187,611,000",
+            "18,761,000",
+            "168,850,000",
+            "-"
+          ],
+          "semantic_columns": {}
+        }
+      ],
+      "rows": [
+        {
+          "kind": "59",
+          "area_m2": [
+            59.94
+          ],
+          "management_units": 34,
+          "subtypes": [
+            "59"
+          ],
+          "waiting_preliminary_units": 0,
+          "recruitment_total_units": 14,
+          "recruitment_occupant_units": 1,
+          "recruitment_preliminary_units": 13,
+          "page": 3,
+          "source_type": "gh_longterm_deposit",
+          "deposit_won": 187611000,
+          "rent_won": null
+        }
+      ]
+    },
+    {
+      "provider": "GH",
+      "housing_type": "장기전세",
+      "title": "[정정공고] e편한세상초지역센트럴포레(59형) 장기전세주택 예비입주자 모집",
+      "pdf_file": "[정정공고] e편한세상초지역센트럴포레(59형) 장기전세주택 예비입주자 모집__(261211)_e편한세상초지역센트럴포레_장기전세주택_예비입주자_모집공고(주택번호부여)_확인.pdf",
+      "golden_notice": false,
+      "table_count": 77,
+      "extracted_rows": 1,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "59",
+          "target": null,
+          "source_type": "gh_longterm_deposit",
+          "fields": [
+            "recruitment_occupant_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "gh_longterm_deposit",
+        "gh_longterm_supply",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "gh_longterm_supply",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "구조/난방",
+            "관리호수",
+            "대기예비자",
+            "모집호수",
+            "계",
+            "입주자",
+            "예비자",
+            "e편한세상초지역센트럴포레",
+            "59형",
+            "59.974",
+            "21.674",
+            "42.122",
+            "123.770",
+            "계단식/지역",
+            "21",
+            "1",
+            "8",
+            "-",
+            "8"
+          ],
+          "semantic_columns": {
+            "management_units": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "관리호수21"
+              ],
+              "status": "unique"
+            },
+            "waiting_preliminary_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "대기예비자1"
+              ],
+              "status": "unique"
+            },
+            "recruitment_total_units": {
+              "columns": [
+                9
+              ],
+              "labels": [
+                "모집호수계8"
+              ],
+              "status": "unique"
+            },
+            "recruitment_occupant_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "입주자-"
+              ],
+              "status": "unique"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                8,
+                11
+              ],
+              "labels": [
+                "대기예비자1",
+                "예비자8"
+              ],
+              "status": "ambiguous"
+            }
+          }
+        },
+        {
+          "page": 2,
+          "family": "gh_longterm_deposit",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "임대보증금(원)",
+            "비고",
+            "계",
+            "계약금(계약시)",
+            "잔금(입주시)",
+            "e편한세상초지역센트럴포레",
+            "59형",
+            "224,133,000",
+            "22,413,000",
+            "201,720,000",
+            "-"
+          ],
+          "semantic_columns": {}
+        }
+      ],
+      "rows": [
+        {
+          "kind": "59",
+          "area_m2": [
+            59.974
+          ],
+          "management_units": 21,
+          "subtypes": [
+            "59"
+          ],
+          "waiting_preliminary_units": 1,
+          "recruitment_total_units": 8,
+          "recruitment_occupant_units": null,
+          "recruitment_preliminary_units": 8,
+          "page": 2,
+          "source_type": "gh_longterm_deposit",
+          "deposit_won": 224133000,
+          "rent_won": null
+        }
+      ]
+    },
+    {
+      "provider": "GH",
+      "housing_type": "장기전세",
+      "title": "[정정공고] 힐스테이트 구리역(59형) 장기전세주택 입주자 및 예비입주자 모집",
+      "pdf_file": "[정정공고] 힐스테이트 구리역(59형) 장기전세주택 입주자 및 예비입주자 모집__(261211)_힐스테이트_구리역_장기전세주택_입주자_및_예비입주자_모집공고(주택번호부여)_확인.pdf",
+      "golden_notice": false,
+      "table_count": 78,
+      "extracted_rows": 1,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "gh_longterm_deposit",
+        "gh_longterm_supply",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "gh_longterm_supply",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "구조/난방",
+            "관리호수",
+            "대기예비자",
+            "모집호수",
+            "계",
+            "입주자",
+            "예비자",
+            "힐스테이트구리역",
+            "59(B)형",
+            "59.81",
+            "21.22",
+            "37.47",
+            "118.50",
+            "철근콘크리트/개별난방",
+            "35",
+            "0",
+            "14",
+            "1",
+            "13"
+          ],
+          "semantic_columns": {
+            "management_units": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "관리호수35"
+              ],
+              "status": "unique"
+            },
+            "waiting_preliminary_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "대기예비자0"
+              ],
+              "status": "unique"
+            },
+            "recruitment_total_units": {
+              "columns": [
+                9
+              ],
+              "labels": [
+                "모집호수계14"
+              ],
+              "status": "unique"
+            },
+            "recruitment_occupant_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "입주자1"
+              ],
+              "status": "unique"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                8,
+                11
+              ],
+              "labels": [
+                "대기예비자0",
+                "예비자13"
+              ],
+              "status": "ambiguous"
+            }
+          }
+        },
+        {
+          "page": 2,
+          "family": "gh_longterm_deposit",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "임대보증금(원)",
+            "비고",
+            "계",
+            "계약금(계약시)",
+            "잔금(입주시)",
+            "힐스테이트구리역",
+            "59(B)형",
+            "308,935,000",
+            "30,893,000",
+            "278,042,000",
+            "-"
+          ],
+          "semantic_columns": {}
+        }
+      ],
+      "rows": [
+        {
+          "kind": "59",
+          "area_m2": [
+            59.81
+          ],
+          "management_units": 35,
+          "subtypes": [
+            "59(B)"
+          ],
+          "waiting_preliminary_units": 0,
+          "recruitment_total_units": 14,
+          "recruitment_occupant_units": 1,
+          "recruitment_preliminary_units": 13,
+          "page": 2,
+          "source_type": "gh_longterm_deposit",
+          "deposit_won": 308935000,
+          "rent_won": null
+        }
+      ]
+    },
+    {
+      "provider": "GH",
+      "housing_type": "장기전세",
+      "title": "의정부역푸르지오더센트럴(39형) 장기전세주택 입주자 및 예비입주자 모집",
+      "pdf_file": "의정부역푸르지오더센트럴(39형) 장기전세주택 입주자 및 예비입주자 모집__(261211)_의정부역푸르지오더센트럴(39형)_장기전세주택_입주자_및_예비입주자_모집공고(주택번호부여)_확인.pdf",
+      "golden_notice": false,
+      "table_count": 60,
+      "extracted_rows": 1,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "gh_longterm_deposit",
+        "gh_longterm_supply",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "gh_longterm_supply",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "주거전용",
+            "주거공용",
+            "기타공용",
+            "합계",
+            "구조/난방",
+            "관리호수",
+            "대기예비자",
+            "모집호수",
+            "계",
+            "입주자",
+            "예비자",
+            "의정부역푸르지오더센트럴",
+            "39형",
+            "39.67",
+            "13.98",
+            "34.45",
+            "88.10",
+            "철근콘크리트/개별난방",
+            "5",
+            "0",
+            "5",
+            "1",
+            "4"
+          ],
+          "semantic_columns": {
+            "management_units": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "관리호수5"
+              ],
+              "status": "unique"
+            },
+            "waiting_preliminary_units": {
+              "columns": [
+                8
+              ],
+              "labels": [
+                "대기예비자0"
+              ],
+              "status": "unique"
+            },
+            "recruitment_total_units": {
+              "columns": [
+                9
+              ],
+              "labels": [
+                "모집호수계5"
+              ],
+              "status": "unique"
+            },
+            "recruitment_occupant_units": {
+              "columns": [
+                10
+              ],
+              "labels": [
+                "입주자1"
+              ],
+              "status": "unique"
+            },
+            "recruitment_preliminary_units": {
+              "columns": [
+                8,
+                11
+              ],
+              "labels": [
+                "대기예비자0",
+                "예비자4"
+              ],
+              "status": "ambiguous"
+            }
+          }
+        },
+        {
+          "page": 2,
+          "family": "gh_longterm_deposit",
+          "header_signature": [
+            "단지명",
+            "주택형",
+            "임대보증금(원)",
+            "비고",
+            "계",
+            "계약금(계약시)",
+            "잔금(입주시)",
+            "의정부역푸르지오더센트럴",
+            "39형",
+            "133,000,000",
+            "13,300,000",
+            "119,700,000",
+            "-"
+          ],
+          "semantic_columns": {}
+        }
+      ],
+      "rows": [
+        {
+          "kind": "39",
+          "area_m2": [
+            39.67
+          ],
+          "management_units": 5,
+          "subtypes": [
+            "39"
+          ],
+          "waiting_preliminary_units": 0,
+          "recruitment_total_units": 5,
+          "recruitment_occupant_units": 1,
+          "recruitment_preliminary_units": 4,
+          "page": 2,
+          "source_type": "gh_longterm_deposit",
+          "deposit_won": 133000000,
+          "rent_won": null
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "과천지식정보타운 S12블록 행복주택 입주자 모집공고 1일전",
+      "pdf_file": "과천지식정보타운 S12블록 행복주택 입주자 모집공고 1일전__과천지식정보타운S12블록행복주택공고문.pdf",
+      "golden_notice": false,
+      "table_count": 43,
+      "extracted_rows": 7,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "16A",
+          "target": "대학생",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "16B",
+          "target": "고령자(주거약자용)",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "26A",
+          "target": "대학생",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "26B",
+          "target": "고령자(주거약자용)",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "36A",
+          "target": "청년",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "36B",
+          "target": "고령자(주거약자용)",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "36C",
+          "target": "청년",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "lh_priority_general",
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "lh_priority_general",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "공급호수",
+            "세대당계약면적(㎡)",
+            "최대거주기간(년)",
+            "구조및난방",
+            "입주",
+            "우선공급(712)",
+            "일반공급(712)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "기타공용",
+            "주차장",
+            "16A",
+            "대학생",
+            "50",
+            "171",
+            "16.98",
+            "9.2362",
+            "1.3953",
+            "8.6544",
+            "36.2659",
+            "10",
+            "철근콘크리트벽식/지역난방",
+            "‘27.7(예정)"
+          ],
+          "semantic_columns": {
+            "priority_supply_units": {
+              "columns": [
+                2
+              ],
+              "labels": [
+                "공급호수우선공급(712)50"
+              ],
+              "status": "unique"
+            },
+            "general_supply_units": {
+              "columns": [
+                3
+              ],
+              "labels": [
+                "일반공급(712)171"
+              ],
+              "status": "unique"
+            },
+            "area_m2": {
+              "columns": [
+                4
+              ],
+              "labels": [
+                "세대당계약면적(㎡)주거전용16.98"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 4,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16A",
+            "대학생,청년(소득無)",
+            "58,480",
+            "2,924",
+            "55,556",
+            "233,920",
+            "(+)28,000",
+            "86,480",
+            "93,920"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계58,480",
+                "최대전환시임대조건임대보증금(천원)86,480"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)233,920",
+                "월임대료(원)93,920"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)28,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "16A",
+          "target": "대학생",
+          "priority_supply_units": 50,
+          "general_supply_units": 171,
+          "total_supply_units": 221,
+          "area_m2": 16.98,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "16B",
+          "target": "고령자(주거약자용)",
+          "priority_supply_units": 19,
+          "general_supply_units": 19,
+          "total_supply_units": 38,
+          "area_m2": 16.98,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "26A",
+          "target": "대학생",
+          "priority_supply_units": 25,
+          "general_supply_units": 108,
+          "total_supply_units": 133,
+          "area_m2": 26.89,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "26B",
+          "target": "고령자(주거약자용)",
+          "priority_supply_units": 6,
+          "general_supply_units": 6,
+          "total_supply_units": 12,
+          "area_m2": 26.89,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "36A",
+          "target": "청년",
+          "priority_supply_units": 58,
+          "general_supply_units": 58,
+          "total_supply_units": 116,
+          "area_m2": 36.85,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "36B",
+          "target": "고령자(주거약자용)",
+          "priority_supply_units": 33,
+          "general_supply_units": 34,
+          "total_supply_units": 67,
+          "area_m2": 36.81,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "36C",
+          "target": "청년",
+          "priority_supply_units": 21,
+          "general_supply_units": 21,
+          "total_supply_units": 42,
+          "area_m2": 36.88,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "구리갈매역세권 A-1BL 신혼희망타운 행복주택 최초 입주자 모집공고('26.10.27) 1일전",
+      "pdf_file": "구리갈매역세권 A-1BL 신혼희망타운 행복주택 최초 입주자 모집공고('26.10.27) 1일전__261027_구리갈매역세권A-1BL신혼희망타운행복주택_모집공고문_.pdf",
+      "golden_notice": false,
+      "table_count": 29,
+      "extracted_rows": 10,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "46A-1",
+          "target": "신혼부부 한부모가족 · 기존거주자",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "46A-2",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55A-1",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55A-2",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55B-1",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55B-2",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55C-1",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55C-2",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55D-1",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        },
+        {
+          "kind": "55D-2",
+          "target": "",
+          "source_type": "lh_happy_priority_general",
+          "fields": [
+            "deposit_won",
+            "rent_won",
+            "conversion_rates",
+            "conversion_options"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "lh_priority_general",
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "lh_priority_general",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "공급호수",
+            "세대당계약면적(㎡)",
+            "최대거주기간(년)",
+            "구조및난방",
+            "입주예정",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "우선",
+            "일반",
+            "기타공용",
+            "주차장"
+          ],
+          "semantic_columns": {
+            "priority_supply_units": {
+              "columns": [
+                2
+              ],
+              "labels": [
+                "공급호수우선"
+              ],
+              "status": "unique"
+            },
+            "general_supply_units": {
+              "columns": [
+                3
+              ],
+              "labels": [
+                "일반"
+              ],
+              "status": "unique"
+            },
+            "area_m2": {
+              "columns": [
+                4
+              ],
+              "labels": [
+                "세대당계약면적(㎡)주거전용"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "신혼부부·한부모가족기존거주자",
+            "144,000",
+            "7,200",
+            "136,800",
+            "600,000",
+            "(+)72,000(-)121,000",
+            "216,00023,000"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계144,000",
+                "최대전환시임대조건임대보증금(천원)216,00023,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)600,000",
+                "월임대료(원)"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)72,000(-)121,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "46A-1",
+          "target": "신혼부부 한부모가족 · 기존거주자",
+          "priority_supply_units": 13,
+          "general_supply_units": 20,
+          "total_supply_units": 33,
+          "area_m2": 46.94,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "46A-2",
+          "target": "",
+          "priority_supply_units": 28,
+          "general_supply_units": 30,
+          "total_supply_units": 58,
+          "area_m2": 46.85,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55A-1",
+          "target": "",
+          "priority_supply_units": 19,
+          "general_supply_units": 20,
+          "total_supply_units": 39,
+          "area_m2": 55.94,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55A-2",
+          "target": "",
+          "priority_supply_units": 18,
+          "general_supply_units": 18,
+          "total_supply_units": 36,
+          "area_m2": 55.71,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55B-1",
+          "target": "",
+          "priority_supply_units": 22,
+          "general_supply_units": 22,
+          "total_supply_units": 44,
+          "area_m2": 55.95,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55B-2",
+          "target": "",
+          "priority_supply_units": 32,
+          "general_supply_units": 34,
+          "total_supply_units": 66,
+          "area_m2": 55.76,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55C-1",
+          "target": "",
+          "priority_supply_units": 24,
+          "general_supply_units": 25,
+          "total_supply_units": 49,
+          "area_m2": 55.98,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55C-2",
+          "target": "",
+          "priority_supply_units": 14,
+          "general_supply_units": 14,
+          "total_supply_units": 28,
+          "area_m2": 55.89,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55D-1",
+          "target": "",
+          "priority_supply_units": 40,
+          "general_supply_units": 43,
+          "total_supply_units": 83,
+          "area_m2": 55.98,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        },
+        {
+          "kind": "55D-2",
+          "target": "",
+          "priority_supply_units": 30,
+          "general_supply_units": 37,
+          "total_supply_units": 67,
+          "area_m2": 55.76,
+          "page": 2,
+          "source_type": "lh_happy_priority_general"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "하남시 신혼희망타운 행복주택 예비입주자 모집공고(2026.10.01) 1일전",
+      "pdf_file": "하남시 신혼희망타운 행복주택 예비입주자 모집공고(2026.10.01) 1일전__★하남감일위례행복주택예비입주자모집공고문(‘26.10.01.공고).pdf",
+      "golden_notice": false,
+      "table_count": 25,
+      "extracted_rows": 2,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "하남감일A7",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "위례A3-3b",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지명",
+            "공급형별",
+            "공급대상",
+            "건설호수",
+            "공가호수",
+            "예비자수",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기존예비자",
+            "모집예비자(73)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "하남감일A7",
+            "46A",
+            "신혼부부,한부모",
+            "51",
+            "4",
+            "2",
+            "8",
+            "46.92",
+            "19.4287",
+            "7.5524",
+            "33.0689",
+            "106.97",
+            "116,720",
+            "5,836",
+            "110,884",
+            "486,330",
+            "(+)58,000",
+            "174,720",
+            "196,330"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                12,
+                17
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계116,720",
+                "최대전환시임대조건임대보증금(천원)174,720"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                15,
+                18
+              ],
+              "labels": [
+                "월임대료(원)486,330",
+                "월임대료(원)196,330"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                16
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)58,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "하남감일A7",
+          "deposit_won": 7552,
+          "rent_won": 116720,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 2,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "위례A3-3b",
+          "deposit_won": 9487,
+          "rent_won": 124080,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 2,
+          "source_type": "lh_happy_rental_table"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "화성시 동탄지역 행복주택 입주자 모집 공고[입주자격완화_선계약후검증]('26.10.27.) 1일전",
+      "pdf_file": "화성시 동탄지역 행복주택 입주자 모집 공고[입주자격완화_선계약후검증]('26.10.27.) 1일전__화성시동탄지역행복주택입주자모집공고[입주자격완화,선계약후검증](26.10.27.).pdf",
+      "golden_notice": false,
+      "table_count": 66,
+      "extracted_rows": 22,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "16A",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "23A-S~23C-S",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "26A-1(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "21A/A-2",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "21Aa/21Ab",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "21B",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "26A",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "37Aa(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "37Ab",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "21AH/AL",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "26AH/AL",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "26B(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "21A",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "26A/26B",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "26C(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "16AS(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "26AS(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "20A",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "20B(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "28A",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "31A",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        },
+        {
+          "kind": "31A-1형(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units",
+            "deposit_won"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "16A",
+            "대학생,청년(소득無)",
+            "21,080,000",
+            "1,054,000",
+            "20,026,000",
+            "89,590",
+            "+5,000,000-17,000,000",
+            "26,080,0004,080,000",
+            "64,590139,170"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계21,080,000",
+                "최대전환시임대보증금(원)26,080,0004,080,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)89,590",
+                "월임대료(원)64,590139,170"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+5,000,000-17,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 4,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "21A/A-2",
+            "대학생,청년(소득無)",
+            "25,160,000",
+            "1,258,000",
+            "23,902,000",
+            "106,930",
+            "+9,000,000-21,000,000",
+            "34,160,0004,160,000",
+            "61,930168,180"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계25,160,000",
+                "최대전환시임대보증금(원)34,160,0004,160,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)106,930",
+                "월임대료(원)61,930168,180"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+9,000,000-21,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 5,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "21Aa/21Ab",
+            "대학생,청년(소득無)",
+            "25,160,000",
+            "1,258,000",
+            "23,902,000",
+            "106,930",
+            "+9,000,000-21,000,000",
+            "34,160,0004,160,000",
+            "61,930168,180"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계25,160,000",
+                "최대전환시임대보증금(원)34,160,0004,160,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)106,930",
+                "월임대료(원)61,930168,180"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+9,000,000-21,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 6,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "16A",
+            "대학생,청년(소득無)",
+            "17,680,000",
+            "884,000",
+            "16,796,000",
+            "75,140",
+            "+3,000,000-14,000,000",
+            "20,680,0003,680,000",
+            "60,140115,970"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계17,680,000",
+                "최대전환시임대보증금(원)20,680,0003,680,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)75,140",
+                "월임대료(원)60,140115,970"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+3,000,000-14,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 6,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "21A",
+            "대학생,청년(소득無)",
+            "26,520,000",
+            "1,326,000",
+            "25,194,000",
+            "112,710",
+            "+10,000,000-22,000,000",
+            "36,520,0004,520,000",
+            "62,710176,870"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계26,520,000",
+                "최대전환시임대보증금(원)36,520,0004,520,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)112,710",
+                "월임대료(원)62,710176,870"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+10,000,000-22,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 7,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "16AS(주거약자)",
+            "고령자",
+            "19,380,000",
+            "969,000",
+            "18,411,000",
+            "82,360",
+            "+4,000,000-16,000,000",
+            "23,380,0003,380,000",
+            "62,360129,020"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계19,380,000",
+                "최대전환시임대보증금(원)23,380,0003,380,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)82,360",
+                "월임대료(원)62,360129,020"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+4,000,000-16,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 7,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "20A",
+            "대학생,청년(소득無)",
+            "26,860,000",
+            "1,343,000",
+            "25,517,000",
+            "114,150",
+            "+10,000,000-22,000,000",
+            "36,860,0004,860,000",
+            "64,150178,310"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계26,860,000",
+                "최대전환시임대보증금(원)36,860,0004,860,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)114,150",
+                "월임대료(원)64,150178,310"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+10,000,000-22,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 8,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "기본임대조건",
+            "전환가능보증금한도액(원)",
+            "최대전환시",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "임대보증금(원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "16A형",
+            "대학생,청년(소득無)",
+            "16,320,000",
+            "816,000",
+            "15,504,000",
+            "69,360",
+            "+1,000,000-13,000,000",
+            "17,320,0003,320,000",
+            "64,360107,270"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(원)계16,320,000",
+                "최대전환시임대보증금(원)17,320,0003,320,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)69,360",
+                "월임대료(원)64,360107,270"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)+1,000,000-13,000,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "16A",
+          "deposit_won": null,
+          "rent_won": 15504000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -69360000,
+              "converted_deposit_won": 1000000000,
+              "converted_rent_won": 17320000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -73440000,
+              "converted_deposit_won": 2000000000,
+              "converted_rent_won": 19280000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -81600000,
+              "converted_deposit_won": 4000000000,
+              "converted_rent_won": 23200000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 8,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "23A-S~23C-S",
+          "deposit_won": null,
+          "rent_won": 31008000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -138720000,
+              "converted_deposit_won": 15000000000,
+              "converted_rent_won": 47640000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -146880000,
+              "converted_deposit_won": 17000000000,
+              "converted_rent_won": 51560000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "26A-1(주거약자)",
+          "deposit_won": null,
+          "rent_won": 40432000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -180880000,
+              "converted_deposit_won": 21000000000,
+              "converted_rent_won": 63560000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -161840000,
+              "converted_deposit_won": 19000000000,
+              "converted_rent_won": 57080000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -171360000,
+              "converted_deposit_won": 20000000000,
+              "converted_rent_won": 60320000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -142800000,
+              "converted_deposit_won": 16000000000,
+              "converted_rent_won": 49600000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "21A/A-2",
+          "deposit_won": null,
+          "rent_won": 23902000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -106930000,
+              "converted_deposit_won": 9000000000,
+              "converted_rent_won": 34160000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 4,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "21Aa/21Ab",
+          "deposit_won": null,
+          "rent_won": 23902000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -106930000,
+              "converted_deposit_won": 9000000000,
+              "converted_rent_won": 34160000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -113220000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 36640000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -94350000,
+              "converted_deposit_won": 6000000000,
+              "converted_rent_won": 28200000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 5,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "21B",
+          "deposit_won": null,
+          "rent_won": 23902000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -106930000,
+              "converted_deposit_won": 9000000000,
+              "converted_rent_won": 34160000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -113220000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 36640000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -94350000,
+              "converted_deposit_won": 6000000000,
+              "converted_rent_won": 28200000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 5,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "26A",
+          "deposit_won": null,
+          "rent_won": 29070000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -130050000,
+              "converted_deposit_won": 14000000000,
+              "converted_rent_won": 44600000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -137700000,
+              "converted_deposit_won": 15000000000,
+              "converted_rent_won": 47400000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -114750000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 37000000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 7,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "37Aa(주거약자)",
+          "deposit_won": null,
+          "rent_won": 49457000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -221250000,
+              "converted_deposit_won": 26000000000,
+              "converted_rent_won": 78060000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -197960000,
+              "converted_deposit_won": 23000000000,
+              "converted_rent_won": 69580000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -209610000,
+              "converted_deposit_won": 25000000000,
+              "converted_rent_won": 74320000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -232900000,
+              "converted_deposit_won": 27000000000,
+              "converted_rent_won": 81800000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -174670000,
+              "converted_deposit_won": 20000000000,
+              "converted_rent_won": 61100000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 5,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "37Ab",
+          "deposit_won": null,
+          "rent_won": 44251000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -197960000,
+              "converted_deposit_won": 23000000000,
+              "converted_rent_won": 69580000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -209610000,
+              "converted_deposit_won": 25000000000,
+              "converted_rent_won": 74320000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -232900000,
+              "converted_deposit_won": 27000000000,
+              "converted_rent_won": 81800000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -174670000,
+              "converted_deposit_won": 20000000000,
+              "converted_rent_won": 61100000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 5,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "21AH/AL",
+          "deposit_won": null,
+          "rent_won": 22933000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -102590000,
+              "converted_deposit_won": 8000000000,
+              "converted_rent_won": 32140000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -108630000,
+              "converted_deposit_won": 9000000000,
+              "converted_rent_won": 34560000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 6,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "26AH/AL",
+          "deposit_won": null,
+          "rent_won": 28424000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -127160000,
+              "converted_deposit_won": 13000000000,
+              "converted_rent_won": 42920000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -134640000,
+              "converted_deposit_won": 14000000000,
+              "converted_rent_won": 45680000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -112200000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 36400000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 6,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "26B(주거약자)",
+          "deposit_won": null,
+          "rent_won": 31768000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -142120000,
+              "converted_deposit_won": 16000000000,
+              "converted_rent_won": 49440000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 6,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "21A",
+          "deposit_won": null,
+          "rent_won": 21318000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -95370000,
+              "converted_deposit_won": 7000000000,
+              "converted_rent_won": 29440000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -100980000,
+              "converted_deposit_won": 8000000000,
+              "converted_rent_won": 31760000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -112200000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 36400000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 8,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "26A/26B",
+          "deposit_won": null,
+          "rent_won": 31331000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -140160000,
+              "converted_deposit_won": 16000000000,
+              "converted_rent_won": 48980000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -148410000,
+              "converted_deposit_won": 17000000000,
+              "converted_rent_won": 51920000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -123670000,
+              "converted_deposit_won": 12000000000,
+              "converted_rent_won": 41100000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 6,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "26C(주거약자)",
+          "deposit_won": null,
+          "rent_won": 35017000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -156650000,
+              "converted_deposit_won": 18000000000,
+              "converted_rent_won": 54860000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -140160000,
+              "converted_deposit_won": 16000000000,
+              "converted_rent_won": 48980000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -148410000,
+              "converted_deposit_won": 17000000000,
+              "converted_rent_won": 51920000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 6,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "16AS(주거약자)",
+          "deposit_won": null,
+          "rent_won": 18411000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -82360000,
+              "converted_deposit_won": 4000000000,
+              "converted_rent_won": 23380000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -73690000,
+              "converted_deposit_won": 2000000000,
+              "converted_rent_won": 19340000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -78030000,
+              "converted_deposit_won": 3000000000,
+              "converted_rent_won": 21360000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 7,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "26AS(주거약자)",
+          "deposit_won": null,
+          "rent_won": 32490000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -145350000,
+              "converted_deposit_won": 17000000000,
+              "converted_rent_won": 51200000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -130050000,
+              "converted_deposit_won": 14000000000,
+              "converted_rent_won": 44600000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -137700000,
+              "converted_deposit_won": 15000000000,
+              "converted_rent_won": 47400000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -114750000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 37000000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 7,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "20A",
+          "deposit_won": null,
+          "rent_won": 25517000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -114150000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 36860000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -120870000,
+              "converted_deposit_won": 12000000000,
+              "converted_rent_won": 40440000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -100720000,
+              "converted_deposit_won": 8000000000,
+              "converted_rent_won": 31700000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 7,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "20B(주거약자)",
+          "deposit_won": null,
+          "rent_won": 28519000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -127580000,
+              "converted_deposit_won": 13000000000,
+              "converted_rent_won": 43020000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -114150000,
+              "converted_deposit_won": 10000000000,
+              "converted_rent_won": 36860000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -120870000,
+              "converted_deposit_won": 12000000000,
+              "converted_rent_won": 40440000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -100720000,
+              "converted_deposit_won": 8000000000,
+              "converted_rent_won": 31700000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 7,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "28A",
+          "deposit_won": null,
+          "rent_won": 37145000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -166170000,
+              "converted_deposit_won": 19000000000,
+              "converted_rent_won": 58100000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -175950000,
+              "converted_deposit_won": 21000000000,
+              "converted_rent_won": 62400000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 7,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "31A",
+          "deposit_won": null,
+          "rent_won": 33269000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -148830000,
+              "converted_deposit_won": 17000000000,
+              "converted_rent_won": 52020000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -157590000,
+              "converted_deposit_won": 18000000000,
+              "converted_rent_won": 55080000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -175100000,
+              "converted_deposit_won": 21000000000,
+              "converted_rent_won": 62200000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -166340000,
+              "converted_deposit_won": 19000000000,
+              "converted_rent_won": 58140000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 8,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "31A-1형(주거약자)",
+          "deposit_won": null,
+          "rent_won": 37183000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -166340000,
+              "converted_deposit_won": 19000000000,
+              "converted_rent_won": 58140000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -148830000,
+              "converted_deposit_won": 17000000000,
+              "converted_rent_won": 52020000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -157590000,
+              "converted_deposit_won": 18000000000,
+              "converted_rent_won": 55080000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -175100000,
+              "converted_deposit_won": 21000000000,
+              "converted_rent_won": 62200000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 8,
+          "source_type": "lh_happy_lease"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "[정정공고]서울삼전,강동천호,LH수서1,LH수서2 행복주택 예비입주자 모집공고 1일전",
+      "pdf_file": "[정정공고]서울삼전,강동천호,LH수서1,LH수서2 행복주택 예비입주자 모집공고 1일전__★(정정공고)서울삼전,강동천호,LH수서1,LH수서2,행복주택예비입주자모집공고(2026.11.19).pdf",
+      "golden_notice": false,
+      "table_count": 37,
+      "extracted_rows": 4,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "서울삼전",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "강동천호",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "LH수서1",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "LH수서2",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지",
+            "공급형별",
+            "공급대상",
+            "공급호수",
+            "예비자수",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최대거주기간(년)",
+            "구조및난방",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기존예비자",
+            "금회모집",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "서울삼전",
+            "26",
+            "신혼부부·한부모가족",
+            "9",
+            "0",
+            "10",
+            "26.21",
+            "14.1806",
+            "12.6060",
+            "52.9966",
+            "84,400",
+            "4,220",
+            "80,180",
+            "351,660",
+            "(+)42,000",
+            "126,400",
+            "141,660",
+            "10~14",
+            "철근콘크리트/개별난방"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                10,
+                15
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계84,400",
+                "최대전환시임대조건임대보증금(천원)126,400"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                13,
+                16
+              ],
+              "labels": [
+                "월임대료(원)351,660",
+                "월임대료(원)141,660"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                14
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)42,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 4,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지",
+            "공급형별",
+            "공급대상",
+            "공급호수",
+            "예비자수",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최대거주기간(년)",
+            "구조및난방",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기존예비자",
+            "금회모집",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "LH수서2",
+            "26A",
+            "청년(소득無)",
+            "30",
+            "1",
+            "10",
+            "26.54",
+            "13.2219",
+            "19.0431",
+            "58.8050",
+            "89,080",
+            "4,454",
+            "84,626",
+            "311,780",
+            "(+)37,000",
+            "126,080",
+            "126,780",
+            "10",
+            "철근콘크리트벽식/지역난방"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                10,
+                15
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계89,080",
+                "최대전환시임대조건임대보증금(천원)126,080"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                13,
+                16
+              ],
+              "labels": [
+                "월임대료(원)311,780",
+                "월임대료(원)126,780"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                14
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)37,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "서울삼전",
+          "deposit_won": 52996,
+          "rent_won": 80180,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "강동천호",
+          "deposit_won": 99744,
+          "rent_won": 97223,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "LH수서1",
+          "deposit_won": 33403,
+          "rent_won": 46835,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "LH수서2",
+          "deposit_won": 58805,
+          "rent_won": 84626,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 4,
+          "source_type": "lh_happy_rental_table"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "[정정공고]수원당수 1, 2단지 행복주택 입주자격완화 동호지정 입주자 모집[선계약_후검증]('26.11.18.) 1일전",
+      "pdf_file": "[정정공고]수원당수 1, 2단지 행복주택 입주자격완화 동호지정 입주자 모집[선계약_후검증]('26.11.18.) 1일전__수원당수1,2단지행복주택입주자격완화동호지정입주자모집공고문.pdf",
+      "golden_notice": false,
+      "table_count": 41,
+      "extracted_rows": 0,
+      "status": "표 미추출",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 5,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지",
+            "공급형별",
+            "공급대상(계층)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "계",
+            "계약금",
+            "잔금",
+            "수원당수1단지",
+            "14A,14B",
+            "대학생,청년(소득無)",
+            "23,460",
+            "1,000",
+            "22,460",
+            "103,610",
+            "+8,000",
+            "31,460",
+            "63,610"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                3,
+                8
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계23,460",
+                "최대전환시임대조건임대보증금(천원)31,460"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                6,
+                9
+              ],
+              "labels": [
+                "월임대료(원)103,610",
+                "월임대료(원)63,610"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)+8,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": []
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "[정정공고]수원시지역 호매실21단지, 고등2단지 행복주택 입주자격완화[선계약 후검증] 입주자 모집(2026.11.23) 1일전",
+      "pdf_file": "[정정공고]수원시지역 호매실21단지, 고등2단지 행복주택 입주자격완화[선계약 후검증] 입주자 모집(2026.11.23) 1일전__★261123수원시지역행복주택입주자격완화모집공고문.pdf",
+      "golden_notice": false,
+      "table_count": 47,
+      "extracted_rows": 2,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "호매실21단지(A-7블록)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "고등2단지(C-1블록)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 4,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지",
+            "공급형별",
+            "공급대상(계층)",
+            "기본임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "합계",
+            "계약금",
+            "잔금",
+            "호매실21단지(A-7블록)",
+            "36형",
+            "신혼부부·한부모가족",
+            "69,200",
+            "3,460",
+            "65,740",
+            "322,930",
+            "(＋)38,000",
+            "107,200",
+            "132,930"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                3,
+                8
+              ],
+              "labels": [
+                "기본임대조건임대보증금(천원)합계69,200",
+                "최대전환시임대조건임대보증금(천원)107,200"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                6,
+                9
+              ],
+              "labels": [
+                "월임대료(원)322,930",
+                "월임대료(원)132,930"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(＋)38,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "호매실21단지(A-7블록)",
+          "deposit_won": 36000,
+          "rent_won": 3460,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -65740000,
+              "converted_deposit_won": 322930000,
+              "converted_rent_won": 38000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 4,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "고등2단지(C-1블록)",
+          "deposit_won": 36000,
+          "rent_won": 3111,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -59109000,
+              "converted_deposit_won": 305910000,
+              "converted_rent_won": 36000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -62586000,
+              "converted_deposit_won": 323910000,
+              "converted_rent_won": 38000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -69540000,
+              "converted_deposit_won": 359900000,
+              "converted_rent_won": 43000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 4,
+          "source_type": "lh_happy_lease"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "서울가좌,휘경 행복주택 예비입주자 모집공고(2026.11.30) 1일전",
+      "pdf_file": "서울가좌,휘경 행복주택 예비입주자 모집공고(2026.11.30) 1일전__서울가좌.휘경행복주택_예비자모집(261130공고).pdf",
+      "golden_notice": true,
+      "table_count": 37,
+      "extracted_rows": 7,
+      "status": "필수값 채움",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "건설호수",
+            "모집예비자수",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최대거주기간(년)",
+            "구조및난방",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16",
+            "대학생",
+            "221",
+            "100",
+            "16.1916.1916.1916.4216.55",
+            "14.652114.652114.652114.860314.9779",
+            "5.40655.40655.40655.48345.5268",
+            "10.398310.398310.398310.546110.6296",
+            "46.646946.646946.646947.309847.6843",
+            "37,400",
+            "1,870",
+            "35,530",
+            "155,830",
+            "(+)18,000(-)31,000",
+            "55,4006,400",
+            "65,830246,240",
+            "10",
+            "철근콘크리트/개별난방"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                9,
+                14
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계37,400",
+                "최대전환시임대조건임대보증금(천원)55,4006,400"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                12,
+                15
+              ],
+              "labels": [
+                "월임대료(원)155,830",
+                "월임대료(원)65,830246,240"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                13
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)18,000(-)31,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 2,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "건설호수",
+            "모집예비자수",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최대거주기간(년)",
+            "구조및난방",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "14A",
+            "대학생",
+            "184",
+            "100",
+            "14.97",
+            "10.5259",
+            "9.5807",
+            "0",
+            "35.0766",
+            "36,720",
+            "1,836",
+            "34,884",
+            "153,000",
+            "(+)18,000(-)30,000",
+            "54,7206,720",
+            "63,000240,500",
+            "10",
+            "철근콘크리트/개별난방"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                9,
+                14
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계36,720",
+                "최대전환시임대조건임대보증금(천원)54,7206,720"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                12,
+                15
+              ],
+              "labels": [
+                "월임대료(원)153,000",
+                "월임대료(원)63,000240,500"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                13
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)18,000(-)30,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "16",
+          "target": "대학생",
+          "area_m2": [
+            16.19,
+            16.42,
+            16.55
+          ],
+          "recruitment_preliminary_units": 100,
+          "deposit_won": 37400000,
+          "rent_won": 155830,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 2,
+          "source_type": "lh_happy_rental_table",
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 18000000,
+              "converted_deposit_won": 55400000,
+              "converted_rent_won": 65830
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -31000000,
+              "converted_deposit_won": 6400000,
+              "converted_rent_won": 246240
+            }
+          ]
+        },
+        {
+          "kind": "16",
+          "target": "청년",
+          "area_m2": [
+            16.19,
+            16.42,
+            16.55
+          ],
+          "recruitment_preliminary_units": 30,
+          "deposit_won": 39600000,
+          "rent_won": 165000,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 2,
+          "source_type": "lh_happy_existing"
+        },
+        {
+          "kind": "29",
+          "target": "주거급여 수급자",
+          "area_m2": [
+            29.66,
+            29.98
+          ],
+          "recruitment_preliminary_units": 20,
+          "deposit_won": 59400000,
+          "rent_won": 247500,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 2,
+          "source_type": "lh_happy_rental_table",
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 29000000,
+              "converted_deposit_won": 88400000,
+              "converted_rent_won": 102500
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -49000000,
+              "converted_deposit_won": 11000000,
+              "converted_rent_won": 395830
+            }
+          ]
+        },
+        {
+          "kind": "29",
+          "target": "주거급여 수급자",
+          "area_m2": [
+            29.66,
+            29.98
+          ],
+          "recruitment_preliminary_units": 20,
+          "deposit_won": 60000000,
+          "rent_won": 250000,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 2,
+          "source_type": "lh_happy_existing"
+        },
+        {
+          "kind": "36",
+          "target": "신혼부부· 한부모가족",
+          "area_m2": [
+            36.39
+          ],
+          "recruitment_preliminary_units": 30,
+          "deposit_won": 94800000,
+          "rent_won": 395000,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 2,
+          "source_type": "lh_happy_rental_table",
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 47000000,
+              "converted_deposit_won": 141800000,
+              "converted_rent_won": 160000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -79000000,
+              "converted_deposit_won": 15800000,
+              "converted_rent_won": 625410
+            }
+          ]
+        },
+        {
+          "kind": "14A",
+          "target": "대학생",
+          "area_m2": [
+            14.97
+          ],
+          "recruitment_preliminary_units": 100,
+          "deposit_won": 36720000,
+          "rent_won": 153000,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 2,
+          "source_type": "lh_happy_rental_table",
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 18000000,
+              "converted_deposit_won": 54720000,
+              "converted_rent_won": 63000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -30000000,
+              "converted_deposit_won": 6720000,
+              "converted_rent_won": 240500
+            }
+          ]
+        },
+        {
+          "kind": "14B",
+          "target": "대학생 (주거약자용)",
+          "area_m2": [
+            14.97
+          ],
+          "recruitment_preliminary_units": 20,
+          "deposit_won": 36040000,
+          "rent_won": 150160,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 2,
+          "source_type": "lh_happy_rental_table",
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 18000000,
+              "converted_deposit_won": 54040000,
+              "converted_rent_won": 60160
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -30000000,
+              "converted_deposit_won": 6040000,
+              "converted_rent_won": 237660
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "서울삼전,강동천호,LH수서1,LH수서2 행복주택 예비입주자 모집공고 1일전",
+      "pdf_file": "서울삼전,강동천호,LH수서1,LH수서2 행복주택 예비입주자 모집공고 1일전__★서울삼전,강동천호,LH수서1,LH수서2,행복주택예비입주자모집공고(2026.11.19).pdf",
+      "golden_notice": false,
+      "table_count": 23,
+      "extracted_rows": 0,
+      "status": "표 미추출",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "unknown"
+      ],
+      "table_diagnostics": [],
+      "rows": []
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "수원당수 1, 2단지 행복주택 입주자격완화 동호지정 입주자 모집[선계약_후검증]('26.11.18.) 1일전",
+      "pdf_file": "수원당수 1, 2단지 행복주택 입주자격완화 동호지정 입주자 모집[선계약_후검증]('26.11.18.) 1일전__수원당수1,2단지행복주택입주자격완화동호지정입주자모집공고문.pdf",
+      "golden_notice": false,
+      "table_count": 41,
+      "extracted_rows": 0,
+      "status": "표 미추출",
+      "missing": [],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 5,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지",
+            "공급형별",
+            "공급대상(계층)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "계",
+            "계약금",
+            "잔금",
+            "수원당수1단지",
+            "14A,14B",
+            "대학생,청년(소득無)",
+            "23,460",
+            "1,000",
+            "22,460",
+            "103,610",
+            "+8,000",
+            "31,460",
+            "63,610"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                3,
+                8
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계23,460",
+                "최대전환시임대조건임대보증금(천원)31,460"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                6,
+                9
+              ],
+              "labels": [
+                "월임대료(원)103,610",
+                "월임대료(원)63,610"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)+8,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": []
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "수원시지역 호매실21단지, 고등2단지 행복주택 입주자격완화[선계약 후검증] 입주자 모집(2026.11.23) 1일전",
+      "pdf_file": "수원시지역 호매실21단지, 고등2단지 행복주택 입주자격완화[선계약 후검증] 입주자 모집(2026.11.23) 1일전__★261123수원시지역행복주택입주자격완화모집공고문.pdf",
+      "golden_notice": false,
+      "table_count": 47,
+      "extracted_rows": 2,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "호매실21단지(A-7블록)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "고등2단지(C-1블록)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 4,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지",
+            "공급형별",
+            "공급대상(계층)",
+            "기본임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "합계",
+            "계약금",
+            "잔금",
+            "호매실21단지(A-7블록)",
+            "36형",
+            "신혼부부·한부모가족",
+            "69,200",
+            "3,460",
+            "65,740",
+            "322,930",
+            "(＋)38,000",
+            "107,200",
+            "132,930"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                3,
+                8
+              ],
+              "labels": [
+                "기본임대조건임대보증금(천원)합계69,200",
+                "최대전환시임대조건임대보증금(천원)107,200"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                6,
+                9
+              ],
+              "labels": [
+                "월임대료(원)322,930",
+                "월임대료(원)132,930"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                7
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(＋)38,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "호매실21단지(A-7블록)",
+          "deposit_won": 36000,
+          "rent_won": 3460,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -65740000,
+              "converted_deposit_won": 322930000,
+              "converted_rent_won": 38000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 4,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "고등2단지(C-1블록)",
+          "deposit_won": 36000,
+          "rent_won": 3111,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -59109000,
+              "converted_deposit_won": 305910000,
+              "converted_rent_won": 36000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -62586000,
+              "converted_deposit_won": 323910000,
+              "converted_rent_won": 38000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -69540000,
+              "converted_deposit_won": 359900000,
+              "converted_rent_won": 43000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 4,
+          "source_type": "lh_happy_lease"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "의왕월암 A-1, A-3블록 신혼희망타운 행복주택 입주자 모집공고 1일전",
+      "pdf_file": "의왕월암 A-1, A-3블록 신혼희망타운 행복주택 입주자 모집공고 1일전__의왕월암A-1,A-3블록신혼희망타운행복주택공고문.pdf",
+      "golden_notice": false,
+      "table_count": 43,
+      "extracted_rows": 2,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "A-1",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "A-3",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "lh_priority_general",
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "lh_priority_general",
+          "header_signature": [
+            "블록",
+            "공급형별",
+            "공급대상",
+            "공급호수",
+            "세대당계약면적(㎡)",
+            "구조및난방",
+            "최대거주기간(년)",
+            "입주예정시기",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "우선공급",
+            "일반공급",
+            "기타공용",
+            "주차장",
+            "A-1",
+            "A-1블록계(226호)",
+            "114",
+            "112",
+            "철근콘크리트(벽식)/개별난방",
+            "10~14",
+            "‘27.11"
+          ],
+          "semantic_columns": {
+            "priority_supply_units": {
+              "columns": [
+                3
+              ],
+              "labels": [
+                "공급호수우선공급114"
+              ],
+              "status": "unique"
+            },
+            "general_supply_units": {
+              "columns": [
+                4
+              ],
+              "labels": [
+                "일반공급112"
+              ],
+              "status": "unique"
+            },
+            "area_m2": {
+              "columns": [
+                5
+              ],
+              "labels": [
+                "세대당계약면적(㎡)주거전용"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "블록",
+            "공급형별",
+            "기본임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "A-1",
+            "55A55AS",
+            "130,000",
+            "6,500",
+            "123,500",
+            "562,250",
+            "(+)67,000",
+            "197,000",
+            "227,250"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                7
+              ],
+              "labels": [
+                "기본임대조건임대보증금(천원)계130,000",
+                "최대전환시임대조건임대보증금(천원)197,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                8
+              ],
+              "labels": [
+                "월임대료(원)562,250",
+                "월임대료(원)227,250"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)67,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "A-1",
+          "deposit_won": 55000,
+          "rent_won": 123500,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -562250000,
+              "converted_deposit_won": 67000000,
+              "converted_rent_won": 197000
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -567440000,
+              "converted_deposit_won": 68000000,
+              "converted_rent_won": 199200
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "A-3",
+          "deposit_won": 55000,
+          "rent_won": 125020,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -569170000,
+              "converted_deposit_won": 68000000,
+              "converted_rent_won": 199600
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -569170000,
+              "converted_deposit_won": 68000000,
+              "converted_rent_won": 199600
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -572630000,
+              "converted_deposit_won": 68000000,
+              "converted_rent_won": 200400
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -570900000,
+              "converted_deposit_won": 68000000,
+              "converted_rent_won": 200000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "파주시 중소기업체 기관공급(행복주택) 1일전",
+      "pdf_file": "파주시 중소기업체 기관공급(행복주택) 1일전__★(261105)파주시중소기업기관공급모집공고문.pdf",
+      "golden_notice": false,
+      "table_count": 31,
+      "extracted_rows": 3,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "파주출판문화1단지",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "파주법원1단지",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "파주운정3초롱꽃10단지",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지명",
+            "주택형(㎡)",
+            "기본임대조건(원)",
+            "전환가능보증금한도액(원)",
+            "최대전환시임대조건(원)",
+            "임대보증금",
+            "월임대료",
+            "합계(100%)",
+            "계약금(5%)",
+            "잔금(95%)",
+            "임대보증금",
+            "월임대료",
+            "파주출판문화1단지",
+            "16A",
+            "16,312,000",
+            "815,600",
+            "15,496,400",
+            "74,760",
+            "(+)",
+            "2,000,000",
+            "18,312,000",
+            "64,760"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                2,
+                8
+              ],
+              "labels": [
+                "기본임대조건(원)임대보증금합계(100%)16,312,000",
+                "최대전환시임대조건(원)임대보증금18,312,000"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                5,
+                9
+              ],
+              "labels": [
+                "월임대료74,760",
+                "월임대료64,760"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                6
+              ],
+              "labels": [
+                "전환가능보증금한도액(원)(+)"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "파주출판문화1단지",
+          "deposit_won": 16000,
+          "rent_won": 15496400,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -74760000,
+              "converted_deposit_won": null,
+              "converted_rent_won": 2000000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "파주법원1단지",
+          "deposit_won": 16000,
+          "rent_won": 12065000,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -58200000,
+              "converted_deposit_won": null,
+              "converted_rent_won": 0
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -93240000,
+              "converted_deposit_won": null,
+              "converted_rent_won": 6000000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        },
+        {
+          "kind": "파주운정3초롱꽃10단지",
+          "deposit_won": 14000,
+          "rent_won": 16837800,
+          "conversion_options": [
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -81230000,
+              "converted_deposit_won": null,
+              "converted_rent_won": 4000000
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "20261207_부천시 행복주택 예비입주자 모집공고 1일전",
+      "pdf_file": "20261207_부천시 행복주택 예비입주자 모집공고 1일전__붙임_부천시행복주택예비자모집공고(20261207).pdf",
+      "golden_notice": false,
+      "table_count": 40,
+      "extracted_rows": 4,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "16",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "36",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "26",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "44",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(90)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16",
+            "대학생계층청년계층",
+            "5",
+            "10",
+            "30",
+            "16A",
+            "16.75",
+            "8.9601",
+            "2.5805",
+            "5.6419",
+            "33.9325",
+            "26,856",
+            "1,342",
+            "25,514",
+            "111,900",
+            "(+)10,000",
+            "36,856",
+            "61,900",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계26,856",
+                "최대전환시임대조건임대보증금(천원)36,856"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)111,900",
+                "월임대료(원)61,900"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)10,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(285)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16",
+            "대학생계층",
+            "18",
+            "21",
+            "70",
+            "16A",
+            "16.98",
+            "11.3735",
+            "2.7610",
+            "8.8353",
+            "39.9498",
+            "41,408",
+            "2,070",
+            "39,338",
+            "172,530",
+            "(+)20,000",
+            "61,408",
+            "72,530",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계41,408",
+                "최대전환시임대조건임대보증금(천원)61,408"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)172,530",
+                "월임대료(원)72,530"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)20,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(10)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "44",
+            "신혼부부",
+            "2",
+            "1",
+            "10",
+            "44A",
+            "44.41",
+            "24.2900",
+            "10.4451",
+            "0.0000",
+            "79.1451",
+            "87,144",
+            "4,357",
+            "82,787",
+            "363,100",
+            "(+)43,000",
+            "130,144",
+            "148,100",
+            "10·14"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계87,144",
+                "최대전환시임대조건임대보증금(천원)130,144"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)363,100",
+                "월임대료(원)148,100"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)43,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(30)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16",
+            "청년계층",
+            "소득無소득有",
+            "2",
+            "2",
+            "10",
+            "16A",
+            "16.34",
+            "11.3590",
+            "3.0547",
+            "0.0000",
+            "30.7537",
+            "24,918",
+            "1,245",
+            "23,673",
+            "103,820",
+            "(+)8,000",
+            "32,918",
+            "63,820",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                12,
+                17
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계24,918",
+                "최대전환시임대조건임대보증금(천원)32,918"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                15,
+                18
+              ],
+              "labels": [
+                "월임대료(원)103,820",
+                "월임대료(원)63,820"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                16
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)8,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 4,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(5)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "26",
+            "대학생계층청년계층",
+            "1",
+            "1",
+            "5",
+            "26A",
+            "26.95",
+            "13.8602",
+            "1.5903",
+            "12.3404",
+            "54.7409",
+            "47,586",
+            "2,379",
+            "45,207",
+            "198,270",
+            "(+)23,000",
+            "70,586",
+            "83,270",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계47,586",
+                "최대전환시임대조건임대보증금(천원)70,586"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)198,270",
+                "월임대료(원)83,270"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)23,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "16",
+          "deposit_won": 3054,
+          "rent_won": 24918,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "36",
+          "deposit_won": 6877,
+          "rent_won": 68220,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "26",
+          "deposit_won": 12340,
+          "rent_won": 2379,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 4,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "44",
+          "deposit_won": 0,
+          "rent_won": 4357,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "[정정공고]20261207_부천시 행복주택 예비입주자 모집공고 1일전",
+      "pdf_file": "[정정공고]20261207_부천시 행복주택 예비입주자 모집공고 1일전__[정정공고]부천시행복주택예비자모집공고(20261207).pdf",
+      "golden_notice": false,
+      "table_count": 40,
+      "extracted_rows": 4,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "16",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "36",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "26",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        },
+        {
+          "kind": "44",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(90)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16",
+            "대학생계층청년계층",
+            "5",
+            "10",
+            "30",
+            "16A",
+            "16.75",
+            "8.9601",
+            "2.5805",
+            "5.6419",
+            "33.9325",
+            "26,856",
+            "1,342",
+            "25,514",
+            "111,900",
+            "(+)10,000",
+            "36,856",
+            "61,900",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계26,856",
+                "최대전환시임대조건임대보증금(천원)36,856"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)111,900",
+                "월임대료(원)61,900"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)10,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(285)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16",
+            "대학생계층",
+            "18",
+            "21",
+            "70",
+            "16A",
+            "16.98",
+            "11.3735",
+            "2.7610",
+            "8.8353",
+            "39.9498",
+            "41,408",
+            "2,070",
+            "39,338",
+            "172,530",
+            "(+)20,000",
+            "61,408",
+            "72,530",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계41,408",
+                "최대전환시임대조건임대보증금(천원)61,408"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)172,530",
+                "월임대료(원)72,530"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)20,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(10)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "44",
+            "신혼부부",
+            "2",
+            "1",
+            "10",
+            "44A",
+            "44.41",
+            "24.2900",
+            "10.4451",
+            "0.0000",
+            "79.1451",
+            "87,144",
+            "4,357",
+            "82,787",
+            "363,100",
+            "(+)43,000",
+            "130,144",
+            "148,100",
+            "10·14"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계87,144",
+                "최대전환시임대조건임대보증금(천원)130,144"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)363,100",
+                "월임대료(원)148,100"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)43,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(30)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "16",
+            "청년계층",
+            "소득無소득有",
+            "2",
+            "2",
+            "10",
+            "16A",
+            "16.34",
+            "11.3590",
+            "3.0547",
+            "0.0000",
+            "30.7537",
+            "24,918",
+            "1,245",
+            "23,673",
+            "103,820",
+            "(+)8,000",
+            "32,918",
+            "63,820",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                12,
+                17
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계24,918",
+                "최대전환시임대조건임대보증금(천원)32,918"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                15,
+                18
+              ],
+              "labels": [
+                "월임대료(원)103,820",
+                "월임대료(원)63,820"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                16
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)8,000"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 4,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "현재공가호",
+            "현재대기중인예비자",
+            "예비자모집호수(5)",
+            "주택유형",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최소·최대거주기간(년)",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기타공용",
+            "주차장",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "26",
+            "대학생계층청년계층",
+            "1",
+            "1",
+            "5",
+            "26A",
+            "26.95",
+            "13.8602",
+            "1.5903",
+            "12.3404",
+            "54.7409",
+            "47,586",
+            "2,379",
+            "45,207",
+            "198,270",
+            "(+)23,000",
+            "70,586",
+            "83,270",
+            "10"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                11,
+                16
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계47,586",
+                "최대전환시임대조건임대보증금(천원)70,586"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                14,
+                17
+              ],
+              "labels": [
+                "월임대료(원)198,270",
+                "월임대료(원)83,270"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                15
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)23,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "16",
+          "deposit_won": 3054,
+          "rent_won": 24918,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "36",
+          "deposit_won": 6877,
+          "rent_won": 68220,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "26",
+          "deposit_won": 12340,
+          "rent_won": 2379,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 4,
+          "source_type": "lh_happy_rental_table"
+        },
+        {
+          "kind": "44",
+          "deposit_won": 0,
+          "rent_won": 4357,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 3,
+          "source_type": "lh_happy_rental_table"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "[정정공고]서울번동3 행복주택 예비입주자 모집 1일전",
+      "pdf_file": "[정정공고]서울번동3 행복주택 예비입주자 모집 1일전__서울번동3_행복주택_예비입주자_표준모집공고문.pdf",
+      "golden_notice": false,
+      "table_count": 34,
+      "extracted_rows": 1,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "서울번동3",
+          "target": null,
+          "source_type": "lh_happy_rental_table",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "rental_conversion",
+          "header_signature": [
+            "단지",
+            "공급형별",
+            "공급대상",
+            "건설호수",
+            "예비자수",
+            "세대당계약면적(㎡)",
+            "임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "최대거주기간(년)",
+            "구조및난방",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "기존예비자",
+            "금회모집",
+            "계",
+            "계약금",
+            "잔금",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "서울번동3",
+            "16A",
+            "대학생",
+            "56",
+            "0",
+            "25",
+            "16.99",
+            "8.4983",
+            "2.8366",
+            "28.3249",
+            "36,720",
+            "1,836",
+            "34,884",
+            "156,060",
+            "(+)18,000",
+            "54,720",
+            "66,060",
+            "10",
+            "철근콘크리트벽식/중앙난방"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                10,
+                15
+              ],
+              "labels": [
+                "임대조건임대보증금(천원)계36,720",
+                "최대전환시임대조건임대보증금(천원)54,720"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                13,
+                16
+              ],
+              "labels": [
+                "월임대료(원)156,060",
+                "월임대료(원)66,060"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                14
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)18,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "서울번동3",
+          "deposit_won": 28324,
+          "rent_won": 34884,
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "conversion_options": [],
+          "page": 2,
+          "source_type": "lh_happy_rental_table"
+        }
+      ]
+    },
+    {
+      "provider": "LH",
+      "housing_type": "행복주택",
+      "title": "과천주암 C2블록 신혼희망타운 행복주택 입주자 모집공고 1일전",
+      "pdf_file": "과천주암 C2블록 신혼희망타운 행복주택 입주자 모집공고 1일전__과천주암_C2블록_신혼희망타운_행복주택_입주자모집공고문.pdf",
+      "golden_notice": true,
+      "table_count": 44,
+      "extracted_rows": 5,
+      "status": "필수값 누락",
+      "missing": [
+        {
+          "kind": "55AS(주거약자)",
+          "target": null,
+          "source_type": "lh_happy_lease",
+          "fields": [
+            "area_m2",
+            "recruitment_preliminary_units"
+          ]
+        }
+      ],
+      "validation_errors": [],
+      "table_families": [
+        "lh_priority_general",
+        "rental_conversion",
+        "unknown"
+      ],
+      "table_diagnostics": [
+        {
+          "page": 2,
+          "family": "lh_priority_general",
+          "header_signature": [
+            "공급형별",
+            "공급대상",
+            "공급호수",
+            "세대당계약면적(㎡)",
+            "최대거주기간(년)",
+            "구조및난방",
+            "입주예정",
+            "주거전용",
+            "주거공용",
+            "그밖의공용면적",
+            "합계",
+            "우선",
+            "일반",
+            "기타공용",
+            "주차장"
+          ],
+          "semantic_columns": {
+            "priority_supply_units": {
+              "columns": [
+                2
+              ],
+              "labels": [
+                "공급호수우선"
+              ],
+              "status": "unique"
+            },
+            "general_supply_units": {
+              "columns": [
+                3
+              ],
+              "labels": [
+                "일반"
+              ],
+              "status": "unique"
+            },
+            "area_m2": {
+              "columns": [
+                4
+              ],
+              "labels": [
+                "세대당계약면적(㎡)주거전용"
+              ],
+              "status": "unique"
+            }
+          }
+        },
+        {
+          "page": 3,
+          "family": "rental_conversion",
+          "header_signature": [
+            "공급형별",
+            "기본임대조건",
+            "전환가능보증금한도액(천원)",
+            "최대전환시임대조건",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "계",
+            "계약금(5%)",
+            "잔금(95%)",
+            "임대보증금(천원)",
+            "월임대료(원)",
+            "46A",
+            "199,600",
+            "9,980",
+            "189,620",
+            "798,400",
+            "(+)95,000",
+            "294,600",
+            "323,400"
+          ],
+          "semantic_columns": {
+            "deposit_won": {
+              "columns": [
+                1,
+                6
+              ],
+              "labels": [
+                "기본임대조건임대보증금(천원)계199,600",
+                "최대전환시임대조건임대보증금(천원)294,600"
+              ],
+              "status": "ambiguous"
+            },
+            "rent_won": {
+              "columns": [
+                4,
+                7
+              ],
+              "labels": [
+                "월임대료(원)798,400",
+                "월임대료(원)323,400"
+              ],
+              "status": "ambiguous"
+            },
+            "conversion_limit": {
+              "columns": [
+                5
+              ],
+              "labels": [
+                "전환가능보증금한도액(천원)(+)95,000"
+              ],
+              "status": "unique"
+            }
+          }
+        }
+      ],
+      "rows": [
+        {
+          "kind": "46A",
+          "target": "신혼부부 한부모가족",
+          "priority_supply_units": 15,
+          "general_supply_units": 15,
+          "total_supply_units": 30,
+          "area_m2": 46.79,
+          "page": 3,
+          "source_type": "lh_happy_lease",
+          "deposit_won": 199600000,
+          "rent_won": 798400,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 95000000,
+              "converted_deposit_won": 294600000,
+              "converted_rent_won": 323400
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -168000000,
+              "converted_deposit_won": 31600000,
+              "converted_rent_won": 1288400
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "55A",
+          "target": "",
+          "priority_supply_units": 106,
+          "general_supply_units": 103,
+          "total_supply_units": 209,
+          "area_m2": 55.98,
+          "page": 3,
+          "source_type": "lh_happy_lease",
+          "deposit_won": 241200000,
+          "rent_won": 964800,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 115000000,
+              "converted_deposit_won": 356200000,
+              "converted_rent_won": 389800
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -203000000,
+              "converted_deposit_won": 38200000,
+              "converted_rent_won": 1556880
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "55B",
+          "target": "",
+          "priority_supply_units": 25,
+          "general_supply_units": 26,
+          "total_supply_units": 51,
+          "area_m2": 55.99,
+          "page": 3,
+          "source_type": "lh_happy_lease",
+          "deposit_won": 241200000,
+          "rent_won": 964800,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 115000000,
+              "converted_deposit_won": 356200000,
+              "converted_rent_won": 389800
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -203000000,
+              "converted_deposit_won": 38200000,
+              "converted_rent_won": 1556880
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "55C",
+          "target": "",
+          "priority_supply_units": 12,
+          "general_supply_units": 12,
+          "total_supply_units": 24,
+          "area_m2": 55.99,
+          "page": 3,
+          "source_type": "lh_happy_lease",
+          "deposit_won": 241200000,
+          "rent_won": 964800,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 115000000,
+              "converted_deposit_won": 356200000,
+              "converted_rent_won": 389800
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -203000000,
+              "converted_deposit_won": 38200000,
+              "converted_rent_won": 1556880
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          }
+        },
+        {
+          "kind": "55AS(주거약자)",
+          "deposit_won": 241200000,
+          "rent_won": 964800,
+          "conversion_options": [
+            {
+              "direction": "rent_to_deposit",
+              "deposit_change_limit_won": 115000000,
+              "converted_deposit_won": 356200000,
+              "converted_rent_won": 389800
+            },
+            {
+              "direction": "deposit_to_rent",
+              "deposit_change_limit_won": -203000000,
+              "converted_deposit_won": 38200000,
+              "converted_rent_won": 1556880
+            }
+          ],
+          "conversion_rates": {
+            "rent_to_deposit_rate_pct": 6.0,
+            "deposit_to_rent_rate_pct": 3.5
+          },
+          "page": 3,
+          "source_type": "lh_happy_lease"
+        }
+      ]
+    }
+  ]
+}

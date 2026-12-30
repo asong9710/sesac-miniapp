@@ -1,0 +1,67 @@
+{
+  "release_ready": false,
+  "records": 0,
+  "published": 0,
+  "wrong_approvals": 0,
+  "evidence_link_rate": 0,
+  "cash_errors": 0,
+  "stale_publications": 0,
+  "missing_fields": 0,
+  "held_rate": null,
+  "types_without_completion": [],
+  "source_checks": [
+    {
+      "path": "data/notice_sources/454afced0f15fac34941c411d98e1870eacb3e9bbbb18c5924b2843fe56955cd.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/4dba4bcac3e3727354ee2f0e03486f37146a9d4b319a7642fbf4ea3653178d23.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/5215a1b33df6051d352be7a678ccef3cf2590421dfc74773e232e96a4e5e1a4f.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/96afb9156dc679dad9b5576b799a2949518fcfd6b59021bddb244fbd2952b1cd.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/a4c7c51976edf6528dc0b645b69ea1757f4975909b923fcb2970dcc252af4440.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/cbc70282b6ab3275b0da5a38c03df14dab2049e12a81c49bcd00944e12aa3420.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/de631baf924f70d0bfd04f9e593d687c99bc923a502b1d7c4bd58dc9b762f59d.pdf",
+      "exists": true,
+      "hash_matches": true
+    },
+    {
+      "path": "data/notice_sources/e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc.pdf",
+      "exists": true,
+      "hash_matches": true
+    }
+  ],
+  "limitations": [
+    "원문 대조 정답과 승인 결과가 제공되지 않아 출시 판정 보류"
+  ]
+}
