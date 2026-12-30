@@ -73,12 +73,12 @@ Task 1~3은 실제 사용 경로 완성(P0), Task 4는 자동 적용 범위 검�
 - 보고서 키: `program`, `required_conditions`, `verified_conditions`, `source_unresolved`, `input_keys`, `publishable`, `contract_version`.
 - `source_unresolved`는 원문 조건을 구조화하지 못한 사유다. 사용자 정보 미입력은 이 목록에 넣지 않는다.
 
-- [ ] **Step 1:** `test_missing_required_eligibility_blocks_publication` 작성. 일반 매입임대에서 지역·기입주 제외 또는 순위 근거를 제거하면 `publishable is False`이며 해당 항목이 `source_unresolved`에 있어야 한다.
-- [ ] **Step 2:** `test_missing_user_answers_does_not_invalidate_notice_rules` 작성. 개인 프로필 없이도 원문 검증은 가능하고, 미성년 예외는 적용 조건이 남아 있어야 한다. 외국인 배우자 등 아직 다루지 않은 원문 예외가 발견되면 `verified`로 간주하지 않는다.
-- [ ] **Step 3:** 위 테스트를 실행해 새 커버리지 검사가 없으면 실패하는지 확인한다. 지원 계약은 일반 매입임대의 세대 무주택·지역·기입주·연령/예외·순위·소득·자산·차량, 신혼Ⅱ의 세대 무주택·가구 유형/순위·연령/예외·일반/맞벌이 소득·자산/기준일을 각각 열거한다. 신혼Ⅱ에 없는 자동차 한도는 필수로 만들지 않는다.
-- [ ] **Step 4:** `build_rental_coverage()`를 검증 뒤·검토 전에 연결한다. 보고서는 초안 facts에 저장하고, `publishable=False`면 검토 승인으로 우회하지 않는다. 계약 버전은 근거/평가기 버전에 포함한다. 이미 구현한 원문·값 대조는 유지한다.
-- [ ] **Step 5:** 활성 출처의 평가기/계약 버전이 현재 기준과 다르면 `resolve_rental_context()`가 `pending`을 반환하도록 연결한다. `test_old_policy_ready_never_becomes_current_pass`로 구형 판정 fallback 없이 재검토 안내가 나오는지 확인한다.
-- [ ] **Step 6:** `uv run pytest -o addopts='' -q test_rental_coverage.py test_rental_full_notices.py test_rental_service_publication.py` 실행. 커밋: `임대 지원 조건 커버리지와 승인 관문 추가`.
+- [x] **Step 1:** `test_missing_required_eligibility_blocks_publication` 작성. 일반 매입임대에서 지역·기입주 제외 또는 순위 근거를 제거하면 `publishable is False`이며 해당 항목이 `source_unresolved`에 있어야 한다.
+- [x] **Step 2:** `test_missing_user_answers_does_not_invalidate_notice_rules` 작성. 개인 프로필 없이도 원문 검증은 가능하고, 미성년 예외는 적용 조건이 남아 있어야 한다. 외국인 배우자 등 아직 다루지 않은 원문 예외가 발견되면 `verified`로 간주하지 않는다.
+- [x] **Step 3:** 위 테스트를 실행해 새 커버리지 검사가 없으면 실패하는지 확인한다. 지원 계약은 일반 매입임대의 세대 무주택·지역·기입주·연령/예외·순위·소득·자산·차량, 신혼Ⅱ의 세대 무주택·가구 유형/순위·연령/예외·일반/맞벌이 소득·자산/기준일을 각각 열거한다. 신혼Ⅱ에 없는 자동차 한도는 필수로 만들지 않는다.
+- [x] **Step 4:** `build_rental_coverage()`를 검증 뒤·검토 전에 연결한다. 보고서는 초안 facts에 저장하고, `publishable=False`면 검토 승인으로 우회하지 않는다. 계약 버전은 근거/평가기 버전에 포함한다. 이미 구현한 원문·값 대조는 유지한다.
+- [x] **Step 5:** 활성 출처의 평가기/계약 버전이 현재 기준과 다르면 `resolve_rental_context()`가 `pending`을 반환하도록 연결한다. `test_old_policy_ready_never_becomes_current_pass`로 구형 판정 fallback 없이 재검토 안내가 나오는지 확인한다.
+- [x] **Step 6:** `uv run pytest -o addopts='' -q test_rental_coverage.py test_rental_full_notices.py test_rental_service_publication.py` 실행. 커밋: `임대 지원 조건 커버리지와 승인 관문 추가`.
 
 **완료:** 구조화된 조건이 빠진 공고와 사용자가 입력하지 않은 공고를 구분하며, 공개 범위를 테스트 가능한 계약으로 설명할 수 있다.
 
@@ -92,11 +92,11 @@ Task 1~3은 실제 사용 경로 완성(P0), Task 4는 자동 적용 범위 검�
 - 출력 키: 기존 `status`, `rank`, `summary`, `checks` 유지. `checks`는 `field`, `input_value`, `limit_value`, `unit`, `outcome`, `reason`, `source={quote,page,url,document_sha256}`를 함께 제공한다.
 - 현재 `stored_rental_result()`의 호출 계약은 유지하고 내부 어댑터에 연결한다.
 
-- [ ] **Step 1:** `test_selected_limit_and_source_are_visible` 작성. 일반 매입 1자녀/3인 프로필에서 자산 한도는 `270000000`, 소득 한도는 `4084215`, 단위는 원/월 또는 원, 각각 실제 인용·쪽 번호가 있어야 한다. 전세임대Ⅱ 3인 맞벌이는 `16336858`을 표시한다.
-- [ ] **Step 2:** `test_best_satisfied_rank_and_unknown_do_not_conflict` 작성. 1순위가 미충족이고 2순위가 충족하면 rank=2, 모든 경로가 unknown이면 rank는 비우고 추가 입력 필요로 표시한다. 미성년 예외 unknown을 단순 미충족으로 바꾸지 않는다.
-- [ ] **Step 3:** `test_profile_change_uses_new_limit` 작성. 자녀 구분 변경 전후 기준이 245000000→270000000으로 바뀌고 이전 값이 남지 않아야 한다. 생년월일·기준일과 자산 기준일을 함께 표시한다.
-- [ ] **Step 4:** 결과 어댑터를 구현한다. 선택한 규칙의 ID·값·근거를 평가 결과에서 전달한다. UI에서 계산하거나 요약 문자열을 재파싱하지 않는다. 기본/완화·적용 대상 미확인은 구체적 사유로 표시한다.
-- [ ] **Step 5:** `uv run pytest -o addopts='' -q test_rental_result_view.py test_rental_rule_evaluation.py test_rental_full_notices.py` 실행. 커밋: `임대 판정 기준값과 원문 근거 표시 연결`.
+- [x] **Step 1:** `test_selected_limit_and_source_are_visible` 작성. 일반 매입 1자녀/3인 프로필에서 자산 한도는 `270000000`, 소득 한도는 `4084215`, 단위는 원/월 또는 원, 각각 실제 인용·쪽 번호가 있어야 한다. 전세임대Ⅱ 3인 맞벌이는 `16336858`을 표시한다.
+- [x] **Step 2:** `test_best_satisfied_rank_and_unknown_do_not_conflict` 작성. 1순위가 미충족이고 2순위가 충족하면 rank=2, 모든 경로가 unknown이면 rank는 비우고 추가 입력 필요로 표시한다. 미성년 예외 unknown을 단순 미충족으로 바꾸지 않는다.
+- [x] **Step 3:** `test_profile_change_uses_new_limit` 작성. 자녀 구분 변경 전후 기준이 245000000→270000000으로 바뀌고 이전 값이 남지 않아야 한다. 생년월일·기준일과 자산 기준일을 함께 표시한다.
+- [x] **Step 4:** 결과 어댑터를 구현한다. 선택한 규칙의 ID·값·근거를 평가 결과에서 전달한다. UI에서 계산하거나 요약 문자열을 재파싱하지 않는다. 기본/완화·적용 대상 미확인은 구체적 사유로 표시한다.
+- [x] **Step 5:** `uv run pytest -o addopts='' -q test_rental_result_view.py test_rental_rule_evaluation.py test_rental_full_notices.py` 실행. 커밋: `임대 판정 기준값과 원문 근거 표시 연결`.
 
 **완료:** 사용자에게 왜 그 결과인지, 어떤 한도를 적용했는지, 어느 원문인지 보이고 전체 경로를 길게 나열하는 중복 요약을 줄인다.
 
@@ -111,12 +111,12 @@ Task 1~3은 실제 사용 경로 완성(P0), Task 4는 자동 적용 범위 검�
 - 증빙 상태 질문은 원문 요건을 충족하는지에 대한 자기 입력이다. 문서의 진위를 AI가 확인했다는 표현을 쓰지 않는다.
 - `housing_urgent_proof`·`low_income_senior_proof`는 화면의 예/아니요/모름을 각각 `True`/`False`/`None`으로 변환한다. `single_parent`·`child_under6`는 기존 엔진의 `예`/`아니요`/미입력 문자열 계약을 사용한다. 미성년 예외를 '충족' 체크 한 번으로 자동 승인하지 않는다.
 
-- [ ] **Step 1:** `test_questions_follow_selected_path` 작성. 혼인 7년 초과+유자녀 프로필은 6세 이하 여부를 질문하고, 주거지원 경로에만 해당 증빙 상태를 질문한다. 원문이 없는 요건은 질문하지 않는다.
-- [ ] **Step 2:** `test_normalized_notice_does_not_require_legacy_parser` 작성. 구형 해시/URL 전용 추출기가 None이어도 승인 규칙이 있으면 일반 매입 추가 입력을 생성해야 한다.
-- [ ] **Step 3:** `test_base_profile_change_clears_dependent_answers` 작성. 자녀·혼인·신생아 조건을 바꾸면 자산 적용 구분·6세 이하·증빙 경로의 종속 답만 무효화한다. 미입력을 '아니요'로 자동 채우지 않는다.
-- [ ] **Step 4:** 계약 생성 함수를 구현하고 `extras_form()`과 `FORM_LINKS`에 연결한다. 화면의 날짜·지역·가구원 범위는 승인 규칙을 사용한다. 미성년 예외는 현재 지원하는 조건을 명확히 설명하고 근거 불충분이면 확인 필요로 둔다.
+- [x] **Step 1:** `test_questions_follow_selected_path` 작성. 혼인 7년 초과+유자녀 프로필은 6세 이하 여부를 질문하고, 주거지원 경로에만 해당 증빙 상태를 질문한다. 원문이 없는 요건은 질문하지 않는다.
+- [x] **Step 2:** `test_normalized_notice_does_not_require_legacy_parser` 작성. 구형 해시/URL 전용 추출기가 None이어도 승인 규칙이 있으면 일반 매입 추가 입력을 생성해야 한다.
+- [x] **Step 3:** `test_base_profile_change_clears_dependent_answers` 작성. 자녀·혼인·신생아 조건을 바꾸면 자산 적용 구분·6세 이하·증빙 경로의 종속 답만 무효화한다. 미입력을 '아니요'로 자동 채우지 않는다.
+- [x] **Step 4:** 계약 생성 함수를 구현하고 `extras_form()`과 `FORM_LINKS`에 연결한다. 화면의 날짜·지역·가구원 범위는 승인 규칙을 사용한다. 미성년 예외는 현재 지원하는 조건을 명확히 설명하고 근거 불충분이면 확인 필요로 둔다.
 - [ ] **Step 5:** `uv run pytest -o addopts='' -q test_rental_input_contract.py test_app.py` 실행 후 앱을 열어 기존 정답 프로필 중 일반 2순위, 신혼Ⅱ 2순위, 맞벌이, 자산 완화, 미입력 사례를 직접 입력한다. 결과는 Task 2의 값·원문과 일치해야 한다.
-- [ ] **Step 6:** 프로필 변경·재비교 중 Solar 호출이 0회인지 계측한다. 커밋: `승인 임대 규칙 기반 추가 입력 연결`.
+- [x] **Step 6:** 프로필 변경·재비교 중 Solar 호출이 0회인지 계측한다. 커밋: `승인 임대 규칙 기반 추가 입력 연결`.
 
 **완료:** 현재 백엔드 정답 사례를 실제 화면에서도 같은 값으로 입력·수정할 수 있고, 계속 해결되지 않는 추가 입력 상태를 줄인다.
 

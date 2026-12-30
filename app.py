@@ -50,6 +50,8 @@ from subscription_api import (SubscriptionAPIError, configured as subscription_a
 from subscription_conditions import build_subscription_facts
 from subscription_analysis import draft_analysis, review_analysis
 from rental_dispatch import resolve_rental_context
+from rental_input_contract import (required_rental_inputs, clear_dependent_answers,
+                                   normalize_rental_answer)
 
 DEMO_POINT = (37.5868956, 127.0700164)
 
@@ -526,15 +528,15 @@ def ensure_docs(notices, from_store=None):
 # 첫 화면 항목과, 판단 근거 창에서 같은 내용을 더 자세히 받은 답의 짝입니다.
 # 첫 화면에서 항목을 바꾸면 짝이 되는 창 답을 지워 새 값이 비교에 쓰이게 합니다.
 FORM_LINKS = {
-    "household": ("general_members", "family_members", "household_monthly"),
+    "household": ("general_members", "family_members", "household_monthly", "family_monthly"),
     "home": ("family_home",),
-    "children": ("children", "recent_children", "general_members", "family_members"),
-    "newborn": ("recent_children",),
-    "marriage": ("wedding", "marriage_7years", "both_earn"),
-    "priority": ("priority", "general_priority", "family_benefit"),
+    "children": ("children", "recent_children", "general_members", "family_members", "child_under6"),
+    "newborn": ("recent_children", "general_priority", "child_under6"),
+    "marriage": ("wedding", "marriage_7years", "both_earn", "single_parent", "child_under6"),
+    "priority": ("priority", "general_priority", "family_benefit", "housing_urgent_proof", "low_income_senior_proof"),
     "car": ("car", "household_car", "family_car"),
     "income": ("household_monthly", "family_monthly"),
-    "region": ("registered_district",),
+    "region": ("registered_district", "application_district"),
 }
 
 
@@ -561,6 +563,9 @@ def forget_answers(form):
     if not previous:
         return set()
     keys = {key for name, value in form.items() if previous.get(name) != value for key in FORM_LINKS.get(name, ())}
+    dependent = clear_dependent_answers(state.get("extras", {}),
+                                        {name for name, value in form.items() if previous.get(name) != value})
+    keys.update(set(state.get("extras", {})) - set(dependent))
     if not keys:
         return keys
     state.extras = {k: v for k, v in state.get("extras", {}).items() if k not in keys}
@@ -703,20 +708,33 @@ def district_pick(notice_districts):
 
 def set_extra(key, widget):
     """버튼으로 고른 추가 정보를 저장하고 모든 공고를 다시 비교합니다. 선택을 지우면 '모름'으로 돌아갑니다."""
-    value = state.get(widget)
-    state.extras = dict(state.get("extras", {}), **{key: UNKNOWN if value is None else value})
+    profile = current_profile()
+    value = normalize_rental_answer(key, state.get(widget), profile)
+    answers = state.get("extras", {})
+    removed = set()
+    if profile.get(key) != value:
+        kept = clear_dependent_answers(answers, {key})
+        removed = set(answers) - set(kept)
+        answers = kept
+    state.extras = dict(answers, **{key: UNKNOWN if value is None else value})
+    for dependent in removed:
+        state.pop(f"extra_{dependent}", None)
+        state.pop(f"extra_amount_{dependent}", None)
     state.pop("extra_editing", None)
     run_reviews()
     # 입력 중에는 열린 대화상자만 갱신합니다. 배경은 닫기 콜백의 앱 재실행 때 반영합니다.
 
 
-def pick(column, label, options, key, help=None, persist_state=None, format_func=str, hint=None):
+def pick(column, label, options, key, help=None, persist_state=None, format_func=str, hint=None,
+         include_unknown=False):
     """추가 정보 한 항목을 버튼으로 고릅니다. 고른 항목은 ✓ 한 줄로 접고 '바꾸기'로 다시 엽니다.
 
     hint 는 첫 화면에서 받은 비슷한 값이에요. 그대로 옮길 수 없는 항목에서 무엇을 골랐는지 떠올리게 합니다.
     """
-    choices = [o for o in options if o != UNKNOWN]
+    choices = list(options) if include_unknown else [o for o in options if o != UNKNOWN]
     current = current_profile().get(key)
+    if key in ("housing_urgent_proof", "low_income_senior_proof") and type(current) is bool:
+        current = "예" if current else "아니요"
     if current in choices and state.get("extra_editing") != key:
         source = ' title="첫 화면에서 입력"' if from_form(key) else ""
         with column.container(horizontal=True, vertical_alignment="center", key=f"extra_done_{key}"):
@@ -744,12 +762,48 @@ def count(column, label, low, high, value=None, key=None, persist_state=None):
     return pick(column, label, list(range(low, high + 1)), key=key, format_func=lambda n: f"{n}인", hint=hint)
 
 
+def normalized_rental_extras(notice):
+    """승인된 정규화 규칙에서 질문을 만든다. 원문 해시 파서가 없어도 이 경로를 쓴다."""
+    context = notice.get("_rule_source_context")
+    if not context or context.state != "ready" or context.engine != "normalized" or not context.rules:
+        return None
+    questions = required_rental_inputs(context.rules, current_profile())
+    extra = {}
+    for question in questions:
+        key, kind = question["key"], question["kind"]
+        if key == "registered_district":
+            extra[key] = district_pick(question["options"])
+        elif key in ("general_members", "family_members"):
+            low, high = (2, 8) if key == "family_members" else (1, 7)
+            extra[key] = count(st, question["label"], low, high, key=key)
+        elif kind == "amount":
+            widget = f"extra_amount_{key}"
+            current = current_profile().get(key)
+            if widget not in state:
+                state[widget] = str(current) if current is not None else ""
+            with st.container(border=True, key=f"extra_ask_{key}"):
+                st.text_input(question["label"], key=widget, placeholder="만원 단위로 입력",
+                              help=question["reason"], on_change=set_extra, args=(key, widget))
+            extra[key] = state.get(widget) or UNKNOWN
+        else:
+            extra[key] = pick(st, question["label"], question["options"], key=key,
+                              help=question["reason"], persist_state="session",
+                              include_unknown=key in ("housing_urgent_proof", "low_income_senior_proof"))
+        source = question.get("source") or {}
+        if source.get("quote") and source.get("page"):
+            st.caption(f"원문 {source['page']}쪽 · {source['quote']}")
+    return bool(extra)
+
+
 def extras_form(notice):
     """확인 필요 공고의 판단 근거 창에서, 공고 유형에 따라 더 필요한 자격 정보를 버튼으로 받아 바로 다시 비교합니다.
 
     총자산·차량가액·합산 소득 같은 금액은 '기준 이하인지' 질문(amount_question)으로 따로 묻습니다.
     그린 항목이 있으면 True 를 돌려줍니다.
     """
+    normalized = normalized_rental_extras(notice)
+    if normalized is not None:
+        return normalized
     notices = [notice]
     titles = notice["title"].replace(" ", "")
     happy = "행복주택" in titles
@@ -1397,7 +1451,9 @@ def evidence(notice, review, row, key):
         questions = amount_questions(review)
         heading = st.container()
         # 조건 미충족이어도 고른 답을 바로 고칠 수 있게 추가 정보 칸을 남겨 둡니다.
-        asked = (row is None or review.get("status") != PASS) and extras_form(notice)
+        context = notice.get("_rule_source_context")
+        normalized = bool(context and context.state == "ready" and context.engine == "normalized" and context.rules)
+        asked = extras_form(notice) if normalized else (row is None or review.get("status") != PASS) and extras_form(notice)
         for k, limits in questions.items():
             amount_question(key, k, limits, checks)
         if asked or questions:
