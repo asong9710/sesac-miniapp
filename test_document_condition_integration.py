@@ -48,7 +48,8 @@ def test_continuation_table_enters_subscription_service_and_validator(tmp_path, 
 
     assert len([rule for rule in rules.rules if rule.field == 'price']) == 26
     assert report.passed is True
-    assert len(report.verified_rule_ids) == 237
+    # 단지 주요정보 상자에서 분양가상한제(미적용)도 읽어 규칙이 하나 늘었습니다.
+    assert len(report.verified_rule_ids) == 238
     assert report.issues == []
 
 

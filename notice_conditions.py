@@ -16,7 +16,7 @@ SCHEMA_VERSION = "5"
 DOCUMENT_SCHEMA_VERSION = "14"
 # 저장된 규칙을 통째로 버리고 새로 뽑고 싶을 때 올립니다. 저장소는 덮어쓰기를 막으므로
 # 이 수가 유일한 되돌리기 수단입니다.
-EXTRACTION_ROUND = "8"
+EXTRACTION_ROUND = "9"
 # 사유가 남으면 몇 번까지 다시 뽑아 볼지입니다. 깨끗하게 나오면 거기서 멈춥니다.
 EXTRACTION_TRIES = 3
 TERMS = ("자격", "소득", "자산", "무주택", "자동차", "거주", "청약통장", "전매", "거주의무",
@@ -230,8 +230,7 @@ def _supply_table_rows(page, table_index, table, titles):
         found = re.search(r"(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})", label)
         dates.append(f"{found.group(1)}-{int(found.group(2)):02d}-{int(found.group(3)):02d}"
                      if found else "")
-        periods.append("계약 시" if "계약시" in label
-                       else "입주 지정일" if re.search(r"입주지정", label) else "")
+        periods.append(_column_period(label))
     rows, current_type = [], ""
     for row_index, cells in enumerate(table):
         if not _is_supply_table(titles[row_index] if row_index < len(titles) else ""):
@@ -262,7 +261,8 @@ def _supply_table_rows(page, table_index, table, titles):
                      "table_id": f"applyhome-payment-schedule:ruled:{table_index}",
                      "quote": quote, "unit_scope": scope, "price": price,
                      "payments": payments, "dates": [d for d in dates if d],
-                     "reference_dates": dates, "periods": periods})
+                     "reference_dates": dates, "periods": periods,
+                     "period_labels": [labels[index] for index in payment_at]})
     return rows
 
 
@@ -368,8 +368,10 @@ def _payment_schedule_rows(document):
 # 1쪽 "단지 주요정보" 상자의 칸 이름과 그 값이 어느 규칙인지입니다. 이 상자는 공고마다
 # 같은 꼴이라, 모델에게 묻지 않고 그대로 읽는 편이 훨씬 정확합니다. 실제로 모델은
 # 전매제한 값으로 인지세 설명 문단을 집어 오곤 했습니다.
+# 분양가상한제도 같은 상자에 있습니다. 모델이 이 상자의 열을 밀려 읽어 "미적용"을 "해당"으로
+# 뽑으면 청약홈 API(비해당)와 충돌로 잡혀 별점이 막힙니다(진위역 서희스타힐스).
 SUMMARY_FIELDS = {"전매제한": "resale_restriction", "거주의무기간": "residence_obligation",
-                  "재당첨제한": "rewinning_restriction"}
+                  "재당첨제한": "rewinning_restriction", "분양가상한제": "price_cap"}
 
 
 def _summary_box_rows(document):
@@ -409,6 +411,36 @@ def _summary_box_rows(document):
     return found
 
 
+def _column_period(label):
+    """납부표 열 이름에 적힌 납부 시기를 읽습니다. 띄어쓰기 없이 "계약일로부터30일이내"처럼
+    적는 공고가 많아, "계약시"·"입주지정"만 알아보면 동작·청계처럼 납부일이 비어 별점이 막힙니다."""
+    compact = re.sub(r"\s+", "", str(label or ""))
+    days = re.search(r"계약일로부터(\d+)일", compact)
+    if days:
+        return f"계약일로부터 {days.group(1)}일 이내"
+    if re.search(r"계약(?:체결)?시", compact):
+        return "계약 시"
+    if re.search(r"입주(?:지정|시)", compact):
+        return "입주 지정일"
+    return ""
+
+
+def _balance_due_from_text(document):
+    """잔금 열에 시기가 없을 때 공고문 문장에서 잔금 기한을 찾습니다(영등포자이 디그니티:
+    "잔금 90%는 실입주일 또는 키불출일 중 빠른 날짜에"). 찾은 문장도 함께 돌려줍니다."""
+    for page in document.get("pages", []):
+        for sentence in re.split(r"(?<=[.。])\s+|\n", str(page.get("text") or "")):
+            if "잔금" not in sentence:
+                continue
+            compact = re.sub(r"\s+", "", sentence)
+            days = re.search(r"계약일로부터(\d+)일이내", compact)
+            if days:
+                return f"계약일로부터 {days.group(1)}일 이내", sentence.strip()
+            if re.search(r"잔금[^.]{0,40}(?:실입주|입주지정|입주일|입주시|키불출)", compact):
+                return "입주 지정일", sentence.strip()
+    return None, None
+
+
 def _payment_schedule_rules(bundle, document):
     rows, found_table = _payment_schedule_rows(document)
     # 같은 주택형·층에 동호수별 금액이 여러 개면 가장 높은 금액으로 보수적 납부 계획을 만듭니다.
@@ -432,7 +464,17 @@ def _payment_schedule_rules(bundle, document):
                   "unit_scope": row["unit_scope"], "evidence_ids": [evidence_id], "state": "candidate"}
         rules.append(Rule(rule_id("price"), field="price", operator="=", value=row["price"],
                           unit="원", **common))
-        periods = row.get('periods') or ["계약 시", "계약일로부터 30일 이내", *([""] * 6), "입주 지정일"]
+        periods = list(row.get('periods') or ["계약 시", "계약일로부터 30일 이내", *([""] * 6), "입주 지정일"])
+        # 열 이름에 시기가 없으면 계약금은 계약 시, 잔금은 공고문 문장에서 찾은 기한을 씁니다.
+        for index, label in enumerate(row.get('period_labels') or []):
+            if index >= len(periods) or periods[index] or (row.get('reference_dates') or [''] * 99)[index]:
+                continue
+            compact = re.sub(r"\s+", "", str(label))
+            if compact.startswith("계약금"):
+                periods[index] = "계약 시"
+            elif compact.startswith("잔금"):
+                found, _ = _balance_due_from_text(document)
+                periods[index] = found or ""
         for index, (amount, period) in enumerate(zip(row["payments"], periods)):
             references=row.get('reference_dates')
             due=references[index] if references and index<len(references) else (row['dates'][index-2] if len(row['dates'])==6 and 2 <= index < 8 else None)
