@@ -27,4 +27,4 @@ PYTHONPATH=. uv run python scripts/evaluate_jinwi_payment_expansion.py
 PYTHONPATH=. uv run python scripts/audit_condition_candidates.py
 ```
 
-서비스 연결 테스트는 실제 진위역 PDF를 임시 SQLite 저장소에 넣고 `subscription_pipeline.verified_documents`부터 기존 납부 규칙 검증까지 실행했다. 공공임대는 실제 신혼·신생아 전세임대Ⅰ PDF에서 14개 소득표 후보를 만들고, `rental_pipeline` 검토 초안에 원문 인용·가구 조건·기존 규칙 대조 결과를 전달하는 것까지 확인했다. 이 임대 경로는 검토 전용이며 후보를 사용자 판정 규칙으로 자동 승격하지 않는다. Solar 실제 호출·검토 에이전트·DB 공개 승인까지 실행한 테스트는 아니다. 후속 검증은 표 바깥 설명 문장과 동호수·공급 세대 범위 정답을 보강하고, 여러 공고 유형의 이어진 표와 정정공고를 평가하는 것이다.
+서비스 연결 테스트는 실제 진위역 PDF를 임시 SQLite 저장소에 넣고 `subscription_pipeline.verified_documents`부터 기존 납부 규칙 검증까지 실행했다. 같은 PDF로 청약 파이프라인의 승인 결과와 공개 레코드 저장도 확인했으며, 초안 생성기·검토 에이전트 응답은 모의했다. 공공임대는 실제 신혼·신생아 전세임대Ⅰ PDF에서 14개 소득표 후보를 만들고, `rental_pipeline` 검토 초안에 원문 인용·가구 조건·기존 규칙 대조 결과를 전달하는 것까지 확인했다. 이 임대 경로는 검토 전용이며 후보를 사용자 판정 규칙으로 자동 승격하지 않는다. 실제 Solar 호출, 청약 API 수집, 외부 저장소 공개는 실행하지 않았다. 후속 검증은 표 바깥 설명 문장과 동호수·공급 세대 범위 정답을 보강하고, 여러 공고 유형의 이어진 표와 정정공고를 평가하는 것이다.
