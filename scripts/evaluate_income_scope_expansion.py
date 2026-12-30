@@ -47,14 +47,26 @@ def run():
         for case in spec['cases']:
             matching = [candidate for candidate in candidates if matches(case, candidate)]
             evidence_ok = compact(case['quote']) in page_text.get(case['page'], '')
-            exact = bool(matching) and evidence_ok
+            expected_links = spec.get('expected_links_by_threshold', {}).get(
+                str(case.get('threshold_percent')), None)
+            actual_links = (matching[0].get('scope') or {}).get('target_links', []) if matching else []
+            if expected_links is None:
+                links_match = True
+            else:
+                project = lambda links: sorted((item.get('route'), item.get('label'),
+                                                item.get('profile_requirements') or {}) for item in links)
+                links_match = project(actual_links) == project(expected_links)
+            exact = bool(matching) and evidence_ok and links_match
             details.append({
                 'page': case['page'], 'household_size': case['household_size'],
                 'threshold_percent': case.get('threshold_percent'), 'rank': case.get('rank'),
                 'expected_won': case['amount_won'],
                 'actual_won': matching[0]['value'] if matching else None,
                 'candidate_count': len(matching), 'source_quote_found': evidence_ok,
-                'outcome': 'correct' if exact else 'missed' if not matching else 'source_mismatch',
+                'target_links_match': links_match,
+                'target_links': actual_links,
+                'outcome': ('correct' if exact else 'missed' if not matching else
+                            'scope_mismatch' if not links_match else 'source_mismatch'),
             })
             all_cases.append((spec['category'], details[-1]))
         counts = Counter(item['outcome'] for item in details)
@@ -63,7 +75,9 @@ def run():
             'expected_cases': len(details), 'candidate_count': len(candidates),
             'correct': counts['correct'], 'missed': counts['missed'],
             'source_mismatch': counts['source_mismatch'],
+            'scope_mismatch': counts['scope_mismatch'],
             'source_quotes_found': sum(item['source_quote_found'] for item in details),
+            'target_links_correct': sum(item['target_links_match'] for item in details),
             'recall': round(counts['correct'] / len(details), 4) if details else None,
             'cases': details,
         })
@@ -79,12 +93,15 @@ def run():
         'document_count': len(report_documents), 'expected_cases': expected,
         'correct': correct, 'missed': sum(item['outcome'] == 'missed' for _, item in all_cases),
         'source_mismatch': sum(item['outcome'] == 'source_mismatch' for _, item in all_cases),
+        'scope_mismatch': sum(item['outcome'] == 'scope_mismatch' for _, item in all_cases),
         'candidate_count': candidates,
         'source_quotes_found': source_quotes_found,
+        'target_links_correct': sum(item.get('target_links_match', False) for _, item in all_cases),
         'recall': round(correct / expected, 4) if expected else None,
         'precision_on_candidates': round(correct / candidates, 4) if candidates else None,
         'by_category': {key: {'expected': sum(value.values()), 'correct': value['correct'],
                               'missed': value['missed'], 'source_mismatch': value['source_mismatch'],
+                              'scope_mismatch': value['scope_mismatch'],
                               'recall': round(value['correct'] / sum(value.values()), 4)}
                         for key, value in by_category.items()},
         'documents': report_documents,
@@ -94,6 +111,7 @@ def run():
     print(json.dumps({key: report[key] for key in ('document_count', 'expected_cases', 'correct',
                                                    'missed', 'candidate_count', 'recall',
                                                    'precision_on_candidates', 'source_quotes_found',
+                                                   'target_links_correct', 'scope_mismatch',
                                                    'by_category')}, ensure_ascii=False))
     return report
 

@@ -111,7 +111,74 @@ def income_candidates(document):
                               'included_bonus_pp': {1: 20, 2: 10}.get(int(size), 0)},
                               'pdf_page': page['pdf_page'], 'quote': amount_line,
                               'state': 'candidate'})
+    for item in found:
+        scope = item.get('scope') or {}
+        percent = scope.get('threshold_percent')
+        if percent is None or not scope.get('scope_review_required'):
+            continue
+        links = income_scope_links(document, item['pdf_page'], percent)
+        if links:
+            scope['target_links'] = links
+            scope['scope_review_required'] = False
+            scope.pop('scope_review_reason', None)
     return found
+
+
+def income_scope_links(document, pdf_page, threshold_percent):
+    """원문 자격 문구와 소득표 기준을 연결한다. 확정 가능한 연결만 돌려준다."""
+    page = next((item for item in document.get('pages', [])
+                 if item.get('pdf_page') == pdf_page), None)
+    if not page:
+        return []
+    lines = [str(line).strip() for line in str(page.get('text') or '').splitlines()]
+    full_text = '\n'.join(lines)
+    document_text = '\n'.join(str(item.get('text') or '') for item in document.get('pages', []))
+
+    def source_line(predicate):
+        return next((line for line in lines if predicate(line)), '')
+
+    def link(route, label, requirements, *quotes):
+        evidence_quotes = [{'pdf_page': pdf_page, 'quote': quote} for quote in quotes if quote]
+        if not evidence_quotes:
+            return None
+        compact_page = re.sub(r'\s+', '', full_text)
+        if any(re.sub(r'\s+', '', item['quote']) not in compact_page for item in evidence_quotes):
+            return None
+        return {'route': route, 'label': label,
+                'profile_requirements': requirements, 'evidence_quotes': evidence_quotes}
+
+    links = []
+    if ('다자녀 전세임대주택이란' in document_text and '2명 이상의 직계비속' in document_text
+            and threshold_percent == 70):
+        newborn = source_line(lambda line: '신생아가구' in line and '70%' in line)
+        second_rank = source_line(lambda line: '2순위' in line)
+        third = source_line(lambda line: '3순위' in line and '70%' in line)
+        second_link = link('2순위', '신생아 가구 소득 기준',
+                           {'newborn': '예', 'family_benefit': '해당 없음'},
+                           newborn, second_rank)
+        third_link = link('3순위', '일반 소득 기준', {}, third)
+        if second_link:
+            links.append(second_link)
+        if third_link:
+            links.append(third_link)
+        return links
+
+    if ('일반 매입임대주택' in document_text and '소득 · 자산 세부기준' in full_text
+            and threshold_percent in (50, 70, 100)):
+        if threshold_percent == 50:
+            qualifier = source_line(lambda line: '가구당 월평균소득의 50% 이하인 자' in line)
+            rank_quote = source_line(lambda line: '2순위' in line)
+            matched = link('2순위 일반', '일반 소득 기준', {}, qualifier, rank_quote)
+        else:
+            qualifier = source_line(lambda line: '장애인 월평균 소득의' in line
+                                    and f'{threshold_percent}% 이하인 자' in line)
+            rank_text = '1순위' if threshold_percent == 70 else '2순위'
+            rank_quote = source_line(lambda line: rank_text in line)
+            route = '1순위 장애인' if threshold_percent == 70 else '2순위 장애인'
+            matched = link(route, '장애인 소득 기준', {'general_disability': '예'},
+                           qualifier, rank_quote)
+        return [matched] if matched else []
+    return []
 
 
 def income_candidate_review_context(documents, rules):
@@ -160,29 +227,30 @@ def add_income_candidate_rules(bundle, documents, rules):
     for document in documents:
         for item in income_candidates(document):
             scope = dict(item['scope'])
-            evidence_id = sha256(repr((bundle.version, document.get('sha256'),
-                                       item['pdf_page'], item['quote'], scope)).encode()).hexdigest()[:24]
-            rule_id = sha256(repr((evidence_id, item['field'], item['value'])).encode()).hexdigest()[:20]
-            if any(rule.rule_id == rule_id for rule in result.rules):
-                continue
-            source_url = document.get('source_url', '')
-            result.evidence[evidence_id] = Evidence(
-                document_sha256=document.get('sha256', ''), pdf_page=item['pdf_page'],
-                quote=item['quote'], source_url=(f'{source_url}#page={item["pdf_page"]}' if source_url else ''))
-            rank = scope.get('rank')
-            band = scope.get('income_band')
-            if rank:
-                route = f'{rank}순위'
-            else:
-                route = '공통'
-            exceptions = (['신청 대상·순위 연결 확인 필요']
-                          if scope.get('scope_review_required') else [])
-            result.rules.append(Rule(
-                rule_id=rule_id, program=bundle.key.provider, route=route, target_group='전체',
-                field='monthly_income', operator='<=', value=item['value'], unit='원/월',
-                evidence_ids=[evidence_id], subject=scope['subject'],
-                household_definition=f"{scope['household_size']}인 가구",
-                exceptions=exceptions, scope_constraints=scope))
+            links = scope.get('target_links') or [None]
+            for target_link in links:
+                scoped = dict(scope)
+                if target_link:
+                    scoped['target_link'] = target_link
+                evidence_id = sha256(repr((bundle.version, document.get('sha256'),
+                                           item['pdf_page'], item['quote'], scoped)).encode()).hexdigest()[:24]
+                rule_id = sha256(repr((evidence_id, item['field'], item['value'])).encode()).hexdigest()[:20]
+                if any(rule.rule_id == rule_id for rule in result.rules):
+                    continue
+                source_url = document.get('source_url', '')
+                result.evidence[evidence_id] = Evidence(
+                    document_sha256=document.get('sha256', ''), pdf_page=item['pdf_page'],
+                    quote=item['quote'], source_url=(f'{source_url}#page={item["pdf_page"]}' if source_url else ''))
+                route = (target_link.get('route') if target_link else
+                         f"{scope['rank']}순위" if scope.get('rank') else '공통')
+                exceptions = (['신청 대상·순위 연결 확인 필요']
+                              if scoped.get('scope_review_required') else [])
+                result.rules.append(Rule(
+                    rule_id=rule_id, program=bundle.key.provider, route=route, target_group='전체',
+                    field='monthly_income', operator='<=', value=item['value'], unit='원/월',
+                    evidence_ids=[evidence_id], subject=scope['subject'],
+                    household_definition=f"{scope['household_size']}인 가구",
+                    exceptions=exceptions, scope_constraints=scoped))
     return result
 
 

@@ -21,6 +21,12 @@
       "category": "다자녀 전세임대",
       "format": "70% 단일 행, 3~8인 6열 표",
       "expected_extractor_behavior": "supported",
+      "expected_links_by_threshold": {
+        "70": [
+          {"route": "2순위", "label": "신생아 가구 소득 기준", "profile_requirements": {"newborn": "예", "family_benefit": "해당 없음"}},
+          {"route": "3순위", "label": "일반 소득 기준", "profile_requirements": {}}
+        ]
+      },
       "cases": [
         {"page": 1, "threshold_percent": 70, "household_size": 3, "amount_won": 5717900, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
         {"page": 1, "threshold_percent": 70, "household_size": 4, "amount_won": 6161541, "quote": "70% 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"},
@@ -36,6 +42,11 @@
       "category": "일반 매입임대",
       "format": "50·70·100% 세 기준 행 × 1~7인 7열 표",
       "expected_extractor_behavior": "supported",
+      "expected_links_by_threshold": {
+        "50": [{"route": "2순위 일반", "label": "일반 소득 기준", "profile_requirements": {}}],
+        "70": [{"route": "1순위 장애인", "label": "장애인 소득 기준", "profile_requirements": {"general_disability": "예"}}],
+        "100": [{"route": "2순위 장애인", "label": "장애인 소득 기준", "profile_requirements": {"general_disability": "예"}}]
+      },
       "cases": [
         {"page": 4, "threshold_percent": 50, "household_size": 1, "amount_won": 2669354, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},
         {"page": 4, "threshold_percent": 50, "household_size": 2, "amount_won": 3519762, "quote": "50% 2,669,354원 3,519,762원 4,084,215원 4,401,101원 4,663,493원 4,953,132원 5,242,771원"},

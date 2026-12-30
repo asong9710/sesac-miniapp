@@ -71,6 +71,13 @@ def _income_scope_state(profile, constraints):
             missing.append('맞벌이 여부')
         elif observed_band != band:
             return 'not_applicable', []
+    target_link = constraints.get('target_link') or {}
+    for key, expected in (target_link.get('profile_requirements') or {}).items():
+        observed = profile.get(key)
+        if observed in (None, '', '모름'):
+            missing.append(target_link.get('label') or '신청 대상 확인')
+        elif observed != expected:
+            return 'not_applicable', []
     if constraints.get('scope_review_required'):
         missing.append(str(constraints.get('scope_review_reason') or '소득 기준 적용 대상·순위'))
     return ('unknown' if missing else 'matched'), missing
@@ -109,6 +116,10 @@ def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]
             if scope.get('scope_review_required'):
                 return (f"{scope.get('household_size')}인 가구 · "
                         f"{scope.get('threshold_percent', scope.get('base_percent'))}% 기준 · 대상 연결 검토 필요")
+            if scope.get('target_link'):
+                return (f"{scope.get('household_size')}인 가구 · "
+                        f"{scope.get('threshold_percent', scope.get('base_percent'))}% 기준 · "
+                        f"{scope['target_link'].get('label', '대상 기준')}")
             band = '맞벌이' if scope.get('income_band') == '본인·배우자 모두 소득 있음' else '기본'
             return f"{scope.get('household_size')}인 가구 · {band} 소득 기준"
         return ''
