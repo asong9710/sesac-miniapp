@@ -778,9 +778,11 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
         return ValidationReport(False, issues=issues, missing_fields=missing)
     page_texts = {}
     digests = set()
+    documents_by_digest = {}
     for document in documents:
         digest = document.get("sha256")
         digests.add(digest)
+        documents_by_digest[digest] = document
         for page in document.get("pages", []):
             page_texts[(digest, page.get("pdf_page"))] = page.get("text", "")
     payment_rows = {}
@@ -816,6 +818,11 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
                                            evidence.table_id, evidence.row))
                          if evidence and evidence.table_id and evidence.row is not None else None)
             quote_ok = (evidence.quote in text or bool(exact_quote(text, evidence.quote))) if evidence else False
+            if evidence and not quote_ok and rule.field == "monthly_income":
+                from document_condition_candidates import _income_scope_quote_matches
+                quote_ok = _income_scope_quote_matches(
+                    documents_by_digest.get(evidence.document_sha256, {}), evidence.pdf_page,
+                    evidence.quote, text)
             if evidence and evidence.table_id and evidence.table_id.startswith("applyhome-payment-schedule:"):
                 quote_ok = bool(table_row and table_row["quote"] == evidence.quote
                                 and table_row["unit_scope"] == rule.unit_scope)
