@@ -14,7 +14,34 @@ HOUSEHOLD = re.compile(r"\((\d+)인\)\s*([\d,]+)원")
 PERCENT_ROW = re.compile(r"^\s*(\d{2,3})%\s+((?:\d{1,3}(?:,\d{3}){2}\s+){6}\d{1,3}(?:,\d{3}){2})\s*$", re.M)
 DATE = re.compile(r"(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})")
 FLOOR = re.compile(r"\s*(\d+(?:\s*[,~]\s*\d+)*\s*층(?:\s*이상|\s*이하)?)\s*")
-INCOME_SCOPE_PROMPT_VERSION = 'income-scope-map-v14'
+INCOME_SCOPE_PROMPT_VERSION = 'income-scope-map-v17'
+
+INCOME_SCOPE_CONTRACT = {
+    'task': '이미 추출된 소득 퍼센트 행을 대상·순위에 연결하는 부분 검토',
+    'profile_fields': {
+        'newborn': {'예': '신청일 최근 2년 이내 출산·태아·입양 자녀가 있는 신생아가구',
+                    '아니요': '신생아가구에 해당하지 않음'},
+        'family_benefit': {'해당': '수급자·차상위·지원대상 한부모가족',
+                           '해당 없음': '위 복지 자격 경로에 해당하지 않음'},
+        'general_disability': {'예': '장애인 대상', '아니요': '장애인 대상이 아님'},
+    },
+    'other_checks': ['금액·가구원수는 income_rows에서 코드 검증',
+                     '무주택·자산·차량·연령 등 공통 자격은 별도 규칙 검증',
+                     'profile_requirements는 해당 소득 경로를 선택하기 위한 추가 입력 조건만 기재'],
+    'routing_policy': {
+        'name': '복지 우선 경로 중복 방지',
+        'rule': '같은 자격표에서 복지 자격이 같은 또는 상위 순위 경로로 존재하면, '
+                '신생아 소득 경로에는 family_benefit=해당 없음을 추가한다.',
+        'origin': '공고에 없는 자격 제한을 추출한 값이 아니라 기존 판정 엔진의 경로 선택 정책',
+        'review': '복지 경로가 원문에 있는지 검사하고, 정책으로 추가한 조건을 원문 미기재 사유로 반려하지 않는다.',
+    },
+    'review_rules': ['신생아 경로의 newborn=예는 원문 신생아가구를 표현하는 유효한 조건',
+                     '일반 소득 경로는 추가 분기 조건이 없으면 빈 객체가 맞음',
+                     '공통 자격을 profile_requirements에 반복하라고 요구하지 않음',
+                     '인용은 페이지 텍스트 또는 동일 페이지의 실제 표 셀·행과 공백 정규화 후 대조',
+                     'effective_rank는 원문 병합 순위 셀의 좌표로 판독한 행 소속',
+                     '상위 또는 같은 순위의 복지 자격 경로가 있으면 신생아 소득 경로는 family_benefit=해당 없음으로 분리'],
+}
 
 
 def income_candidates(document):
@@ -151,6 +178,8 @@ def _validate_income_scope_mappings(mappings, thresholds, expected_ranks, pages,
     if not isinstance(mappings, list):
         return {}, ['매핑 결과가 JSON 목록이 아닙니다.']
     accepted = {}
+    layout = _income_scope_layout_evidence(
+        document, [{'pdf_page': page} for page in selected], thresholds)
     allowed_values = {'newborn': {'예', '아니요'},
                       'family_benefit': {'해당', '해당 없음'},
                       'general_disability': {'예', '아니요'}}
@@ -179,9 +208,6 @@ def _validate_income_scope_mappings(mappings, thresholds, expected_ranks, pages,
                 continue
             requirements = dict(raw_requirements)
             quotes = target.get('evidence_quotes')
-            if (requirements.get('general_disability') == '해당 없음'
-                    and not re.search(r'장애인', str(route or '') + str(label or ''))):
-                requirements.pop('general_disability', None)
             if (not isinstance(route, str) or not route.strip() or not isinstance(label, str) or not label.strip()
                     or not isinstance(requirements, dict) or not set(requirements).issubset(allowed_values)
                     or any(not isinstance(value, str) or value not in allowed_values[key]
@@ -200,6 +226,9 @@ def _validate_income_scope_mappings(mappings, thresholds, expected_ranks, pages,
                     clean_quotes.append({'pdf_page': evidence['pdf_page'], 'quote': quote})
             if not clean_quotes:
                 issues.append(f'{threshold}% 경로에 PDF 원문과 정확히 일치하는 인용이 없습니다.')
+                continue
+            if len(clean_quotes) != len(quotes):
+                issues.append(f'{threshold}% 경로에 PDF 원문과 불일치하는 인용이 포함됐습니다.')
                 continue
             quoted_text = '\n'.join(item['quote'] for item in clean_quotes)
             rank = re.search(r'([1-3])\s*순위', route)
@@ -222,6 +251,23 @@ def _validate_income_scope_mappings(mappings, thresholds, expected_ranks, pages,
             if not disability_consistent:
                 issues.append(f'{route} 경로에 장애인 프로필 조건이 없습니다.')
                 continue
+            matching_rows = [(group, row) for group in layout for row in group['rows']
+                             if row.get('effective_rank') == route.strip()
+                             and re.search(rf'(?<!\d){threshold}\s*%', '\n'.join(row['cells']))]
+            if matching_rows:
+                row_text = '\n'.join('\n'.join(row['cells']) for _, row in matching_rows)
+                newborn_path = bool(re.search(r'신생아|출산', row_text))
+                welfare_context = any(group.get('priority_context_rows') for group, _ in matching_rows)
+                if newborn_path and welfare_context and requirements.get('family_benefit') != '해당 없음':
+                    issues.append(f'{route} 신생아 소득 경로는 같은·상위 순위 복지 경로와 구분하도록 '
+                                  'family_benefit=해당 없음 조건이 필요합니다. 원문 priority_context_rows를 확인하세요.')
+                    continue
+                if requirements.get('newborn') and not newborn_path:
+                    issues.append(f'{route} 경로의 신생아 조건은 해당 표 행에서 확인되지 않습니다.')
+                    continue
+                if requirements.get('general_disability') and '장애인' not in row_text:
+                    issues.append(f'{route} 경로의 장애인 조건은 해당 표 행에서 확인되지 않습니다.')
+                    continue
             valid_links.append({'route': route.strip(), 'label': label.strip(),
                                 'profile_requirements': requirements, 'evidence_quotes': clean_quotes})
         if len(valid_links) != len(links):
@@ -282,11 +328,18 @@ def _income_scope_layout_evidence(document, pending, thresholds):
                                       'cells': cells})
             if not selected_rows:
                 continue
+            # 복지 자격으로 같은/상위 순위가 되는 경로와 소득 경로를 구분할 문맥도 제공한다.
+            context_rows = []
+            if rank_spans:
+                for row in rows:
+                    cells = [str(cell or '').strip() for cell in row or []]
+                    if re.search(r'수급자|차상위|한부모', ' '.join(cells)):
+                        context_rows.append(cells)
             heading = chunk.get('heading') or {}
             evidence.append({'pdf_page': page, 'column': chunk.get('side'),
                              'chunk_bbox': chunk.get('bbox'), 'heading': heading.get('text') or '',
                              'table_index': table_index, 'table_bbox': table.get('bbox'),
-                             'rows': selected_rows})
+                             'rows': selected_rows, 'priority_context_rows': context_rows})
     return evidence
 
 
@@ -320,6 +373,12 @@ def _attach_layout_rank_citations(mappings, layout_evidence):
                         for anchor in anchors:
                             if anchor.get('quote') and anchor not in citations:
                                 citations.append(anchor)
+                        if (re.search(r'신생아|출산', row_text)
+                                and group.get('priority_context_rows')):
+                            requirements = target.get('profile_requirements')
+                            if isinstance(requirements, dict) and requirements.get('newborn') == '예':
+                                requirements.setdefault('family_benefit', '해당 없음')
+                                target['routing_policy'] = INCOME_SCOPE_CONTRACT['routing_policy']['name']
     return result
 
 
@@ -395,6 +454,7 @@ def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_fu
             or set(expected_ranks[threshold]).issubset(layout_rank_map.get(threshold, set()))
             for threshold in thresholds)
         request = {
+            'contract': INCOME_SCOPE_CONTRACT,
             'thresholds_percent': thresholds,
             'required_ranks_by_threshold': {str(key): value for key, value in expected_ranks.items() if value},
             'income_rows': income_rows,
@@ -436,13 +496,17 @@ def resolve_unmapped_income_scopes(documents, candidates_by_document, *, chat_fu
             accepted = {}
             previous_mappings = None
             reviewer_system = (
-                '당신은 공공임대 소득 대상·순위 매핑의 독립 검토 에이전트입니다. '
-                '매핑 에이전트의 말을 그대로 신뢰하지 말고 제공된 PDF 문구와 대조하세요. '
-                '각 퍼센트에서 required_ranks_by_threshold의 경로가 모두 포함됐는지, 인용이 원문과 정확히 일치하는지, '
-                '순위·대상·프로필 조건이 인용과 맞는지, 누락·중복·추론이 없는지 확인하세요. '
-                '일반 경로에는 general_disability 조건을 붙이지 말고, 불필요한 조건 키는 생략하세요. '
-                '하나라도 확정할 수 없으면 승인하지 말고 매핑 에이전트가 고칠 수 있는 구체적 문제를 한국어로 반환하세요. '
-                'JSON만 반환: {"approved":false,"issues":["누락 또는 불일치 사유"]}.'
+                '공공임대 소득표 매핑 독립 검토입니다. source_request.contract에 정의된 필드 의미와 '
+                'routing_policy를 기준으로 원문 layout_evidence와 proposed_mappings를 대조하세요. '
+                '검사 범위는 ①퍼센트와 순위 행 연결 ②신생아·장애인 대상과 프로필 값 연결 '
+                '③페이지/표 셀 인용 일치 ④필수 순위 경로 누락 여부입니다. '
+                'newborn=예는 신생아가구 조건을 그대로 표현합니다. 일반 소득 경로의 빈 프로필 객체도 유효합니다. '
+                'family_benefit=해당 없음은 routing_policy에 따라 코드가 추가한 우선 경로 구분값이며 '
+                '해당 복지 경로가 priority_context_rows에 있으면 유효합니다. 이를 원문 미기재 추론으로 반려하지 마세요. '
+                '무주택/자산/차량/연령 조건은 별도 규칙에서 검사하므로 추가 필드로 요구하지 마세요. '
+                '구체적 불일치가 있으면 그 필드와 원문을 issues에 적고 approved=false로 반환하세요. '
+                '네 검사가 모두 맞고 deterministic_validation_issues가 비어 있으면 approved=true, issues=[]입니다. '
+                'JSON 형식: {"approved":true 또는 false,"issues":["구체적 불일치"]}.'
             )
             for attempt in range(1, 4):
                 rounds = attempt

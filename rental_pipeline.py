@@ -30,7 +30,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     if not report.passed or any(r.missing_dependencies for r in rules.rules):
         repo.mark_status(bundle.key,'needs_review',version=bundle.version)
         return {'status':'needs_review','issues':report.issues+sorted({d for r in rules.rules for d in r.missing_dependencies})}
-    evidence_version=fingerprint([bundle.version,'rental-3'])
+    evidence_version=fingerprint([bundle.version,'rental-4'])
     prior=repo.get_published(bundle.key)
     if prior and prior.get('evidence_version')==evidence_version:
         return {'status':'published','cache_hit':True}
@@ -51,14 +51,14 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
                                       'instruction':'대상·순위 연결 확인이 끝나지 않은 소득 기준은 개인 판정에 적용하지 말고 원문 연결을 검토하세요.'},
                'scope':'공공임대 자격 기준. 개인 판정이 아니라 규칙·합산 대상·각주·예외의 원문 일치를 검토하세요.'}
         draft={'analysis_id':uuid4().hex,'key':asdict(bundle.key),'bundle_version':bundle.version,
-               'evidence_version':evidence_version,'policy_version':'rental-3','citations':list(rules.evidence),
+               'evidence_version':evidence_version,'policy_version':'rental-4','citations':list(rules.evidence),
                'publishable':True,'rental_rules':plain(rules),'facts':plain(facts),'summary':'공공임대 원문 자격 기준'}
         repo.save_analysis(draft)
         decision={**{k:draft[k] for k in ('analysis_id','key','bundle_version','evidence_version','policy_version')},**review_rental_rules(draft,facts,bundle)}
         repo.save_review(decision)
         if decision['approved']:
             source=RuleSourceSnapshot(bundle.key,bundle.version,'normalized','ready',evidence_version,
-                                      'rental-3',rules=rules,approval_id=draft['analysis_id'],
+                                      'rental-4',rules=rules,approval_id=draft['analysis_id'],
                                       approval_kind='agent_review')
             published=repo.publish_rental_rules(decision,source)
             return {'status':'published' if published else 'superseded','issues':decision['issues']}
