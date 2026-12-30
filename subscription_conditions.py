@@ -94,6 +94,15 @@ def build_subscription_facts(notice: dict, models: list[dict], rules=None) -> di
             "price_evidence_id":price_evidence_id,
         })
     verified_rules = [r for r in (rules.rules if rules else []) if r.state == "verified"]
+    # 단지 주요정보 상자에서 읽어 검증까지 통과한 항목은 그 값만 씁니다. 모델이 같은
+    # 항목을 달리 읽으면 두 값이 함께 남습니다(진위역 서희스타힐스: 전매제한 "없음" ↔
+    # 상자 "6개월"). 상자 쪽이 검증에서 떨어지면 모델 값을 그대로 둡니다. 추출 단계에서
+    # 미리 빼면, 상자가 떨어진 공고는 그 항목이 통째로 비어 버립니다(디에이치 반포124).
+    def _boxed(rule):
+        return any(getattr(rules.evidence.get(eid), "table_id", None) == "applyhome-summary-box"
+                   for eid in rule.evidence_ids)
+    boxed = {r.field for r in verified_rules if _boxed(r)}
+    verified_rules = [r for r in verified_rules if r.field not in boxed or _boxed(r)]
     present = {r.field for r in verified_rules if r.value is not None or r.field == "eligibility"}
     required = {"resale_restriction", "residence_obligation", "rewinning_restriction"}
     missing = sorted(required - present)

@@ -13,7 +13,7 @@ from notice_index import extract_document
 
 SOURCE_TIMEOUT = 20
 MAX_NOTICE_BYTES = 30 * 1024 * 1024
-DOCUMENT_PROCESSOR_VERSION = '14'
+DOCUMENT_PROCESSOR_VERSION = '15'
 APPLYHOME_LIST_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancListView.do"
 APPLYHOME_DETAIL_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do"
 EXCLUDED_ATTACHMENT = re.compile(r"Q\s*&?\s*A|FAQ|질의|문답|팸플릿|팜플렛|리플렛|홍보|별첨|양식|서식|위임장|신청서|체크리스트", re.I)
@@ -205,6 +205,12 @@ def parse_pdf(data: bytes, notice_id: str, source_url: str = "", columns: int = 
         carry=None
         for page_number,(parsed_page, pdf_page) in enumerate(zip(document.get('pages', []), table_pdf.pages),start=1):
             page_text = parsed_page.get('layout_text', '')
+            # 1쪽 "단지 주요정보" 상자입니다. 글자 위치로 읽으면 가운데 맞춤 때문에 값이
+            # 옆 칸으로 밀립니다. 테두리로 자르면 칸 번호가 그대로 맞습니다.
+            if re.search(r'단지\s*주요정보|전매\s*제한|재당첨\s*제한', page_text):
+                parsed_page['summary_tables'] = [
+                    table.extract() for table in pdf_page.find_tables(
+                        {'vertical_strategy': 'lines', 'horizontal_strategy': 'lines'})]
             if re.search(r'공급\s*금액.*납부\s*일정|계약금.*중도금.*잔금', page_text, re.S):
                 settings = {'vertical_strategy': 'text', 'horizontal_strategy': 'lines',
                             'min_words_vertical': 2}

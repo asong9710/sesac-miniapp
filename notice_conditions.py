@@ -16,7 +16,7 @@ SCHEMA_VERSION = "5"
 DOCUMENT_SCHEMA_VERSION = "13"
 # 저장된 규칙을 통째로 버리고 새로 뽑고 싶을 때 올립니다. 저장소는 덮어쓰기를 막으므로
 # 이 수가 유일한 되돌리기 수단입니다.
-EXTRACTION_ROUND = "2"
+EXTRACTION_ROUND = "7"
 # 사유가 남으면 몇 번까지 다시 뽑아 볼지입니다. 깨끗하게 나오면 거기서 멈춥니다.
 EXTRACTION_TRIES = 3
 TERMS = ("자격", "소득", "자산", "무주택", "자동차", "거주", "청약통장", "전매", "거주의무",
@@ -365,6 +365,45 @@ def _payment_schedule_rows(document):
     return rows, found_table
 
 
+# 1쪽 "단지 주요정보" 상자의 칸 이름과 그 값이 어느 규칙인지입니다. 이 상자는 공고마다
+# 같은 꼴이라, 모델에게 묻지 않고 그대로 읽는 편이 훨씬 정확합니다. 실제로 모델은
+# 전매제한 값으로 인지세 설명 문단을 집어 오곤 했습니다.
+SUMMARY_FIELDS = {"전매제한": "resale_restriction", "거주의무기간": "residence_obligation",
+                  "재당첨제한": "rewinning_restriction"}
+
+
+def _summary_box_rows(document):
+    """단지 주요정보 상자에서 규제 항목과 값을 짝지어 읽습니다.
+
+    테두리로 자른 표를 씁니다. 글자 위치로 읽으면 칸이 가운데 맞춤이라 넓은 값의
+    뒷부분이 옆 칸으로 밀려, 전매제한 기간이 거주의무기간 자리로 들어갑니다.
+    칸 이름 줄 바로 아래가 값 줄이고, 빈 칸은 양쪽에서 똑같이 빼고 셉니다."""
+    found = []
+    for page in document.get("pages", []):
+        for table in page.get("summary_tables") or []:
+            if not isinstance(table, list):
+                continue
+            for index, row in enumerate(table[:-1]):
+                heads = [re.sub(r"\s+", "", str(cell or "")) for cell in row]
+                if not any(head in SUMMARY_FIELDS for head in heads):
+                    continue
+                cells = [str(cell or "").strip() for cell in table[index + 1]]
+                if len(cells) != len(heads):
+                    continue
+                pairs = [(head, value) for head, value in zip(heads, cells) if head and value]
+                if not pairs:
+                    continue
+                # 인용은 원문에 있는 글자여야 합니다. 띄어쓰기만 무시되므로 칸을 그대로 잇습니다.
+                quote = (" ".join(head for head in heads if head) + " "
+                         + " ".join(value for value in cells if value))
+                for head, value in pairs:
+                    if head in SUMMARY_FIELDS:
+                        found.append({"page": int(page.get("pdf_page") or 0), "line": index,
+                                      "field": SUMMARY_FIELDS[head], "value": value,
+                                      "quote": quote})
+    return found
+
+
 def _payment_schedule_rules(bundle, document):
     rows, found_table = _payment_schedule_rows(document)
     # 같은 주택형·층에 동호수별 금액이 여러 개면 가장 높은 금액으로 보수적 납부 계획을 만듭니다.
@@ -395,6 +434,20 @@ def _payment_schedule_rules(bundle, document):
             rules.append(Rule(rule_id("payment_amount", index), field="payment_amount", operator="=",
                               value=amount, unit="원", reference_date=due,
                               effective_period=period, **common))
+    # 단지 주요정보 상자의 규제 값도 규칙으로 올립니다. 모델이 같은 항목을 다시 뽑으면
+    # 검증에서 둘을 맞춰 보게 되는데, 표에서 읽은 쪽이 인용과 어긋날 일이 없습니다.
+    for item in _summary_box_rows(document):
+        evidence_id = sha256(
+            f"{bundle.version}:{item['page']}:{item['line']}:{item['field']}".encode()).hexdigest()[:24]
+        evidence[evidence_id] = Evidence(
+            document_sha256=document.get("sha256", ""), pdf_page=item["page"], quote=item["quote"],
+            source_url=f"{document.get('source_url', '')}#page={item['page']}" if document.get("source_url") else "",
+            table_id="applyhome-summary-box", row=item["line"])
+        rules.append(Rule(
+            sha256(f"{bundle.version}:summary:{item['field']}".encode()).hexdigest()[:20],
+            field=item["field"], operator="=", value=item["value"], unit="",
+            program=bundle.key.provider, route="전체", target_group="전체", unit_scope="전체",
+            evidence_ids=[evidence_id], state="candidate"))
     issues = []
     payment_terms_in_document=any(re.search(r"계약금|중도금|잔금",str(page.get("layout_text") or ""))
                                   for page in document.get("pages",[]))
