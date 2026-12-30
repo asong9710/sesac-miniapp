@@ -902,3 +902,25 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .l-three b{display:block;margin:12px 0 4px;font-size:16px;color:var(--ink)}
 .l-three p{margin:0;font-size:13px;color:var(--ink-2);line-height:1.6}
 @media (max-width:760px){.l-three{grid-template-columns:1fr}}
+
+/* ── 공공임대 조건 입력 폼: 공통 규칙에 맞추기 ──
+   상자는 흰 바탕·1px 선·12px 한 종류, 칩·입력·단추는 8px, 고른 값은 노랑, 빈칸은 주황(확인 필요)입니다. */
+.u-h3-note{margin:6px 0 16px;font-size:13.5px;color:var(--ink-2)}
+.st-key-card_profile,.st-key-area_panel,.st-key-summary_bar{border-radius:var(--r-md)!important;box-shadow:none!important}
+.st-key-card_profile{padding:24px!important;gap:var(--sp-4)!important}
+.st-key-card_profile [data-testid="stButtonGroup"] button,.st-key-card_profile [data-baseweb="select"]>div,
+.st-key-card_profile [data-baseweb="input"]{border-radius:var(--r-sm)!important}
+.st-key-card_profile [data-testid="stButtonGroup"] button[aria-checked="true"]{background:var(--ac-soft)!important;
+  border-color:var(--ac)!important;color:var(--ink)!important}
+.st-key-card_profile [data-testid="stButtonGroup"] button[aria-checked="true"] p{font-weight:700}
+[class*="st-key-slot_"] button{border-radius:var(--r-sm)!important}
+[class*="st-key-slot_"][class*="_need"] button{background:var(--u-warn-bg)!important;border-bottom-color:var(--u-warn)!important;color:var(--u-warn)!important}
+.sent-lead.need{color:var(--u-warn)}
+.form-sec{margin:var(--sp-2) 0 0;padding-top:var(--sp-4);font-size:13.5px;font-weight:700}
+.form-sec span{font-size:12px}
+.st-key-card_profile [data-testid="stExpander"] details{border:1px solid var(--line)!important;border-radius:var(--r-md)!important}
+.st-key-card_profile [data-testid="stWidgetLabel"] p{font-size:12px!important;font-weight:600;color:var(--muted)!important}
+.st-key-form_foot{border-top:1px solid var(--line);margin-top:var(--sp-4)!important;padding-top:var(--sp-4)!important}
+/* 입지 분석 검색창: 바깥 상자 한 겹만 남깁니다. 안쪽 입력칸의 테두리·바탕은 지웁니다. */
+.st-key-area_bar [data-baseweb="select"]>div{border:0!important;background:transparent!important;box-shadow:none!important;padding-left:0}
+.st-key-area_bar [data-testid="stSelectbox"] div:has(>input){border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important}

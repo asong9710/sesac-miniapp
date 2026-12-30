@@ -1016,10 +1016,9 @@ class EnvironmentTabTests(TestCase):
         self.assertIn("지하철 · 중랑역", map_html)
         self.assertIn("버스 · 휘봉초등학교", map_html)
         self.assertIn("pin-time", map_html)
-        # 제목이 시안의 머리글(h1)로 바뀌었습니다. 주소를 고르면 그 단지 이름이 제목이 됩니다.
-        head = next(el.value for el in app.get("html") if 'class="phead"' in el.value)
-        self.assertIn(f"<h1>{DEMO}</h1>", head)
-        self.assertIn("단지 입지", head)
+        # 공통 머리 H3: 주소를 고르면 그 단지 이름이 한 줄 제목이 됩니다.
+        head = next(el.value for el in app.get("html") if 'class="u-h3"' in el.value)
+        self.assertIn(DEMO, head)
         api.assert_called_once()
         # 주소 직접 입력을 고르면 같은 칸이 비워져 바로 입력할 수 있습니다.
         app.selectbox(key="environment_choice").set_value("주소 직접 입력").run()

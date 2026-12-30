@@ -230,7 +230,8 @@ def search_form():
         return
     with st.container(key="search", border=False):
         # 4안: 제목과 안내문 덩어리를 지우고 문장이 곧 제목이 되게 합니다.
-        st.html(page_header([("메인", "?view=home"), ("공공임대", None)], "", "", 1))
+        # 공통 머리 H3: 결과 화면(찾은 공고 N건)과 같은 한 줄 제목입니다.
+        st.html('<h2 class="u-h3">내 조건으로 공고 찾기</h2>')
         # 한 장짜리 폼: 맨 위 한 줄(필수 두 칸 + 희망 지역)만 채워도 찾을 수 있고, 나머지는 펼친 채 두 묶음으로 나눕니다.
         with st.container(border=True, key="card_profile"):
             regions, household, marriage, children, birth, income, newborn = sentence_form()
@@ -1795,24 +1796,6 @@ def show_open_evidence():
     evidence(notice, row["review"] if row is not None else review, row, key)
 
 
-def page_header(crumbs, title, lede, step):
-    """확정된 시안의 화면 머리글입니다. 어디에 있고 어디까지 왔는지를 먼저 보여 줍니다.
-
-    crumbs 는 (글, 주소) 짝의 목록이고, 주소가 없으면 지금 있는 자리로 봅니다.
-    step 은 1·2·3 가운데 지금 단계입니다.
-    """
-    trail = '<span>›</span>'.join(
-        f'<a href="{href}" target="_self">{escape(text)}</a>' if href else f'<span>{escape(text)}</span>'
-        for text, href in crumbs)
-    names = [("1", "조건 입력", "?view=form"), ("2", "추천 공고", "?view=rent"), ("3", "단지 입지", "?view=place")]
-    steps = "".join(f'<a class="{"on" if int(num) == step else ""}" href="{href}" target="_self">'
-                    f'<b>{num}</b>{name}</a>' for num, name, href in names)
-    # title 을 비우면 제목 덩어리 없이 발자취와 단계만 그립니다(조건 입력 화면).
-    heading = f'<h1>{escape(title)}</h1><p class="lede">{escape(lede)}</p>' if title else ""
-    return (f'<section class="phead{"" if title else " phead-slim"}"><nav class="crumb">{trail}</nav>'
-            f'{heading}<nav class="steps" aria-label="공공임대 진행 단계">{steps}</nav></section>')
-
-
 def results():
     for warning in state.issues:
         st.warning(warning)
@@ -1971,9 +1954,8 @@ def neighborhood(popup=False):
     elif not popup:
         # 시안(rent-3-place)의 머리글입니다. 고른 주소가 있으면 그 단지 이름을 제목으로 씁니다.
         title = chosen if chosen and chosen != "주소 직접 입력" else "주택 주변 입지 분석"
-        st.html(page_header([("메인", "?view=home"), ("공공임대", "?view=form"),
-                             ("추천 공고", "?view=rent"), ("단지 입지", None)], title,
-                            "걸어서 닿는 거리, 직장까지 걸리는 시간, 공개된 환경 정보를 보여 드립니다.", 3))
+        # 공통 머리 H3: 다른 탭과 같은 한 줄 제목입니다. 경로 줄과 단계 칩은 두지 않습니다.
+        st.html(f'<h2 class="u-h3">{escape(title)}</h2>')
     addresses = {clean_address(r) for n in state.listings for r in n["rows"] if clean_address(r)}
     direct = "주소 직접 입력"
     known = [direct, DEMO, *sorted(addresses - {"", DEMO})]
@@ -2010,8 +1992,9 @@ def neighborhood(popup=False):
         if not empty:
             panel.caption("공고 탐색에서 찾은 주택을 고르거나, 이 칸에 주소나 건물명을 입력하고 Enter를 누르세요.")
             return
-        # 빠른 출발점: 공고에서 본 주소와 시연용 주소. 누르면 바로 그 주소로 분석합니다.
-        quick = [a for a in known if a != direct][:4]
+        # 빠른 출발점: 시연용 주소와 누구나 아는 장소. 누르면 바로 그 장소로 분석합니다.
+        # 주소 검색은 서비스 지역(서울·경기)만 받으므로 이 밖의 장소는 넣지 않습니다.
+        quick = [DEMO, "숙명여자대학교", "수원 KT 위즈파크"]
         with st.container(horizontal=True, horizontal_alignment="center", key="l_quick"):
             for index, address in enumerate(quick):
                 st.button(f"{DEMO} (시연용)" if address == DEMO else address, key=f"l_quick_{index}",
