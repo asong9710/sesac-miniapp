@@ -22,7 +22,7 @@ from subscription_api import fetch_house_types, fetch_subscription_notices, filt
 from notice_corrections import propose_payment_amount_corrections, review_payment_amount_correction
 
 PROCESSOR_VERSION = DOCUMENT_PROCESSOR_VERSION
-ANALYSIS_EXECUTION_VERSION = 6
+ANALYSIS_EXECUTION_VERSION = 7
 MAX_REVIEW_ATTEMPTS = 3
 CORE_FIELDS = {'payment_amount','resale_restriction','residence_obligation','rewinning_restriction'}
 
@@ -163,6 +163,10 @@ def prepare_analysis(key: NoticeKey, repo):
     evidence_version=content_version([bundle.version,contexts,PROCESSOR_VERSION,POLICY_VERSION,EXPERT_VERSION,ANALYSIS_EXECUTION_VERSION,sha256(SYSTEM.encode()).hexdigest()])
     outcome_id=fingerprint([asdict(key),bundle.version,evidence_version,POLICY_VERSION])
     previous=repo.get_record('outcome',outcome_id)
+    # 밀린 결과(superseded)는 결론이 아니라 그때 자료가 움직였다는 사정입니다. 그대로
+    # 두고 쓰면 다시 돌려도 영영 같은 말만 나옵니다. 디에이치 반포124가 그랬습니다.
+    if previous and previous.get('status')=='superseded':
+        previous=None
     if previous:
         if previous.get('status') == 'published':
             decision = repo.get_record('review',previous['analysis_id'])
@@ -223,11 +227,16 @@ def prepare_analysis(key: NoticeKey, repo):
             checkpoint={'analysis_id':draft['analysis_id'],'feedback':feedback,'attempts':attempts}
             repo.save_record('analysis_checkpoint',f'{outcome_id}:{attempts}',checkpoint)
         result['seconds']=perf_counter()-started
-        if not repo.finish_owned_job(lease):
+        # 밀린 결과로 끝났으면 작업을 done 으로 닫지 않습니다. done 인 작업은 다시 잡을 수
+        # 없어, 자료가 한 번 움직였다는 이유만으로 그 버전은 영영 분석되지 않습니다.
+        if not repo.finish_owned_job(lease, '자료 버전 변경' if result['status']=='superseded' else None):
             return {'status':'superseded','issues':['작업 소유권이 만료되어 결과를 저장하지 않았습니다.']}
         if result['status'] == 'held':
             repo.mark_status(key,'held',version=bundle.version)
-        repo.save_record('outcome',outcome_id,result)
+        # 밀린 결과는 남기지 않습니다. 남기면 다음에도 그대로 돌려주게 됩니다. 묵은
+        # 기록이 이미 있으면 덮어쓸 수 없으므로, 없을 때만 적습니다.
+        if result['status']!='superseded' and not repo.get_record('outcome',outcome_id):
+            repo.save_record('outcome',outcome_id,result)
         return result
     except Exception as exc:
         if attempt_pending:
