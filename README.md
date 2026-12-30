@@ -564,3 +564,4 @@ Codex 가 파일을 바꿀 때마다 아래 표에 한 줄씩 더합니다(AGENT
 | 2026-12-30 | 구조와 분량이 다른 공고문의 조건 추출 자동화 계획 | docs/notice-condition-extraction-plan.md, README.md | 공공임대 소득 기준과 청약 납부표를 시작으로 원문 탐색·범위 검증·평가·전환 순서를 정리함 |
 | 2026-12-30 | 임대 소득 기준과 청약 납부 일정 평가용 정답 만들기 | data/goldens/notice_condition_reference.json, scripts/check_condition_reference.py, README.md | 실제 PDF 6개의 적용 범위·값·근거와 해당 없음·미기재·오기 사례를 기록. 원본이 있는 환경에서 `uv run python scripts/check_condition_reference.py`로 재검증 |
 | 2026-12-30 | 동작 보라매역·진위역 파기 | document_sources.py, notice_conditions.py, subscription_conditions.py | 1쪽 단지 주요정보 상자를 테두리 표로 읽어 전매제한·거주의무·재당첨제한을 규칙으로 올리고, 검증을 통과한 상자 값을 모델 값보다 앞세움. 일곱 건 모두 공개 |
+| 2026-12-30 | 막힌 공고 진단 명령 만들기 | diagnose_subscriptions.py, test_diagnose_subscriptions.py | 청약 공고마다 막힌 단계·값·검증 사유를 한 번에 보여 주고, 아는 유형이면 고칠 곳을, 아니면 새 유형으로 알려 주는 명령을 더함 |
