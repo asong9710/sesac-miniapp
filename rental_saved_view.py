@@ -25,7 +25,7 @@ def render_saved_rental_links():
         if repo:
             repo.close()
     if ready:
-        with st.expander('저장된 공고 기준 확인'):
+        with st.container(key='saved_rules'), st.expander('살펴집이 확인을 마친 공고 기준 보기'):
             st.caption('보관 공고를 포함합니다. 모집 여부는 공식 공고에서 확인해 주세요.')
             for notice in ready:
                 query=urlencode({'rental_provider':notice['provider'],'rental_notice':notice['notice_id']})

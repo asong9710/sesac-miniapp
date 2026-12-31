@@ -62,7 +62,7 @@ else:
 
 
 def dialog_text(app):
-    return " ".join(h.proto.body for h in app.get("html") if "ev-" in h.proto.body)
+    return " ".join(h.proto.body for h in app.get("html") if any(k in h.proto.body for k in ("ev-", "q-", "s-qa")))
 
 
 def choose_amount(app, name, choice):
@@ -103,19 +103,19 @@ class EvidenceRefreshTests(TestCase):
         text = dialog_text(app)
         self.assertNotIn("공급 강동구", text)
         self.assertNotIn("신청 자치구 주민등록 미충족", text)
-        self.assertIn("추가 입력 필요", text)
+        self.assertIn("3가지만 확인하면 돼요", text)
         self.assertNotIn("금액은 정확히 몰라도", text)
         self.assertNotIn("고른 답은 다른 공고 비교", text)
         self.assertNotIn("확인 필요로 남겨 둘게요.", " ".join(c.value for c in app.caption))
 
     def test_open_dialog_rebuilds_gender_flags_instead_of_reusing_needs_gender(self):
         app = refresh_app("dorm", captured=True)
-        self.assertIn("성별을 입력하세요", dialog_text(app))
+        self.assertIn("입주자 성별을 알려 주세요", dialog_text(app))
         app.button_group(key="extra_gender").set_value("남성").run()
         self.assertFalse(app.exception)
         text = dialog_text(app)
-        self.assertIn("신청 가능성 있음", text)
-        self.assertNotIn("성별을 입력하세요", text)
+        self.assertIn("지금 조건으로 신청할 수 있어요", text)
+        self.assertNotIn("입주자 성별을 알려 주세요", text)
 
     def test_filter_does_not_close_dialog_when_amount_changes_status(self):
         app = refresh_app()
@@ -127,7 +127,7 @@ class EvidenceRefreshTests(TestCase):
         choose_amount(app, "세대 자동차가액", "none")
         self.assertFalse(app.exception)
         self.assertTrue(app.get("dialog"))
-        self.assertIn("신청 가능성 있음", dialog_text(app))
+        self.assertIn("지금 조건으로 신청할 수 있어요", dialog_text(app))
         self.assertIn("지원 가능 1", app.segmented_control(key="status_filter").options)
         self.assertTrue(any("이 분류에 해당하는 공고가 없어요" in m.value for m in app.info))
         # AppTest.run()은 전체 앱을 실행하므로 닫기 후와 같은 최신 집계도 확인합니다.
@@ -136,12 +136,12 @@ class EvidenceRefreshTests(TestCase):
         edit.click().run()
         choose_amount(app, "세대 합산 총자산", "over")
         self.assertTrue(app.get("dialog"))
-        self.assertIn("조건 미충족", dialog_text(app))
+        self.assertIn("지금 조건으로는 신청할 수 없어요", dialog_text(app))
         self.assertIn("지원 불가 1", app.segmented_control(key="status_filter").options)
         unknown = next(b for b in app.button if str(b.key).startswith("amount_idk_") and str(b.key).endswith("household_assets"))
         unknown.click().run()
         self.assertTrue(app.get("dialog"))
-        self.assertIn("추가 입력 필요", dialog_text(app))
+        self.assertIn("확인하면 돼요", dialog_text(app))
         self.assertIn("확인 필요 1", app.segmented_control(key="status_filter").options)
 
     def test_mismatching_gender_keeps_dialog_open_for_correction(self):
@@ -154,5 +154,5 @@ class EvidenceRefreshTests(TestCase):
         app.button(key="extra_edit_gender").click().run()
         app.button_group(key="extra_gender").set_value("남성").run()
         self.assertFalse(app.exception)
-        self.assertIn("신청 가능성 있음", dialog_text(app))
+        self.assertIn("지금 조건으로 신청할 수 있어요", dialog_text(app))
         self.assertIn("지원 가능 1", app.segmented_control(key="status_filter").options)

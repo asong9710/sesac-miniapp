@@ -144,6 +144,17 @@ def card_period(period):
     return f'{head} ~ ' + (f'{last.day}일' if (first.year, first.month) == (last.year, last.month) else f'{last.month}월 {last.day}일')
 
 
+def calendar_chip(calendar):
+    """카드 왼쪽 날짜: 날짜를 크게, 상태를 그 아래 알약에 적습니다. 공공임대와 분양 청약이 같이 씁니다.
+    오늘 마감은 빨강, 접수 중은 초록, 접수 전은 갈색, 일정 모름과 마감은 회색입니다."""
+    label = calendar['label']
+    tone = ('hot' if calendar['hot'] else 'open' if label == '접수 중' or label.startswith('마감 D-')
+            else '' if label.startswith('D-') else 'off')
+    day = f"{calendar['month']} {calendar['day']}일" if calendar['month'] else '날짜 없음'
+    text = f'시작 {label}' if label.startswith('D-') else label
+    return f'<div class="sub-cal{" " + tone if tone else ""}"><b>{escape(day)}</b><em>{escape(text)}</em></div>'
+
+
 def notice_card(name, kicker, line, calendar, verdict, rating, price, gap):
     """C1 카드: 왼쪽 달력으로 언제 접수하는지, 오른쪽 위 별로 점수를, 아래 두 칸으로 분양가와 시세 차이를 봅니다.
     '시세 확인됨' 같은 자료 상태 대신 결과를 바로 적습니다. gap 은 gap_label 의 (색, 글)입니다.
@@ -152,16 +163,14 @@ def notice_card(name, kicker, line, calendar, verdict, rating, price, gap):
     다섯 개 그리면 0점으로 읽혀, 아직 안 본 공고가 나쁜 공고처럼 보입니다."""
     title, tag = split_name(name)
     return (f'<div class="sub-card">{result_markup(rating, verdict)}<div class="sub-row">'
-            f'<div class="sub-cal{" hot" if calendar["hot"] else ""}"><small>{escape(calendar["month"]) or "&nbsp;"}</small>'
-            f'<b>{escape(calendar["day"])}</b><em>{escape(calendar["label"])}</em></div>'
-            f'<div class="sub-nm"><p class="u-kick">{escape(kicker)}</p><p class="sub-t">{escape(title)}</p>'
+            f'{calendar_chip(calendar)}<div class="sub-nm"><p class="u-kick">{escape(kicker)}</p><p class="sub-t">{escape(title)}</p>'
             + f'<p class="sub-m">{escape(line)}' + (f'<span class="sub-kind">{escape(tag)}</span>' if tag else '') + '</p></div></div>'
             + '<div class="sub-foot">' + card_cells([('분양가', price), ('비슷한 집 시세보다', gap[1], gap[0])])
             + '<span class="m-go">자세히 ›</span></div></div>')
 
 
 def card_cells(cells):
-    """카드의 값 칸입니다. 공공임대와 분양 청약이 같은 자리에 같은 모양으로 씁니다. 모르는 값도 칸을 비우지 않습니다.
+    """카드의 값 칸입니다. 공공임대와 분양 청약이 같은 자리에 같은 모양으로 씁니다.
     칸은 (이름, 값) 또는 (이름, 값, 색 이름)입니다."""
     out = ''
     for label, value, *tone in cells:
@@ -169,13 +178,6 @@ def card_cells(cells):
         out += (f'<div><dt>{escape(label)}</dt><dd{f" class={kind!r}" if kind else ""}>'
                 f'{escape(str(value or "공고문 확인"))}</dd></div>')
     return f'<dl class="c-cells">{out}</dl>'
-
-
-def dim_empty(key, counts):
-    """0건인 탭은 흐리게 둡니다. 누를 수는 있지만 볼 것이 있는 탭보다 앞서 보이지 않게 합니다."""
-    empty = [f'.st-key-{key} button:nth-of-type({i}):not([aria-checked="true"]) p' for i, count in enumerate(counts, 1) if not count]
-    if empty:
-        st.html(f'<style>{",".join(empty)}{{color:var(--faint)!important}}</style>')
 
 
 def expert_sheet(kind, report, evidence):
