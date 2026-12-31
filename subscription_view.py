@@ -11,7 +11,7 @@ from notice_processing import process_notice
 from subscription_experts import unsupported_walkability
 from subscription_conditions import exclusive_area
 from subscription_supply import route_selection, supply_selection, scope_allowed
-from subscription_summary import overview_table, summary_markup, summary_sentences, with_notice_rules
+from subscription_summary import compare_size_rows, gap_label, overview_table, question_markup, station_label, summary_markup, summary_sentences, with_notice_rules
 from subscription_special_analysis import special_result, prepare_special_analysis
 from figure_check import correct_figures
 from notice_publication import report_has_detailed_unit_counts, report_has_supply_conflict, report_has_merged_numbers, report_has_balcony_conflict, report_has_personal_eligibility, report_has_uninformative_recommendations, report_has_restriction_as_strength, report_has_duplicate_audience, report_has_verbose_recommendations, report_has_neutral_strengths
@@ -52,33 +52,17 @@ def citation_line(evidence):
     return f"{evidence.get('pdf_page','')}쪽 · {evidence.get('quote','')}"
 
 
-EXPERT_TITLES = {'market': '시세 전문가', 'location': '입지 전문가'}
+EXPERT_TITLES = {'market': '시세 의견', 'location': '입지 의견'}
 EXPERT_FIELDS = [('findings', '분석'), ('suitable_for', '대상과 전제'),
                  ('cautions', '한계'), ('decision_factors', '판단이 달라지는 조건')]
 EXPERT_TAGS = {'verified': ('ok', '자료 확인됨'), 'partial': ('part', '일부 자료 부족'),
                'needs_source': ('no', '자료 확인 필요'), 'needs_review': ('no', '보고서 확인 필요')}
 
 
-EXPERT_MARKS={'verified':('ok','✓'),'partial':('hold','△'),
-              'needs_source':('no','✗'),'needs_review':('no','✗')}
-STATUS_TONE={'published':'ok','needs_review':'hold','held':'hold',
-             'needs_source':'no','failed':'no','superseded':'hold','processing':'grey',
-             'not_applicable':'grey'}
-
-def expert_marks(analysis):
-    """시세·입지 두 전문가가 자료를 확인했는지 목록에서 바로 보이게 합니다.
-    보고서가 없으면 아직 못 본 것이므로 — 으로 둡니다. 없는 것을 좋게 적지 않습니다."""
-    reports=(analysis or {}).get('contexts',{}).get('expert_reports') or {}
-    marks=''
-    for kind,title in (('market','시세'),('location','입지')):
-        tone,sign=EXPERT_MARKS.get((reports.get(kind) or {}).get('status'),('grey','—'))
-        marks+=f'<span class="sub-tag {tone}">{title} {sign}</span>'
-    return marks
-
 
 def card_calendar(route, as_of):
-    """접수 시작일을 달력처럼 월·일로 보이고, 아래에 남은 날을 적습니다.
-    이미 접수가 열린 공고는 남은 날 대신 "접수 중"(마감일이면 "오늘 마감")으로 둡니다."""
+    """접수 시작일과 남은 날을 달력처럼 보입니다. 이미 접수가 열린 공고는 시작일 대신 마감일을 보입니다.
+    hot 은 오늘 마감인 공고뿐입니다."""
     from datetime import date
     def parse(value):
         try:
@@ -87,14 +71,12 @@ def card_calendar(route, as_of):
             return None
     start, end = parse(route.get('start')), parse(route.get('end'))
     if not start:
-        return {'month': '', 'day': '?', 'label': '일정 확인', 'live': False}
-    if as_of < start:
-        label, live = f'D-{(start - as_of).days}', False
-    elif end and as_of == end:
-        label, live = '오늘 마감', True
-    else:
-        label, live = '접수 중', True
-    return {'month': f'{start.month}월', 'day': str(start.day), 'label': label, 'live': live}
+        return {'month': '', 'day': '?', 'label': '일정 확인', 'hot': False}
+    day, label = start, f'D-{(start - as_of).days}'
+    if as_of >= start:
+        day = end or start
+        label = '접수 중' if not end or end < as_of else '오늘 마감' if end == as_of else f'마감 D-{(end - as_of).days}'
+    return {'month': f'{day.month}월', 'day': str(day.day), 'label': label, 'hot': label == '오늘 마감'}
 
 
 def card_price(items):
@@ -103,21 +85,21 @@ def card_price(items):
     if not prices:
         return '확인 필요'
     low, high = (money(value * 10000).replace(' 원', '') for value in (min(prices), max(prices)))
-    return low if low == high else f'{low} ~ {high}'
+    return low if low == high else f'{low}~{high}'
 
 
-def card_units(route_label, selection, models):
-    """이 공급 유형의 세대수와 공고 전체 세대수를 한 줄로 적습니다."""
-    def count(value):
-        try:
-            return int(str(value).replace(',', ''))
-        except (TypeError, ValueError):
-            return 0
-    whole = sum(count(row.get('SUPLY_HSHLDCO')) + count(row.get('SPSPLY_HSHLDCO')) for row in models or [])
-    if not selection.get('complete'):
-        return f'{route_label} 확인 필요' + (f' · 전체 {whole:,}세대' if whole else '')
-    own = f"{route_label} {selection['total']:,}"
-    return f'{own} · 전체 {whole:,}세대' if whole else f'{own}세대'
+def card_units(route_label, selection):
+    """이 공급 유형의 세대수입니다. 전체 세대수는 상세 팝업에 있습니다."""
+    return f"{route_label} {selection['total']:,}세대" if selection.get('complete') else f'{route_label} 세대수 확인 필요'
+
+
+def split_name(name):
+    """공고 이름 끝의 '(공공분양)(본청약)' 같은 공급 종류를 떼어 이름표로 씁니다. '(15차)'처럼 이름의 일부인 괄호는 둡니다."""
+    tags = []
+    while found := re.search(r'\s*\(([^()]*(?:청약|분양|취소|잔여|무순위)[^()]*)\)$', name):
+        tags.insert(0, found.group(1))
+        name = name[:found.start()]
+    return name, ' · '.join(tags)
 
 
 def card_stars(rating):
@@ -162,27 +144,31 @@ def card_period(period):
     return f'{head} ~ ' + (f'{last.day}일' if (first.year, first.month) == (last.year, last.month) else f'{last.month}월 {last.day}일')
 
 
-def notice_card(name, meta, calendar, verdict, rating, price, units, status_label, status_tone, marks, kicker=''):
-    """E4 카드: 왼쪽 달력 칩으로 언제 접수하는지, 오른쪽 위 별 다섯 칸으로 점수를,
-    아래 이름표 목록으로 분양가와 공급 세대를 봅니다. 시세·입지 칩은 접수 줄 바로 아래에 둡니다.
+def notice_card(name, kicker, line, calendar, verdict, rating, price, gap):
+    """C1 카드: 왼쪽 달력으로 언제 접수하는지, 오른쪽 위 별로 점수를, 아래 두 칸으로 분양가와 시세 차이를 봅니다.
+    '시세 확인됨' 같은 자료 상태 대신 결과를 바로 적습니다. gap 은 gap_label 의 (색, 글)입니다.
 
     별점은 분석이 공개돼 점수가 매겨진 공고에만 답니다. 점수가 없는데 빈 별을
     다섯 개 그리면 0점으로 읽혀, 아직 안 본 공고가 나쁜 공고처럼 보입니다."""
-    score = result_markup(rating, verdict)
-    status = '' if status_tone == 'ok' else f'<span class="sub-tag {status_tone}">{escape(status_label)}</span>'
-    return (f'<div class="sub-card">{score}<div class="sub-row">'
-            f'<div class="sub-cal{" live" if calendar["live"] else ""}"><small>{escape(calendar["month"]) or "&nbsp;"}</small>'
+    title, tag = split_name(name)
+    return (f'<div class="sub-card">{result_markup(rating, verdict)}<div class="sub-row">'
+            f'<div class="sub-cal{" hot" if calendar["hot"] else ""}"><small>{escape(calendar["month"]) or "&nbsp;"}</small>'
             f'<b>{escape(calendar["day"])}</b><em>{escape(calendar["label"])}</em></div>'
-            f'<div class="sub-nm">' + (f'<p class="u-kick">{escape(kicker)}</p>' if kicker else '') + f'<p class="sub-t">{escape(name)}</p><p class="sub-m">{escape(meta)}</p>'
-            f'<div class="sub-bar">{status}{marks}</div></div></div>'
-            + card_cells([('분양가', price), ('공급 세대', units)]) + '<span class="m-go">자세히 ›</span></div>')
+            f'<div class="sub-nm"><p class="u-kick">{escape(kicker)}</p><p class="sub-t">{escape(title)}</p>'
+            + f'<p class="sub-m">{escape(line)}' + (f'<span class="sub-kind">{escape(tag)}</span>' if tag else '') + '</p></div></div>'
+            + '<div class="sub-foot">' + card_cells([('분양가', price), ('비슷한 집 시세보다', gap[1], gap[0])])
+            + '<span class="m-go">자세히 ›</span></div></div>')
 
 
-def card_cells(pairs):
-    """카드의 값 칸입니다. 공공임대와 분양 청약이 같은 자리에 같은 모양으로 씁니다. 모르는 값도 칸을 비우지 않습니다."""
-    return '<dl class="c-cells">' + ''.join(
-        f'<div><dt>{escape(label)}</dt><dd{"" if value else " class=\'unk\'"}>{escape(str(value or "공고문 확인"))}</dd></div>'
-        for label, value in pairs) + '</dl>'
+def card_cells(cells):
+    """카드의 값 칸입니다. 공공임대와 분양 청약이 같은 자리에 같은 모양으로 씁니다. 모르는 값도 칸을 비우지 않습니다.
+    칸은 (이름, 값) 또는 (이름, 값, 색 이름)입니다."""
+    out = ''
+    for label, value, *tone in cells:
+        kind = 'unk' if not value else tone[0] if tone else ''
+        out += (f'<div><dt>{escape(label)}</dt><dd{f" class={kind!r}" if kind else ""}>'
+                f'{escape(str(value or "공고문 확인"))}</dd></div>')
+    return f'<dl class="c-cells">{out}</dl>'
 
 
 def dim_empty(key, counts):
@@ -342,7 +328,7 @@ def safety_margin(comparison):
     return 0, '분양가와 주변 중위 실거래가가 같습니다.'
 
 
-REPORT_TABS = ['요약', '시세 전문가', '입지 전문가', '돈', '원문']
+REPORT_TABS = ['요약', '시세', '입지', '납부 일정', '원문']
 
 
 def unit_label(scope):
@@ -355,23 +341,32 @@ def _short_money(value):
     return money(value).replace(' 원', '')
 
 
-def price_bars(comparisons):
-    """주택형마다 분양가(노란 막대)와 비교 거래 중위가(먹색 선)를 한 줄씩 그립니다.
-    13번 되풀이되던 비교 문단을 그림 한 장으로 바꿉니다. 중위가가 없는 줄은 막대만 둡니다."""
-    rows = [(unit_label((c.get('comparison') or {}).get('unit_scope')), c.get('supply_price_won'), c.get('median_price_won'))
-            for c in comparisons]
-    rows = [(label, price, median) for label, price, median in rows if type(price) is int]
+def price_table(comparisons):
+    """시세 탭의 표입니다. 같은 크기의 타입을 한 줄로 묶어 분양가 · 거래 중간값 · 차이를 나란히 적습니다."""
+    rows = compare_size_rows(comparisons)
     if not rows:
         return ''
-    top = max(max(price, median if type(median) is int else 0) for _, price, median in rows) or 1
-    out = ''
-    for label, price, median in rows:
-        mark = (f'<i class="md" style="left:{median / top * 100:.1f}%" title="중위 거래가 {_short_money(median)}"></i>'
-                if type(median) is int else '')
-        out += (f'<div class="rb"><span>{escape(label)}</span><p><i class="pr" style="width:{price / top * 100:.1f}%"></i>{mark}</p>'
-                f'<b>{escape(_short_money(price))}</b></div>')
-    return ('<div class="rb-box"><p class="rb-h">주택형별 비교</p>' + out +
-            '<p class="rb-lg">막대 = 최고 분양가 · 먹색 선 = 비교 거래 중위가</p></div>')
+    body, tones = '', set()
+    for row in rows:
+        gap = row['gap']
+        tone = 'unk' if gap is None else 'lo' if gap < 0 else 'hi' if gap else ''
+        tones.add(tone)
+        word = '비교할 자료 부족' if gap is None else f"{_short_money(abs(gap))} {'낮음' if gap < 0 else '높음'}" if gap else '같음'
+        median = f"{_short_money(row['median'])}<small>{row['deals']}건</small>" if gap is not None else f"—<small>{row['deals']}건</small>"
+        kinds = f"<small>{escape('·'.join(row['kinds']))}</small>" if row['kinds'] else ''
+        price = _short_money(row['price']) if row['price'] is not None else '확인 필요'
+        body += (f"<tr><th scope=\"row\">{escape(row['size'])}㎡{kinds}</th><td>{price}</td><td>{median}</td>"
+                 f'<td class="{tone}">{word}</td></tr>')
+    head = {frozenset({'lo'}): '모든 면적이 비슷한 집의 거래 중간값보다 낮아요',
+            frozenset({'hi'}): '모든 면적이 비슷한 집의 거래 중간값보다 높아요',
+            frozenset({'lo', 'unk'}): '비교할 수 있는 면적은 모두 거래 중간값보다 낮아요',
+            frozenset({'hi', 'unk'}): '비교할 수 있는 면적은 모두 거래 중간값보다 높아요',
+            frozenset({'unk'}): '비교할 거래가 부족해 시세를 견주지 못했어요'}.get(frozenset(tones), '면적마다 시세와의 차이가 달라요')
+    thin = [f"{row['size']}㎡" for row in rows if row['gap'] is not None and row['deals'] < 5]
+    note = '같은 면적의 여러 타입은 가장 비싼 분양가로 견줬습니다.' + (
+        f" {'·'.join(dict.fromkeys(thin))}는 거래가 5건도 안 돼 참고만 하세요." if thin else '')
+    return (f'<p class="x-lead">{head}</p><table class="x-mk"><thead><tr><th>전용면적</th><th>분양가 (최고가)</th><th>거래 중간값</th>'
+            f'<th>차이</th></tr></thead><tbody>{body}</tbody></table><p class="x-note">{note}</p>')
 
 
 def place_bars(places, limit=400):
@@ -388,14 +383,16 @@ def place_bars(places, limit=400):
 
 
 def expert_brief(kind, report, evidence):
-    """그래프 아래에 두는 핵심 세 줄입니다. 분석 두 줄과 한계 한 줄만 먼저 보이고, 나머지는 '더 보기'에 그대로 둡니다."""
-    tone, label = EXPERT_TAGS.get(report.get('status'), ('no', '확인 필요'))
+    """입지 그래프 아래에 두는 핵심 세 줄입니다. 분석 두 줄과 한계 한 줄만 먼저 보이고, 나머지는 '의견 전체 보기'에 둡니다."""
     texts = {field: [str(item['text']) for item in report.get(field) or [] if item.get('text')] for field, _ in EXPERT_FIELDS}
-    lines = [('분석', text) for text in texts['findings'][:2]] + [('한계', text) for text in texts['cautions'][:1]]
+    lines = [('', text) for text in texts['findings'][:2]] + [(' class="lim"', text) for text in texts['cautions'][:1]]
     if lines:
-        st.html(f'<div class="x-brief"><p class="x-h">{escape(EXPERT_TITLES.get(kind, kind))}<span class="x-tag {tone}">{escape(label)}</span></p><dl>'
-                + ''.join(f'<dt>{name}</dt><dd>{escape(text)}</dd>' for name, text in lines) + '</dl></div>')
-    with st.expander('전문가 소견 더 보기', expanded=not lines):
+        st.html('<div class="x-brief">' + ''.join(f'<p{tone}>{escape(text)}</p>' for tone, text in lines) + '</div>')
+    expert_more(kind, report, evidence, not lines)
+
+
+def expert_more(kind, report, evidence, expanded=False):
+    with st.expander(EXPERT_TITLES[kind] + ' 전체 보기', expanded=expanded):
         st.html('<div class="op one">' + expert_sheet(kind, report, evidence) + '</div>')
 
 
@@ -416,17 +413,45 @@ def source_tables(entries):
         st.html(f'<div class="x-scroll"><table class="x-src"><tbody>{body}</tbody></table></div>')
 
 
-def payment_rows(unit):
-    """한 주택형·층의 회차를 계약금 → 중도금 → 잔금 이름을 붙여 표로 만듭니다."""
-    payments = unit.get('payments', [])
-    rows = []
+def order_payments(unit):
+    """회차를 내는 날 순서로 놓고 이름을 붙입니다: [(이름, 회차)].
+
+    공고문 표에서 잔금이 먼저 읽히는 공고가 있어, 놓인 순서로 이름을 짐작하지 않습니다.
+    계약 당일 회차와 입주 때 내는 회차를 먼저 가리고, 그런 표시가 없을 때만 처음과 끝으로 봅니다."""
+    payments = list(unit.get('payments') or [])
+    moving = lambda p: p.get('due_kind') == 'move_in_month' or '입주' in str(p.get('due_description') or '')
+    marked = any(p.get('days_after_contract') == 0 for p in payments)
+    if marked:
+        # 날짜를 모르는 회차가 섞이면 원래 순서를 지키고, 계약 당일과 입주 회차만 처음과 끝으로 보냅니다.
+        dated = all(p.get('date') or p.get('due_from') for p in payments)
+        payments.sort(key=lambda p: (0 if p.get('days_after_contract') == 0 else 2 if moving(p) else 1,
+                                     str(p.get('date') or p.get('due_to') or p.get('due_from')) if dated else ''))
+    price, paid = unit.get('price_won'), 0
+    out, middle = [], 0
     for index, payment in enumerate(payments):
-        if index == 0:
+        amount = payment.get('amount_won')
+        first = payment.get('days_after_contract') == 0 if marked else index == 0
+        last = index == len(payments) - 1 and index > 0
+        if first:
             name = '계약금'
-        elif index == len(payments) - 1 and len(payments) > 1:
+            paid += amount if type(amount) is int else 0
+        elif last and (moving(payment) or not marked or payment.get('date')):
             name = '잔금'
+        elif (index == 1 and payment.get('days_after_contract') and type(price) is int and type(amount) is int
+              and (paid + amount) * 10 in (price, price * 2)):
+            # 계약 때 일부만 내고 며칠 뒤 나머지를 채워 분양가의 10%나 20%가 되는 회차입니다.
+            name = '계약금 나머지'
         else:
-            name = f'중도금 {index}회'
+            middle += 1
+            name = f'중도금 {middle}회'
+        out.append((name, payment))
+    return out
+
+
+def payment_rows(unit):
+    """한 주택형·층의 회차를 표로 만듭니다."""
+    rows = []
+    for name, payment in order_payments(unit):
         when = payment.get('date') or (f"{payment.get('due_from')} ~ {payment.get('due_to')}" if payment.get('due_from')
                                        else payment.get('due_description') or '날짜 확인 못 함')
         # 2027-01-30 은 다른 화면과 같은 꼴(2027. 1. 30.)로 적습니다.
@@ -437,7 +462,7 @@ def payment_rows(unit):
 
 def payment_table(unit, rows):
     """회차 표를 직접 그립니다. 금액은 오른쪽에 맞추고, 금액을 모두 아는 때만 합계 줄을 붙입니다."""
-    amounts = [payment.get('amount_won') for payment in unit.get('payments', [])]
+    amounts = [payment.get('amount_won') for _, payment in order_payments(unit)]
     body = ''.join(f"<tr><td>{escape(row['회차'])}</td><td>{escape(str(row['언제']))}</td>"
                    f"<td class=\"n\">{escape(_short_money(amount) if type(amount) is int else row['금액'])}</td></tr>"
                    for row, amount in zip(rows, amounts))
@@ -446,11 +471,12 @@ def payment_table(unit, rows):
     return f'<table class="u-tb"><tr><th>회차</th><th>언제</th><th class="n">금액</th></tr>{body}{total}</table>'
 
 
-def render_analysis(analysis, selection=None, all_rows=None, source_footer=None, route_label='특별공급', models=None, base_facts=None):
-    """상세 보고서를 요약 · 시세 전문가 · 입지 전문가 · 돈 · 원문 다섯 탭으로 나눕니다.
+def render_analysis(analysis, selection=None, all_rows=None, source_footer=None, route_label='특별공급', models=None, base_facts=None, supply_box=None):
+    """상세 보고서를 요약 · 시세 · 입지 · 납부 일정 · 원문 다섯 탭으로 나눕니다.
 
     한 장에 모두 쌓으면 회차별 현금 부담만 수십 개, 같은 주의 문장이 주택형마다 되풀이돼
-    결론까지 닿기 어렵습니다. 요약 탭은 짧게 두고, 근거는 그 근거를 쓴 전문가 탭에 둡니다."""
+    결론까지 닿기 어렵습니다. 요약 탭은 짧게 두고, 근거는 그 근거를 쓴 전문가 탭에 둡니다.
+    supply_box 는 공급 위치와 주택형별 세대수를 그리는 함수로, 한눈에 보기 표 바로 아래에 둡니다."""
     import copy
     analysis = copy.deepcopy(analysis)
     partial = bool(selection is not None and (selection.get("unknown") or len(selection["items"]) != len(all_rows or [])))
@@ -481,20 +507,21 @@ def render_analysis(analysis, selection=None, all_rows=None, source_footer=None,
         # 특별공급 분석에는 일반공급 물량이 빠져 있어, 공고 전체 물량은 카드와 같은 청약홈 자료로 채웁니다.
         whole = {kind: supply_selection(models or [], kind)['total'] for kind in ('special', 'general')}
         facts['supply_totals'] = {**(facts.get('supply_totals') or {}), **{kind: n for kind, n in whole.items() if n is not None}}
-        # 결론 → 추천·비추천 → 한눈에 보기 → 위험. 문장은 저장된 자료로만 만들어 유형별로 걸러도 그대로 맞습니다.
-        st.html(summary_markup(summary_sentences(facts, contexts, selection, route_label, today()))
-                + overview_table(with_notice_rules(facts, base_facts), selection, route_label))
+        # 네 가지 질문과 답 → 추천·비추천 → 한눈에 보기 → 접어 둔 세부. 문장은 저장된 자료로만 만듭니다.
+        ruled = with_notice_rules(facts, base_facts)
+        st.html(question_markup(ruled, contexts, selection)
+                + summary_markup(summary_sentences(facts, contexts, selection, route_label, today()))
+                + overview_table(ruled, selection, route_label))
+        if supply_box:
+            supply_box()
         if partial:
             st.caption('위험과 분석 원문은 공고 전체 기준이라 이 공급 유형에서는 표시하지 않습니다.')
         else:
             risks = [item for item in analysis.get('risks') or [] if item]
             if risks:
-                st.html('<div class="rp-col risk"><p>확인할 위험</p><ul>' +
-                        ''.join(f'<li>{escape(str(item))}</li>' for item in risks[:2]) + '</ul></div>')
-                if len(risks) > 2:
-                    with st.expander(f'위험 {len(risks) - 2}개 더 보기'):
-                        for item in risks[2:]:
-                            st.write('• ' + _plain_report_text(item))
+                with st.expander(f'확인할 위험 {len(risks)}개'):
+                    for item in risks:
+                        st.write('• ' + _plain_report_text(item))
             with st.expander('분석 원문 전체 보기'):
                 st.write(_plain_report_text(analysis.get('summary', '')))
                 for heading, field in [('이런 분에게 추천', 'recommended_for'), ('이런 경우 신중하게', 'caution_for'), ('장점', 'strengths'),
@@ -506,21 +533,16 @@ def render_analysis(analysis, selection=None, all_rows=None, source_footer=None,
                         for item in items:
                             st.write('• ' + _plain_report_text(item))
             if facts.get('verification_warnings'):
-                st.caption('일부 선택 기준은 원문 확인이 끝나지 않아 결론에서 제외하거나 확인 필요로 표시했습니다.')
+                st.caption('공고문에서 끝까지 확인하지 못한 기준은 결론에서 빼거나 “공고문에서 확인”으로 적었습니다.')
 
     with market_tab:
         comparisons = (contexts.get('market') or {}).get('unit_comparisons') or []
-        # 그래프를 먼저 넓게 보고, 아래에서 핵심 세 줄을 읽습니다.
         if comparisons:
-            st.html(price_bars(comparisons))
+            st.html(price_table(comparisons))
         else:
             st.caption('비교할 실거래 자료가 없습니다.')
-        if reports.get('market'):
-            expert_brief('market', reports['market'], evidence)
-        else:
-            st.caption('시세 전문가 소견이 아직 없습니다.')
         if comparisons:
-            with st.expander('주택형별 비교 거래 자세히'):
+            with st.expander('비교한 거래 보기'):
                 for comparison in comparisons:
                     target = comparison.get('comparison') or {}
                     price, median = comparison.get('supply_price_won'), comparison.get('median_price_won')
@@ -548,6 +570,10 @@ def render_analysis(analysis, selection=None, all_rows=None, source_footer=None,
                 source = (contexts.get('market') or {}).get('source_url')
                 if source:
                     st.link_button('국토교통부 실거래 자료 출처', source)
+        if reports.get('market'):
+            expert_more('market', reports['market'], evidence)
+        else:
+            st.caption('시세 의견이 아직 없습니다.')
 
     with location_tab:
         location = contexts.get('location') or {}
@@ -559,12 +585,14 @@ def render_analysis(analysis, selection=None, all_rows=None, source_footer=None,
         if reports.get('location'):
             expert_brief('location', reports['location'], evidence)
         else:
-            st.caption('입지 전문가 소견이 아직 없습니다.')
+            st.caption('입지 의견이 아직 없습니다.')
         if bars:
-            for note in location.get('limitations') or []:
-                st.caption(note)
+            limits = [str(note) for note in location.get('limitations') or []]
+            if limits:
+                st.caption(' · '.join(limits))
 
     with money_tab:
+        notes = []
         units = facts.get('unit_plans', [])
         scenarios = {s.get('unit_scope'): s for s in (contexts.get('cash_plan') or {}).get('scenarios', [])}
         if units:
@@ -578,10 +606,10 @@ def render_analysis(analysis, selection=None, all_rows=None, source_footer=None,
             else:
                 st.write('확인 못 함 · 공고문 납부표의 금액 또는 일정 확인이 필요합니다.')
             if unit.get('cost_scope'):
-                st.caption(unit['cost_scope'])
+                notes.append(str(unit['cost_scope']))
             scenario = scenarios.get(unit.get('unit_scope'))
             if scenario and scenario.get('status') == 'range':
-                st.caption(f"확인된 납부금 합계 {money(scenario.get('known_total_won', 0))} · 납부 가능 구간 기준이며 일별 최대 현금은 계산하지 않았습니다.")
+                notes.append('날짜가 기간으로 적힌 회차가 있어 하루에 필요한 최대 현금은 계산하지 않았습니다')
             elif scenario and scenario.get('max_cash_need_won') is not None:
                 st.write(f"최대 필요 현금 {money(scenario['max_cash_need_won'])} · {scenario['scope']}")
                 st.dataframe(scenario['schedule'], hide_index=True)
@@ -598,8 +626,11 @@ def render_analysis(analysis, selection=None, all_rows=None, source_footer=None,
                     for rule in selected) + '</dl></div>')
         regulation = facts.get('regulation') or {}
         if regulation:
-            st.caption('공고 지역 규제 정보: ' + ('청약홈 API 확인 완료' if regulation.get('status') == 'verified' else '공고별 공식 자료에서 확인 필요'))
-            st.caption('개인별 LTV·DSR 및 실제 대출 가능액: 별도 금융기관 심사 필요')
+            if regulation.get('status') != 'verified':
+                notes.append('이 지역의 규제는 공고별 공식 자료에서 확인해야 합니다')
+            notes.append('실제 대출 가능액은 금융기관 심사로 정해집니다')
+        if notes:
+            st.caption('. '.join(notes) + '.')
         with st.expander('내 현금과 비교하기 · 선택'):
             budget = st.number_input('마련 가능한 현금(만원)', min_value=0, value=0, key='cash_' + key)
             if st.button('현금 차이 확인', key='compare_' + key):
@@ -675,9 +706,9 @@ def notice_detail(item, group):
     if notice.get('house_manage_no'):
         endpoint='selectAPTRemndrLttotPblancDetailView.do' if route['kind']=='residual' else 'selectAPTLttotPblancDetailView.do'
         url=f"https://www.applyhome.co.kr/ai/aia/{endpoint}?houseManageNo={notice['house_manage_no']}&pblancNo={notice['pblanc_no']}"
-        link=f'<a href="{escape(url)}" target="_blank" rel="noopener noreferrer">청약홈 공식 공고 ↗</a>'
-    st.html(f'<div class="u-dh"><div><p class="u-kick">{escape(item.get("kicker",""))} · {escape(item.get("meta",""))}</p>'
-            f'<p class="u-dtitle">{escape(notice["name"])}</p><p class="u-dlinks">{link}</p></div>'
+        link=f' · <a href="{escape(url)}" target="_blank" rel="noopener noreferrer">공식 공고 ↗</a>'
+    st.html(f'<div class="u-dh s-dh"><div><p class="u-kick">{escape(item.get("kicker",""))} · {escape(item.get("meta",""))}{link}</p>'
+            f'<p class="u-dtitle">{escape(notice["name"])}</p></div>'
             f'{result_markup(item.get("rating"), item.get("verdict"))}</div>')
     try:
         repo=open_repository()
@@ -685,13 +716,14 @@ def notice_detail(item, group):
         st.error('분석 저장소에 연결하지 못했습니다.')
         return
     try:
-        with st.expander('공급 위치 · '+route['label']+' 주택형별 공급'):
-            st.write('공급 위치: '+notice['address'])
-            if selection['items']:
-                st.caption('층별 분양가·납부금은 해당 주택형의 공고문 전체 가격표이며, 각 층이 이 공급 유형에 배정됐다는 뜻은 아닙니다.')
-                st.dataframe([{'주택형': item['type'], '공급 세대수': item['count'], '최고 분양가': money(item['price']*10000) if item['price'] is not None else '확인 필요'} for item in selection['items']], hide_index=True)
-            if not selection['complete']:
-                st.caption('공급 유형별 물량을 확인하지 못한 주택형은 표시하지 않습니다. 청약홈 원문을 확인해 주세요.')
+        def supply_box():
+            with st.expander(route['label']+' 주택형별 공급 세대'):
+                st.write('공급 위치: '+notice['address'])
+                if selection['items']:
+                    st.caption('층별 분양가·납부금은 해당 주택형의 공고문 전체 가격표이며, 각 층이 이 공급 유형에 배정됐다는 뜻은 아닙니다.')
+                    st.dataframe([{'주택형': item['type'], '공급 세대수': item['count'], '최고 분양가': money(item['price']*10000) if item['price'] is not None else '확인 필요'} for item in selection['items']], hide_index=True)
+                if not selection['complete']:
+                    st.caption('공급 유형별 물량을 확인하지 못한 주택형은 표시하지 않습니다. 청약홈 원문을 확인해 주세요.')
         # 단추는 원문 탭 맨 아래에 있고, 눌리면 표시만 남깁니다. 대화창이 다시 그려질 때 여기서 실행합니다.
         base_requested = st.session_state.pop(pipeline_flag, False)
         if base_requested:
@@ -762,12 +794,13 @@ def notice_detail(item, group):
                           on_click=st.session_state.update,kwargs={pipeline_flag:True})
 
         if analysis and route['kind']=='special' and scoped and scoped.get('status')=='published':
-            render_analysis(scoped['analysis'],source_footer=operator_tools,models=models,base_facts=analysis.get('facts'))
+            render_analysis(scoped['analysis'],source_footer=operator_tools,models=models,base_facts=analysis.get('facts'),supply_box=supply_box)
         elif analysis and route['kind']!='special':
-            render_analysis(analysis,selection,models,source_footer=operator_tools,route_label=route['label'],models=models)
+            render_analysis(analysis,selection,models,source_footer=operator_tools,route_label=route['label'],models=models,supply_box=supply_box)
         else:
             st.info('특별공급에 해당하는 주택형으로 분석·검토가 완료되면 추천과 결론이 표시됩니다.' if analysis
                     else '원문 검증과 검토가 끝난 분석에만 결론과 별점이 표시됩니다.')
+            supply_box()
             operator_tools()
     finally:
         repo.close()
@@ -799,7 +832,11 @@ def render_subscription_page():
         return (card['route'].get('group',card['route']['kind'])==name
                 and (name!='special' or has_special_supply(card['notice'])))
     counts={name:sum(in_group(c,name) for c in cards) for name in GROUPS}
-    group=st.session_state.get('subscription_group') or 'special'
+    # 볼 공고가 없는 유형은 탭에서 뺍니다. 모두 비었을 때만 특별공급 하나를 남깁니다.
+    tabs=[name for name in GROUPS if counts[name]] or ['special']
+    if st.session_state.get('subscription_group') not in tabs:
+        st.session_state.pop('subscription_group',None)
+    group=st.session_state.get('subscription_group') or tabs[0]
     filtered=[c for c in cards if in_group(c,group)]
     # 공통 머리 H3: 제목 한 줄과 오른쪽 끝 정렬, 아래에 건수가 붙은 밑줄 탭입니다.
     with st.container(horizontal=True, vertical_alignment='bottom', key='u_head_sub'):
@@ -807,10 +844,8 @@ def render_subscription_page():
         total=len({c['notice']['notice_id'] for c in cards if any(in_group(c,name) for name in GROUPS)})
         st.html(f'<h2 class="u-h3">분양 청약 {total}건</h2>')
         order=st.selectbox('공고 정렬',['별점순','마감 임박순'],key='subscription_sort',label_visibility='collapsed',width=190)
-    group=st.segmented_control('공급 유형',list(GROUPS),format_func=lambda g: f'{GROUPS[g]} {counts[g]}',
-                               default='special',required=True,key='subscription_group',label_visibility='collapsed')
-    dim_empty('subscription_group',[counts[name] for name in GROUPS])
-    st.caption('서울·경기에서 앞으로 3주 안에 접수가 있는 공고입니다.')
+    group=st.segmented_control('공급 유형',tabs,format_func=lambda g: f'{GROUPS[g]} {counts[g]}',
+                               default=tabs[0],required=True,key='subscription_group',label_visibility='collapsed')
     if not filtered:
         st.info('앞으로 3주 안에 접수가 있는 이 유형의 공고가 없습니다.')
         return
@@ -850,16 +885,14 @@ def render_subscription_page():
             # 결론 한 줄입니다. 별점은 공개된 분석에만 답니다.
             verdict_text = (card_analysis['verdict'] if card_analysis
                             else (scope_fallback if analysis and route['kind']=='special' else fallback))
-            # 특별공급 카드의 배지는 특별공급 분석의 상태를 따릅니다. 공고 전체 분석이
-            # 공개됐어도 이 유형의 검토가 멈춰 있으면 "분석 공개 완료"라 적을 수 없습니다.
-            card_status = (scoped.get('status') if route['kind'] == 'special' and scoped
-                           else processing['status'])
+            places = (card_analysis or {}).get('contexts') or {}
             prepared.append({'notice':notice,'route':route,'key':key,'analysis':analysis,'current':current,
                              'models':models,'selection':selection,'scoped':scoped,
                              'rating':(card_analysis or {}).get('rating'),'verdict':verdict_text,
-                             'status':card_status,'marks':expert_marks(card_analysis),
-                             'kicker':f"{route['label']} · {len(selection['items'])}개 주택형",
-                             'meta':f"{card['region']} · 접수 {card_period(card['period'])}"})
+                             'gap':gap_label(places.get('market'),selection),
+                             'station':station_label(places.get('location')),
+                             'kicker':f"{card['region']} · {card_units(route['label'],selection)}",
+                             'meta':f"접수 {card_period(card['period'])}"})
         # 별점이 높은 공고부터 봅니다. 마감이 급하면 접수일 순으로 바꿉니다.
         if order=='별점순':
             prepared.sort(key=lambda item: (-(item['rating'] or 0), str(item['route'].get('start') or '9999-99-99')))
@@ -870,13 +903,14 @@ def render_subscription_page():
             with columns[index%2], st.container(key=f"subcard_{item['notice']['notice_id']}_{group}"):
                 notice,route,key,analysis,current,models,selection,scoped=(item[name] for name in
                     ('notice','route','key','analysis','current','models','selection','scoped'))
-                st.html(notice_card(
-                    notice['name'], item['meta'], card_calendar(route,today_value), item['verdict'], item['rating'],
-                    card_price(selection['items']), card_units(route['label'],selection,models),
-                    STATUS.get(item['status'],'분석 준비 중'), STATUS_TONE.get(item['status'],'grey'), item['marks'], item['kicker']))
+                # 하루만 받는 접수는 달력에 다 있으므로, 여러 날일 때만 기간을 함께 적습니다.
+                line=item['station']+(' · '+item['meta'] if '~' in item['meta'] else '')
+                st.html(notice_card(notice['name'],item['kicker'],line,card_calendar(route,today_value),item['verdict'],
+                                    item['rating'],card_price(selection['items']),item['gap']))
                 # 공공임대 카드처럼 카드 전체를 덮는 보이지 않는 단추입니다. 화면 읽기 프로그램은 이 이름을 읽습니다.
                 if st.button(f"상세 · {notice['name']}",key=f"sub_open_{notice['notice_id']}_{group}",width='stretch'):
                     notice_detail(item,group)
+        st.caption('서울·경기에서 앞으로 3주 안에 접수가 있는 공고입니다. 역까지는 직선거리이고, 시세는 비슷한 집의 최근 거래 중간값입니다.')
     finally:
         repo.close()
 
