@@ -24,8 +24,9 @@ def _lease_fixture():
     return gold, source, document
 
 
-def test_rental_pipeline_sends_income_table_candidates_to_reviewer(monkeypatch):
+def test_rental_pipeline_sends_income_table_candidates_to_reviewer(tmp_path, monkeypatch):
     import rental_pipeline
+    from notice_repository import NoticeRepository
 
     gold, source, document = _lease_fixture()
     key = NoticeKey('공공임대', 'lease1')
@@ -33,29 +34,18 @@ def test_rental_pipeline_sends_income_table_candidates_to_reviewer(monkeypatch):
                           facts={'title': source['title']})
     captured = {}
 
-    class Repo:
-        def get_published(self, _key):
-            return None
-
-        def reserve_attempt(self, *_args):
-            return True
-
-        def save_analysis(self, draft):
-            captured['draft'] = draft
-
-        def save_review(self, decision):
-            captured['decision'] = decision
-
-        def publish_rental_rules(self, decision, snapshot):
-            captured['snapshot'] = snapshot
-            return True
-
+    # 작업 소유권·정정 확인까지 거치도록 임시 폴더의 실제 저장소를 씁니다.
+    repo = NoticeRepository(tmp_path / 'housing.sqlite')
+    repo.save_bundle(bundle)
     monkeypatch.setattr(rental_pipeline, 'resolve_notice_bundle', lambda *_a, **_k: bundle)
     monkeypatch.setattr(rental_pipeline, 'prepare_documents', lambda *_a: [document])
     rules = RuleSet(key, bundle.version, [])
     monkeypatch.setattr(rental_pipeline, 'get_or_extract_rules', lambda *_a, **_k: rules)
     monkeypatch.setattr(rental_pipeline, 'validate_rules', lambda *_a, **_k: ValidationReport(True))
     monkeypatch.setattr(rental_pipeline, 'build_rental_rules', lambda _bundle, value: value)
+    # 표 후보를 검토자에게 넘기는지만 봅니다. 기준 누락 관문은 test_rental_coverage.py 가 확인합니다.
+    monkeypatch.setattr(rental_pipeline, 'build_rental_coverage',
+                        lambda *_a, **_k: {'publishable': True, 'source_unresolved': []})
 
     def approve(draft, _facts, _bundle):
         crosscheck = draft['facts']['income_candidate_crosscheck']
@@ -70,7 +60,7 @@ def test_rental_pipeline_sends_income_table_candidates_to_reviewer(monkeypatch):
 
     monkeypatch.setattr(rental_pipeline, 'review_rental_rules', approve)
     outcome = rental_pipeline.process_rental_notice(
-        {'provider': '공공임대', 'notice_id': 'lease1', 'title': source['title']}, Repo())
+        {'provider': '공공임대', 'notice_id': 'lease1', 'title': source['title']}, repo)
 
     assert outcome['status'] == 'published'
     assert captured['crosscheck']['candidate_count'] == 14
