@@ -3,6 +3,7 @@ from datetime import date
 from calendar import monthrange
 from statistics import median
 import os
+import re
 import json
 from pathlib import Path
 from functools import lru_cache
@@ -111,13 +112,16 @@ def _legal_dong_reference():
 
 
 def _resolve_from_official_codes(address):
-    tokens=str(address or '').split()
+    # "거모동, 군자동 일원"처럼 쉼표로 여러 동을 적은 주소는 맨 앞 동을 씁니다. 쉼표가 붙은 채로
+    # 견주면 앞 동은 빠지고 뒤에 적힌 옆 동의 시세를 가져옵니다.
+    tokens=re.sub(r'([가-힣]+동\d*가?)\s*,\s*(?:[가-힣]+동\d*가?\s*,\s*)*[가-힣]+동\d*가?(?=\s|$)',r'\1',str(address or '')).split()
     if not tokens:
         return None
     province={'서울':'서울특별시','서울특별시':'서울특별시','경기':'경기도','경기도':'경기도'}.get(tokens[0])
     ref=_legal_dong_reference()
     matches={(code,dong) for sido,county,dong,code in ref.get('rows',[])
-             if sido==province and all(part in tokens for part in county.split()) and dong in tokens}
+             # 기준 자료는 "안산시단원구"처럼 붙여 적어, 주소의 시·구도 이어 붙여 견줍니다.
+             if sido==province and ''.join(tokens[1:3]).startswith(''.join(county.split())) and dong in tokens}
     if len(matches)!=1:
         return None
     code,dong=next(iter(matches))
@@ -207,13 +211,25 @@ def _complex_point(facts):
     return candidates[0]['point'] if len(candidates) == 1 else None
 
 
+def _dong_of_complex(facts):
+    """"구리시 구리갈매역세권 공공주택지구"처럼 동 이름이 없는 주소는, 하나로 찾은 단지 위치의 법정동을 씁니다."""
+    from surroundings import kakao_key
+    try:
+        point=_complex_point(facts)
+        found=_legal_dong_at(*point,kakao_key()) if point and kakao_key() else None
+    except (requests.RequestException,ValueError,KeyError,IndexError):
+        return None
+    return ({'lawd_code':found[0],'district':found[1],
+             'source_url':'https://developers.kakao.com/docs/latest/ko/local/dev-guide#coord-to-district'} if found else None)
+
+
 def fetch_market_context(facts, as_of):
     # 공공데이터포털에서 실거래 API 사용 승인을 받은 계정의 공통 키도 사용할 수 있다.
     key = (os.getenv('MOLIT_API_KEY') or os.getenv('MYHOME_API_KEY') or '').strip()
     if not key:
         return {'status':'needs_source', 'reason':'공공데이터포털 실거래 API 활용 신청 및 인증 설정 필요', 'source_url':SOURCE}
     try:
-        address=resolve_market_address(facts.get('address') or '')
+        address=resolve_market_address(facts.get('address') or '') or _dong_of_complex(facts)
         targets=comparison_targets(facts,address) if address else []
         if not targets:
             return {'status':'needs_source','reason':'공식 주소의 법정동 코드·면적·입주연도 확인 필요','source_url':SOURCE}

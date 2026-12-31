@@ -91,6 +91,58 @@ def _applyhome_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
         return []
 
 
+LH_LIST_URL = "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1027"
+LH_DETAIL_URL = "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do"
+LH_FILE_URL = "https://apply.lh.or.kr/lhapply/lhFile.do?fileid="
+
+
+def _sale_title(value) -> str:
+    """청약홈과 LH 가 같은 공고를 조금씩 달리 적는 부분만 지워 견줍니다."""
+    text = re.sub(r"\[[^\]]*공고[^\]]*\]|\(?본청약\)?|입주자\s*모집\s*공고", "", str(value or ""))
+    return _normalized_title(re.sub(r"(?<=[가-힣])지구(?=\s)", "", text))
+
+
+def _lh_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
+    """LH 공공분양은 청약홈에 공고문이 없어 LH 청약플러스에서 이름이 같은 공고를 찾습니다.
+
+    이름이 정확히 같은 공고만 씁니다. 정정공고가 있으면 가장 나중에 올라온 것을 고릅니다."""
+    if urlparse(str(notice.get("homepage") or "")).hostname != "apply.lh.or.kr":
+        return []
+    name = str(notice.get("name") or "")
+    words = re.sub(r"(?<=[가-힣])지구$", "", name.split()[0]) if name.split() else ""
+    if len(words) < 2:
+        return []
+    headers = {"User-Agent": "Mozilla/5.0"}
+    try:
+        response = requests.post(LH_LIST_URL, data={"panNm": words}, timeout=SOURCE_TIMEOUT, headers=headers)
+        response.raise_for_status()
+        matches = []
+        for tag, body in re.findall(r"<a\b([^>]*\bwrtancInfoBtn\b[^>]*)>(.*?)</a>", response.text, re.S):
+            ids = dict(re.findall(r'data-(id[1-4])="(\d+)"', tag))
+            body = re.sub(r"<!--.*?-->|<em\b.*?</em>|<[^>]+>", " ", body, flags=re.S)
+            if len(ids) == 4 and _sale_title(body) == _sale_title(name):
+                matches.append(ids)
+        if not matches:
+            return []
+        latest = max(matches, key=lambda ids: int(ids["id1"]))
+        detail = requests.get(LH_DETAIL_URL, params={
+            "panId": latest["id1"], "ccrCnntSysDsCd": latest["id2"], "uppAisTpCd": latest["id3"],
+            "aisTpCd": latest["id4"], "mi": "1027"}, timeout=SOURCE_TIMEOUT, headers=headers)
+        detail.raise_for_status()
+        found = []
+        parser = _AttachmentLinks()
+        parser.feed(detail.text)
+        for link in parser.links:
+            file_id = re.search(r"fileDownLoad\s*\(\s*['\"](\d+)", link["href"])
+            label = link["text"]
+            if (file_id and label.lower().endswith(".pdf") and re.search(r"공고문|모집\s*공고", label)
+                    and not EXCLUDED_ATTACHMENT.search(label)):
+                found.append((label, LH_FILE_URL + file_id.group(1)))
+        return list(dict.fromkeys(found))
+    except requests.RequestException:
+        return []
+
+
 def _normalized_title(value: str) -> str:
     return re.sub(r"[^0-9A-Za-z가-힣]", "", str(value or "")).lower()
 
@@ -259,6 +311,10 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
     """공식 상세에 연결된 파일을 모은다. LH 함수 링크와 SH/GH 직접 링크를 지원한다."""
     candidates = _applyhome_attachment_candidates(notice) if notice.get('house_manage_no') else []
     page_url = notice.get('notice_url') or notice.get('homepage') or ''
+    if notice.get('house_manage_no') and not candidates:
+        candidates = _lh_attachment_candidates(notice)
+        if candidates:
+            page_url = ''  # 공고를 찾았으면 LH 첫 화면의 다른 링크는 훑지 않습니다.
     if page_url:
         try:
             response = requests.get(page_url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'})

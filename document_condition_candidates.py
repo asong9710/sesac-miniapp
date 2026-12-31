@@ -818,7 +818,8 @@ def hydrate_continuation_payment_tables(document, source_pdf):
                 {'vertical_strategy': 'lines', 'horizontal_strategy': 'lines'})]
             usable = []
             for table in tables:
-                while table and all(not row or not row[-1] for row in table):
+                # 칸이 하나도 남지 않은 표에서 멈추지 않으면 끝없이 돕니다(고양창릉 S-2블록 공공분양).
+                while any(table) and all(not row or not row[-1] for row in table):
                     for row in table:
                         if row:
                             row.pop()

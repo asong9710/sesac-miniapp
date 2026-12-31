@@ -3,13 +3,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import date, timedelta
 from hashlib import sha256
-from time import perf_counter
+from time import perf_counter, sleep
 from uuid import uuid4
 
 from notice_contracts import NoticeKey, RuleSet, Rule, Evidence
 from notice_repository import fingerprint, plain, open_repository
 from document_sources import resolve_notice_bundle, prepare_documents, DOCUMENT_PROCESSOR_VERSION
 from document_condition_candidates import hydrate_continuation_payment_tables
+from lh_sale_notice import repair_tables
 from notice_conditions import get_or_extract_rules, validate_rules, SYSTEM
 from subscription_conditions import build_subscription_facts
 from subscription_cash import build_cash_scenarios
@@ -17,7 +18,7 @@ from subscription_analysis import draft_analysis, POLICY_VERSION
 from subscription_location import build_location_context
 from subscription_market import fetch_market_context
 from subscription_experts import expert_report, context_evidence, EXPERT_VERSION
-from notice_publication import (review_draft, publish_if_current, report_has_duplicate_audience,
+from notice_publication import (correct_supply_split, review_draft, publish_if_current, report_has_duplicate_audience,
                                 report_has_verbose_recommendations, report_has_uninformative_recommendations)
 from subscription_api import fetch_house_types, fetch_subscription_notices, filter_future_application_notices, filter_seoul_gyeonggi_notices
 from notice_corrections import propose_payment_amount_corrections, review_payment_amount_correction
@@ -68,6 +69,7 @@ def verified_documents(bundle, repo):
     for document in documents:
         source_pdf = repo.read_bytes(document.get('sha256', ''))
         parsed, _ = hydrate_continuation_payment_tables(document, source_pdf)
+        parsed = repair_tables(parsed, source_pdf)
         hydrated.append(parsed)
     documents = hydrated
     rules = get_or_extract_rules(bundle, documents, repo)
@@ -214,7 +216,7 @@ def prepare_analysis(key: NoticeKey, repo):
                  and reports[kind]['status']=='needs_review']
         if stalled:
             repo.finish_owned_job(lease,'전문가 보고서 비어 있음')
-            return {'status':'needs_review','issues':['전문가 의견을 다시 받아야 합니다.']}
+            return {'status':'needs_review','issues':[EXPERT_RETRY_ISSUE]}
         checkpoint=next((record for n in range(MAX_REVIEW_ATTEMPTS,0,-1)
                          if (record:=repo.get_record('analysis_checkpoint',f'{outcome_id}:{n}'))), {})
         feedback=checkpoint.get('feedback') or []
@@ -234,6 +236,7 @@ def prepare_analysis(key: NoticeKey, repo):
             draft['editorial_exception'] = last_attempt and report_has_uninformative_recommendations(draft)
             draft.update(analysis_id=uuid4().hex,key=asdict(key),bundle_version=bundle.version,
                          evidence_version=evidence_version,policy_version=POLICY_VERSION,facts=plain(facts))
+            draft=correct_supply_split(draft)
             repo.save_analysis(draft)
             decision=_at_stage('검토 에이전트 확인', lambda: review_draft(draft,bundle, allow_editorial_issues=True) if last_attempt else review_draft(draft,bundle))
             repo.save_review(decision)
@@ -285,40 +288,74 @@ def process_notice(notice,repo):
         raise SubscriptionProcessingError(stage, type(exc).__name__) from None
 
 
+# 다시 하면 풀리는 결과입니다. 처리 중 자료가 바뀌었거나 전문가 응답만 비었을 때이며,
+# 검토 보류(held)나 원문 부족(needs_source)은 다시 해도 같으므로 되풀이하지 않습니다.
+EXPERT_RETRY_ISSUE = '전문가 의견을 다시 받아야 합니다.'
+MAX_TRANSIENT_RETRIES = 2
+
+
+def is_transient(result):
+    return (result.get('status') == 'superseded'
+            or (result.get('status') == 'needs_review' and EXPERT_RETRY_ISSUE in (result.get('issues') or [])))
+
+
+def with_retries(callback, wait=5):
+    """일시 실패만 정해진 횟수만큼 다시 시도한다. 마지막 시도의 오류는 그대로 올린다."""
+    for attempt in range(MAX_TRANSIENT_RETRIES + 1):
+        last = attempt == MAX_TRANSIENT_RETRIES
+        try:
+            result = callback()
+            if last or not is_transient(result):
+                return result
+        except Exception:
+            if last:
+                raise
+        sleep(wait * (attempt + 1))
+
+
+def sync_special_analysis(notice, key, base, repo):
+    """공고 분석이 공개된 뒤 특별공급 분석까지 이어서 만들고 저장됐는지 확인한다."""
+    from subscription_special_analysis import prepare_special_analysis, special_result
+    models=fetch_house_types(notice)
+    special=prepare_special_analysis(repo,key,base,models)
+    detail={'status':special.get('status'),'issues':special.get('issues',[])}
+    if special.get('status')=='published':
+        saved=special_result(repo,base,models)
+        if not saved or saved.get('status')!='published':
+            return {'status':'failed','issues':['특별공급 승인 분석 저장 확인 실패']}
+        detail['database_verified']=True
+    return detail
+
+
+def sync_notice(notice, repo):
+    """공고 하나를 수집부터 공개, 특별공급 분석까지 처리한다. 실패해도 예외를 올리지 않는다."""
+    try:
+        result=with_retries(lambda: process_notice(notice,repo))
+        if result.get('status')!='published':
+            return result
+        key=NoticeKey(notice['provider'],notice['notice_id'])
+        base=repo.get_published(key)
+        review=repo.get_record('review',base['analysis_id']) if base else None
+        if not base or not review or review.get('approved') is not True or review.get('issues'):
+            return {'status':'failed','issues':['승인된 분석과 검토 결과의 저장 확인 실패']}
+        result['database_verified']=True
+        if any(route.get('kind')=='special' for route in notice.get('routes',[])):
+            try:
+                result['special_analysis']=with_retries(lambda: sync_special_analysis(notice,key,base,repo))
+            except Exception as exc:
+                result['special_analysis']={'status':'failed','issues':[type(exc).__name__]}
+        return result
+    except Exception as exc:
+        return {'status':'failed','issues':[type(exc).__name__]}
+
+
 def sync_subscription_notices(repo,as_of=None):
     from search import today
     as_of=as_of or today()
     notices=filter_seoul_gyeonggi_notices(filter_future_application_notices(fetch_subscription_notices(as_of-timedelta(days=365),as_of),as_of))
-    results=[]
-    for notice in notices:
-        try:
-            result=process_notice(notice,repo)
-            if result.get('status')=='published':
-                key=NoticeKey(notice['provider'],notice['notice_id'])
-                base=repo.get_published(key)
-                review=repo.get_record('review',base['analysis_id']) if base else None
-                if not base or not review or review.get('approved') is not True or review.get('issues'):
-                    result={'status':'failed','issues':['승인된 분석과 검토 결과의 저장 확인 실패']}
-                else:
-                    result['database_verified']=True
-                    if any(route.get('kind')=='special' for route in notice.get('routes',[])):
-                        from subscription_special_analysis import prepare_special_analysis, special_result
-                        try:
-                            models=fetch_house_types(notice)
-                            special=prepare_special_analysis(repo,key,base,models)
-                            detail={'status':special.get('status'),'issues':special.get('issues',[])}
-                            if special.get('status')=='published':
-                                saved=special_result(repo,base,models)
-                                if not saved or saved.get('status')!='published':
-                                    detail={'status':'failed','issues':['특별공급 승인 분석 저장 확인 실패']}
-                                else:
-                                    detail['database_verified']=True
-                            result['special_analysis']=detail
-                        except Exception as exc:
-                            result['special_analysis']={'status':'failed','issues':[type(exc).__name__]}
-        except Exception as exc:
-            result={'status':'failed','issues':[type(exc).__name__]}
-        results.append({'notice_id':notice['notice_id'],**result})
+    # 실행 시간이 모자라도 접수가 가까운 공고부터 끝나 있도록 합니다.
+    notices.sort(key=lambda notice: min((str(route.get('start') or '9999') for route in notice.get('routes',[])),default='9999'))
+    results=[{'notice_id':notice['notice_id'],**sync_notice(notice,repo)} for notice in notices]
     # 목록에서 사라졌다는 이유만으로 취소하지 않는다.
     return {'count':len(notices),'results':results}
 

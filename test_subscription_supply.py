@@ -1,4 +1,4 @@
-from subscription_supply import supply_selection, scope_allowed
+from subscription_supply import route_selection, supply_selection, scope_allowed
 
 
 def models():
@@ -19,6 +19,15 @@ def test_special_and_general_counts_are_distinct():
     assert scope_allowed('58A 2층', special, rows)
     assert not scope_allowed('54 14층', special, rows)
     assert scope_allowed('054.0800', general, rows)
+
+
+def test_newlywed_town_shows_its_units_on_the_rank_schedule():
+    rows = [{'HOUSE_TY': '055.0000A', 'SUPLY_HSHLDCO': 0, 'SPSPLY_HSHLDCO': 215}]
+    general, special = {'kind': 'general'}, {'kind': 'special'}
+    assert route_selection(rows, general, [general])['total'] == 215
+    # 특별공급 일정이 따로 있거나 일반공급이 있으면 섞지 않습니다.
+    assert route_selection(rows, general, [special, general])['items'] == []
+    assert route_selection([{**rows[0], 'SUPLY_HSHLDCO': 3}], general, [general])['total'] == 3
 
 
 def test_unknown_or_ambiguous_type_never_invents_eligibility():

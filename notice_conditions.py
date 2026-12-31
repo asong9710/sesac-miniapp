@@ -226,8 +226,15 @@ def _supply_table_rows(page, table_index, table, titles):
     # 회차마다 열이 하나씩이므로 날짜와 시기도 열에서 바로 짝지어 둡니다. 날짜만 모아
     # 넘기면 "계약시"처럼 날짜 없는 회차에서 한 칸씩 밀려 엉뚱한 날이 붙습니다.
     dates, periods = [], []
-    for label in (labels[index] for index in payment_at):
+    for index in payment_at:
+        label = labels[index]
         found = re.search(r"(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})", label)
+        # 빈 날짜 칸은 왼쪽 값을 이어받습니다. "입주 시"라고 따로 적힌 잔금 칸에 마지막 중도금
+        # 날짜가 붙지 않도록, 그 칸에 직접 적힌 날짜가 아니면 버립니다(구리갈매역세권 S-1블록).
+        own = re.sub(r"\s+", "", " ".join(str(row[index] or "") for row in table[start:data_at]
+                                         if index < len(row)))
+        if found and found.group(0) not in own and re.search(r"입주(?:시|지정)", own):
+            found = None
         dates.append(f"{found.group(1)}-{int(found.group(2)):02d}-{int(found.group(3)):02d}"
                      if found else "")
         periods.append(_column_period(label))
@@ -362,7 +369,9 @@ def _payment_schedule_rows(document):
                              "table_id": table_id, "quote": quote,
                              "unit_scope": scope, "price": price, "payments": payments,
                              "dates": dates})
-    return rows, found_table
+    from lh_sale_notice import payment_rows as lh_payment_rows
+    lh_rows = lh_payment_rows(document)
+    return rows + lh_rows, found_table or bool(lh_rows)
 
 
 # 1쪽 "단지 주요정보" 상자의 칸 이름과 그 값이 어느 규칙인지입니다. 이 상자는 공고마다
@@ -483,7 +492,8 @@ def _payment_schedule_rules(bundle, document):
                               effective_period=period, **common))
     # 단지 주요정보 상자의 규제 값도 규칙으로 올립니다. 모델이 같은 항목을 다시 뽑으면
     # 검증에서 둘을 맞춰 보게 되는데, 표에서 읽은 쪽이 인용과 어긋날 일이 없습니다.
-    for item in _summary_box_rows(document):
+    from lh_sale_notice import restriction_rows
+    for item in [*_summary_box_rows(document), *restriction_rows(document)]:
         evidence_id = sha256(
             f"{bundle.version}:{item['page']}:{item['line']}:{item['field']}".encode()).hexdigest()[:24]
         evidence[evidence_id] = Evidence(
@@ -718,7 +728,12 @@ def extract_rules(bundle: NoticeBundle, documents: list[dict], feedback=None) ->
     if payment_rows:
         # 납부 표가 구조적으로 읽혔으면 보증서·계좌 안내 등 다른 쪽의 숫자를
         # 납부 회차로 잘못 분류한 LLM 후보는 제외하고 표 행 규칙만 사용합니다.
-        rules = [rule for rule in rules if rule.field not in {"payment_amount", "payment_date"}]
+        # 분양가도 표에서 읽은 값을 씁니다. 표를 보완해 읽은 공고는 모델이 발코니 확장비를
+        # 분양가로 집어 온 적이 있어, 그 값을 함께 두면 틀린 가격 경고가 남습니다.
+        from_table = {"payment_amount", "payment_date"}
+        if documents[0].get("payment_table_repair"):
+            from_table.add("price")
+        rules = [rule for rule in rules if rule.field not in from_table]
     rules.extend(payment_rules)
     result = RuleSet(bundle.key, bundle.version, rules, evidence, [*batch_errors, *payment_issues])
     if not batch_errors:
@@ -741,7 +756,9 @@ def get_or_extract_rules(bundle, documents, repo, *, feedback=None) -> RuleSet:
     identity = fingerprint([bundle.key.provider, bundle.key.source_id, bundle.version,
                             [(doc.get('sha256'), doc.get('source_url')) for doc in documents],
                             DOCUMENT_SCHEMA_VERSION, SCHEMA_VERSION, sha256(SYSTEM.encode()).hexdigest(),
-                            EXTRACTION_ROUND, feedback or []])
+                            EXTRACTION_ROUND, feedback or [],
+                            # 원문 표를 보완한 문서만 새로 뽑습니다. 다른 공고의 저장 결과는 그대로 씁니다.
+                            *[doc['payment_table_repair'] for doc in documents if doc.get('payment_table_repair')]])
     cached = repo.get_record('extracted_rules', identity)
     if cached:
         return RuleSet(NoticeKey(**cached['notice_key']), cached['version'],
@@ -784,6 +801,9 @@ def _value_matches(quote: str, value, unit: str) -> bool:
             multipliers.append(10_000)
         if "억원" in quote or "억원" in unit:
             multipliers.append(100_000_000)
+        # 천원 단위는 표에서 단위를 함께 읽어 온 인용에만 씁니다.
+        if quote.startswith("[단위 : 천원]"):
+            multipliers.append(1_000)
         korean_amounts = []
         hundred_millions = [int(token.replace(",", "")) for token in re.findall(r"(\d[\d,]*)\s*억", quote)]
         ten_thousands = [int(token.replace(",", "")) for token in re.findall(r"(\d[\d,]*)\s*만\s*원?", quote)]
@@ -896,6 +916,12 @@ def validate_rules(rules: RuleSet, documents: list[dict], required_fields=None, 
                 except ValueError:
                     value_ok = False
                     failure_reasons.append(f"납부일 형식 확인 실패(추출 {rule.reference_date}; 원문 {evidence.quote[:160]} · {evidence.pdf_page}쪽)")
+            # 신청 자격인 "수도권 거주"를 입주 뒤 지켜야 하는 거주의무로 읽은 적이 있습니다
+            # (시흥거모지구 A-10블록). 거주의무는 원문에 의무라고 적힌 문장만 근거로 받습니다.
+            if (rule.field == "residence_obligation"
+                    and not re.search(r"거주\s*의무|의무\s*거주|실거주", evidence.quote)):
+                value_ok = False
+                failure_reasons.append(f"거주의무를 정한 문장이 아님(원문 {evidence.quote[:160]} · {evidence.pdf_page}쪽)")
             normalized_scope=re.sub(r"\s+","",rule.unit_scope or "")
             generic_scopes={"전체","공통","일반","해당주택형/호수","확인필요","확인못함"}
             if (rule.unit_scope and normalized_scope not in generic_scopes

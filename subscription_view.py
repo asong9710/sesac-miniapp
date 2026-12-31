@@ -10,7 +10,7 @@ from subscription_api import configured, fetch_house_types, fetch_subscription_n
 from notice_processing import process_notice
 from subscription_experts import unsupported_walkability
 from subscription_conditions import exclusive_area
-from subscription_supply import supply_selection, scope_allowed
+from subscription_supply import route_selection, supply_selection, scope_allowed
 from subscription_summary import overview_table, summary_markup, summary_sentences, with_notice_rules
 from subscription_special_analysis import special_result, prepare_special_analysis
 from notice_publication import report_has_detailed_unit_counts, report_has_supply_conflict, report_has_merged_numbers, report_has_balcony_conflict, report_has_personal_eligibility, report_has_uninformative_recommendations, report_has_restriction_as_strength, report_has_duplicate_audience, report_has_verbose_recommendations, report_has_neutral_strengths
@@ -739,7 +739,9 @@ def render_subscription_page():
                 models=cached_house_types(notice['house_manage_no'],notice['pblanc_no'],route['kind']=='residual')
             except Exception:
                 models=[]
-            selection=supply_selection(models,route['kind'])
+            # 지난 일정은 routes 에서 빠지므로, 특별공급 접수가 있었는지는 원자료로 봅니다.
+            special_dates=[{'kind':'special'}] if (notice.get('raw') or {}).get('SPSPLY_RCEPT_BGNDE') else []
+            selection=route_selection(models,route,notice['routes']+special_dates)
             scoped = special_result(repo,analysis,models) if analysis and route['kind']=='special' else None
             scoped_analysis = scoped.get('analysis') if scoped and scoped.get('status') == 'published' else None
 

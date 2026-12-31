@@ -10,13 +10,25 @@ def _named_candidates(name, address):
     if not core or len(tokens) < 2:
         return []
     county = tokens[1]
-    compact = re.sub(r'\s+', '', core)
-    found = [c for c in kakao_candidates(core)
-             if county in c['address'] and compact in re.sub(r'\s+', '', c['address'])]
-    roads = {c['address'].split(' (')[0] for c in found}
-    if len(roads) != 1:
-        return []
-    return [next((c for c in found if '아파트' in c['address']), found[0])]
+    # 택지지구 공고는 "시흥거모지구 A-10블록 공공분양주택"처럼 블록으로 부르고, 지도에는
+    # "시흥거모A-10블록아파트"나 블록을 뺀 단지 이름으로 올라옵니다. 지구와 블록이 모두 맞거나
+    # 블록을 뺀 이름 전체가 맞는 곳만 받습니다. 지구 이름만 맞는 곳은 단지 위치가 아닙니다.
+    searches = [(core, core)]
+    block = re.match(r'(\S+?)(?:지구)?\s+([A-Z]{1,2}-?\d+)\s*블록\s*(.*)$', core)
+    if block:
+        area, lot, rest = block.groups()
+        searches.append((f'{area} {lot}블록', f'{area}{lot}블록'))
+        if rest and not re.search(r'공공분양|분양주택|신혼희망타운', rest):
+            brand = re.sub(r'\s+', '', rest)
+            searches.append((f'{area} {brand}', f'{area}{brand}'))
+    for query, must in searches:
+        compact = re.sub(r'\s+', '', must)
+        found = [c for c in kakao_candidates(query)
+                 if county in c['address'] and compact in re.sub(r'\s+', '', c['address'])]
+        roads = {c['address'].split(' (')[0] for c in found}
+        if len(roads) == 1:
+            return [next((c for c in found if '아파트' in c['address']), found[0])]
+    return []
 
 
 def build_location_context(facts, as_of):
