@@ -13,7 +13,7 @@ from notice_index import extract_document
 
 SOURCE_TIMEOUT = 20
 MAX_NOTICE_BYTES = 30 * 1024 * 1024
-DOCUMENT_PROCESSOR_VERSION = '16'
+DOCUMENT_PROCESSOR_VERSION = '17'
 APPLYHOME_LIST_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancListView.do"
 APPLYHOME_DETAIL_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do"
 EXCLUDED_ATTACHMENT = re.compile(r"Q\s*&?\s*A|FAQ|질의|문답|팸플릿|팜플렛|리플렛|홍보|별첨|양식|서식|위임장|신청서|체크리스트", re.I)
@@ -358,6 +358,27 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
     return found
 
 
+def _prefer_pdf_duplicates(files):
+    """동일 본문명이 PDF와 한글로 중복 제공되면 PDF만 남긴다."""
+    groups = {}
+    output = []
+    for item in files:
+        title, url, data = item
+        role = attachment_role(title)
+        basename = title.strip() or urlparse(url).path.rsplit('/', 1)[-1]
+        stem = re.sub(r'\.(?:pdf|hwp|hwpx)$', '', basename, flags=re.I).strip()
+        key = (role, re.sub(r'\s+', '', stem).casefold())
+        is_pdf = data.lstrip().startswith(b'%PDF-')
+        current = groups.get(key)
+        if current is None:
+            groups[key] = (len(output), is_pdf)
+            output.append(item)
+        elif is_pdf and not current[1]:
+            output[current[0]] = item
+            groups[key] = (current[0], True)
+    return output
+
+
 def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, supplied_attachments=None):
     from notice_contracts import NoticeKey, NoticeBundle, Attachment
     from notice_repository import fingerprint, open_repository
@@ -379,6 +400,7 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
                     pass
         files = (official_attachments(notice, supplied_attachments=supplied_attachments)
                  if supplied_attachments else official_attachments(notice))
+        files = _prefer_pdf_duplicates(files)
         key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
         attachments = []
         main = []

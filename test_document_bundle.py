@@ -27,6 +27,20 @@ def test_application_form_is_never_main_notice(tmp_path, monkeypatch):
     assert result.status == 'needs_source'
 
 
+def test_same_notice_hwp_and_pdf_uses_pdf_as_source(tmp_path, monkeypatch):
+    from notice_repository import NoticeRepository
+    monkeypatch.setattr(sources, 'official_attachments', lambda n: [
+        ('모집공고문.hwp', 'https://example.org/모집공고문.hwp', b'PK-hwp'),
+        ('모집공고문.pdf', 'https://example.org/모집공고문.pdf', b'%PDF-main'),
+    ])
+    monkeypatch.setattr(sources, '_notice_pdf_match_score', lambda *args: 100)
+    repo=NoticeRepository(tmp_path/'pdf-priority.db')
+    bundle=sources.resolve_notice_bundle({'provider':'LH','notice_id':'pdf-priority','title':'시험 단지'},repo)
+    assert len(bundle.attachments)==1
+    assert bundle.attachments[0].media_type=='application/pdf'
+    assert bundle.metadata['main_sha256']==bundle.attachments[0].sha256
+
+
 def test_residual_uses_residual_post_popup(monkeypatch):
     seen=[]
     class Response:
