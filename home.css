@@ -414,3 +414,7 @@
 /* 양쪽 설명 길이가 달라(왼쪽 두 줄, 오른쪽 한 줄) 가운데 맞춤일 때 두 버튼 높이가 어긋났습니다.
    설명 칸을 두 줄 높이로 고정해 양쪽 칸 높이를 같게 둡니다. */
 .salpyujip-home .side .sub{min-height:calc(14px * 1.7 * 2)}
+
+/* 좁은 화면에서는 두 버튼을 화면 폭에 맞춥니다. */
+@media(max-width:900px){.salpyujip-home .side{padding:18px 0}
+.salpyujip-home .side .btn{width:100%;min-width:0;justify-content:center}}

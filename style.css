@@ -725,10 +725,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .sub-nm{min-width:0;padding-right:118px}
 .sub-nm .sub-t{font-size:16px}
 .sub-nm .sub-m{margin-top:4px;font-size:12px}
-.sub-dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:13px 0 0;padding-top:11px;
-  border-top:1px dashed var(--line);font-size:12px}
-.sub-dl dt{color:var(--muted)}
-.sub-dl dd{margin:0;font-weight:600;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
 .sub-nm .sub-bar{margin:8px 0 0}
 .sub-nm .sub-bar:empty{display:none}
 /* 별점 — 카드 오른쪽 위에 별 다섯 칸과 판정 글을 오른쪽으로 맞춥니다.
@@ -772,12 +768,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .pb b{position:relative;text-align:right;color:var(--ink)}
 @media (max-width:760px){.rp-tiles{grid-template-columns:1fr}}
 
-/* 카드 아래 "상세 보기" 단추 — 누르면 상세 보고서가 큰 대화창으로 뜹니다. */
-[class*="st-key-sub_open_"]{margin:-3px 0 16px}
-[class*="st-key-sub_open_"] button{width:100%;justify-content:flex-start;border:1px solid var(--line-strong);border-top:0;
-  border-radius:0 0 12px 12px;background:var(--paper);color:var(--ac-text);padding:8px 15px;min-height:0}
-[class*="st-key-sub_open_"] button:hover{background:var(--ac-soft);color:var(--ac-text);border-color:var(--line)}
-[class*="st-key-sub_open_"] button p{font-size:14px;font-weight:600;letter-spacing:-.02em}
 
 /* ══ 공통 디자인 (salpyujip-common-system.html) ══════════════════════
    공공임대와 분양 청약을 한 디자인 언어로 맞춥니다. 아래 규칙만 씁니다.
@@ -820,12 +810,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
   padding:0;gap:0}
 .stApp [class*="st-key-subcard_"] .sub-card{border:0;border-radius:0;margin:0;padding:16px 16px 12px}
 .stApp [class*="st-key-subcard_"] .sub-card .u-result{position:absolute;top:16px;right:16px}
-[class*="st-key-sub_open_"]{margin:0!important}
-[class*="st-key-sub_open_"] button{width:100%;justify-content:space-between;border:0!important;
-  border-top:1px solid var(--line)!important;border-radius:0!important;background:var(--paper)!important;
-  color:var(--ac-text)!important;min-height:40px;padding:8px 16px}
-[class*="st-key-sub_open_"] button:hover{background:var(--ac-soft)!important}
-[class*="st-key-sub_open_"] button p{font-size:14px;font-weight:700}
 
 /* 상세 팝업: 결론을 머리로 */
 .u-dh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:0 0 8px}
@@ -852,10 +836,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .rp-rules dt{color:var(--muted)}.rp-rules dd{margin:0;font-weight:600;color:var(--ink)}
 .sub-nm .sub-t{font-size:16px}
 .sub-nm .u-kick{margin:0 0 2px}
-/* 바닥 띠: 글은 왼쪽, 꺾쇠는 오른쪽 끝 */
-[class*="st-key-sub_open_"] button{flex-direction:row}
-[class*="st-key-sub_open_"] button>div{width:100%}
-[class*="st-key-sub_open_"] button>div>span{display:flex!important;flex-direction:row-reverse;justify-content:space-between;width:100%}
 .rp-rules dl{padding:0}.rp-rules dt,.rp-rules dd{padding:0}
 
 /* ── 공통 머리 H3: 제목 한 줄 + 오른쪽 끝 정렬 + 건수 붙은 밑줄 탭 ── */
@@ -995,3 +975,83 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 [data-testid="stDialog"] [role="dialog"] h2:first-of-type:not([class*="u-"]){font-size:16px}
 /* 결과 표시는 좁은 화면에서도 줄을 바꾸지 않습니다. */
 .u-result{flex:0 0 auto}.u-result .u-none,.u-result small{white-space:nowrap}
+
+/* ── 상세 팝업: 폭 960px · 공고 이름이 제목 ─────────────────
+   금액과 항목이 멀리 떨어지지 않게 폭을 줄이고, "공고 상세"는 이름표로 낮춥니다. */
+[data-testid="stDialog"]>div:has(.u-dh){width:960px;max-width:min(960px,calc(100% - 32px))}
+[data-testid="stDialog"] [role="dialog"]:has(.u-dh){width:100%;max-width:100%}
+[data-testid="stDialog"] [role="dialog"]:has(.u-dh) h2:first-of-type:not([class*="u-"]),
+[data-testid="stDialog"] [role="dialog"]:has(.u-dh)>div:first-child{font-size:12px;font-weight:600;color:var(--muted)}
+.u-dtitle{line-height:1.35;word-break:keep-all}
+/* 시세 막대: 넓어진 폭에서 이름 · 막대 · 금액을 한 줄씩 */
+.rb{grid-template-columns:64px 1fr 112px;gap:12px;font-size:14px;margin:0 0 8px}
+/* 입지: 이름 · 얇은 막대 · 거리를 따로 둡니다. 글자와 막대 끝이 겹치지 않습니다. */
+.pb{grid-template-columns:minmax(0,260px) 1fr 64px;gap:12px;height:auto;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.rb-h+.pb{border-top:0}
+.pb span{padding:0;font-weight:600}.pb span small{display:inline-block;width:64px;font-size:12px;font-weight:400;color:var(--muted)}
+.pb p{margin:0;height:4px;border-radius:2px;background:var(--neutral-bg)}
+.pb i{position:static;display:block;height:4px;border:0;border-radius:2px;background:var(--ac)}
+.pb b{font-variant-numeric:tabular-nums}
+/* 그래프 아래 핵심 세 줄 */
+.x-brief{margin:8px 0 0}.x-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;font-weight:700;color:var(--ink)}
+.x-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill)}
+.x-tag.ok{background:var(--good-bg);color:var(--good)}.x-tag.part{background:var(--ac-soft);color:var(--ac-text)}.x-tag.no{background:var(--bad-bg);color:var(--worse)}
+.x-brief dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:14px;line-height:1.65}
+.x-brief dt{color:var(--muted);font-weight:600}.x-brief dd{margin:0;color:var(--ink);word-break:keep-all}
+/* 원문 탭: 공고문 표 */
+.x-scroll{overflow-x:auto;margin:0 0 8px}
+.x-src{border-collapse:collapse;font-size:12px;white-space:nowrap}
+.x-src th,.x-src td{border:1px solid var(--line);padding:6px 10px;text-align:left;color:var(--ink-2)}
+.x-src th{background:var(--surface-2);font-weight:600}.x-src .n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ── 목록: 공공임대와 분양 청약이 같은 부품을 씁니다 ───────── */
+.c-cells{display:flex;gap:12px 24px;flex-wrap:wrap;margin:12px 0 0!important}
+.c-cells div{min-width:0}.c-cells dt{font-size:12px;color:var(--muted)}
+.c-cells dd{margin:2px 0 0;font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+/* 칸 너비를 고정해 위아래 카드의 값이 같은 줄에 섭니다. */
+.m-card .c-cells div{flex:0 0 128px}.sub-card .c-cells div{flex:0 1 auto;min-width:176px}
+.c-cells dd.unk{font-weight:400;color:var(--muted)}
+.u-h3 small{margin-left:12px;font-size:12px;font-weight:400;letter-spacing:0;color:var(--muted)}
+/* 분양 청약 카드도 카드 전체가 단추입니다. */
+.stApp [class*="st-key-subcard_"]{position:relative;height:100%}
+.stApp [class*="st-key-subcard_"]:hover{border-color:var(--ink)}
+.stApp [class*="st-key-subcard_"] .sub-card{display:flex;flex-direction:column;padding:18px 20px}
+.stApp [class*="st-key-subcard_"] .sub-card .u-result{top:18px;right:20px}
+.sub-card .c-cells{padding-top:12px;border-top:1px dashed var(--line)}
+.stApp [class*="st-key-sub_open_"]{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:2}
+.stApp [class*="st-key-sub_open_"] *{height:100%;width:100%}
+.stApp [class*="st-key-sub_open_"] button{opacity:0;cursor:pointer;min-height:0;padding:0}
+.stApp [class*="st-key-sub_open_"] button:focus-visible{opacity:1;background:transparent!important;color:transparent!important;border:2px solid var(--ac)!important;border-radius:var(--r-md)!important}
+.st-key-u_head_sub [data-testid="stSelectbox"]{width:190px}
+/* 탭과 이름 찾기를 한 줄에. 밑줄은 줄 전체에 한 번만 긋습니다. */
+.st-key-rent_bar{border-bottom:1px solid var(--line);flex-wrap:nowrap;align-items:flex-end!important}
+.st-key-rent_bar>div:has(.st-key-status_filter),.st-key-rent_bar>.st-key-status_filter{flex:1 1 auto!important}
+.st-key-rent_bar>div:has(.st-key-open_title_search),.st-key-rent_bar>.st-key-open_title_search{flex:0 0 auto!important;width:auto!important}
+.st-key-rent_bar [data-testid="stButtonGroup"]{border-bottom:0!important}
+
+/* ── 모바일 정렬 ───────────────────────────────────────── */
+@media (max-width:640px){
+ .st-key-rent_bar{flex-wrap:wrap}
+ .u-h3{word-break:keep-all}.u-h3 small{display:block;margin:4px 0 0}
+ /* 별점을 이름 아래로 내려 이름이 좁게 꺾이지 않게 합니다. */
+ .stApp [class*="st-key-subcard_"] .sub-card .u-result{position:static;order:1;display:flex;align-items:center;gap:8px;margin:12px 0 0;text-align:left}
+ .sub-card .u-result small{margin:0}
+ .sub-card .c-cells{order:2}.sub-card .m-go{order:3}
+ .sub-nm{padding-right:0}.sub-t,.sub-m,.m-t,.u-dtitle{word-break:keep-all}
+ .u-dh{flex-direction:column;gap:8px}.u-dh .u-result{display:flex;align-items:center;gap:8px;text-align:left}.u-dh .u-result small{margin:0}
+ .rb{grid-template-columns:48px 1fr 96px;gap:8px;font-size:12px}
+ .pb{grid-template-columns:minmax(0,1fr) 56px;gap:4px 8px}.pb p{grid-column:1/-1;grid-row:2}
+ .x-brief dl{grid-template-columns:1fr;gap:2px}.x-brief dd{margin:0 0 8px}
+}
+@media (max-width:640px){
+ .u-h3{white-space:nowrap;line-height:1.3!important}
+ .st-key-u_head_rent [data-testid="stSelectbox"],.st-key-u_head_sub [data-testid="stSelectbox"]{width:148px}
+ .st-key-rent_bar{border-bottom:0;gap:4px}
+ .st-key-rent_bar>div:has(.st-key-status_filter),.st-key-rent_bar>.st-key-status_filter{flex:1 1 100%!important}
+ .st-key-rent_bar [data-testid="stButtonGroup"]{border-bottom:1px solid var(--line)!important}
+ .m-card .c-cells{display:grid;grid-template-columns:1.3fr 1.1fr .8fr;gap:12px}
+ .m-grp-h p{word-break:keep-all}
+ /* 로고와 메뉴를 두 줄로 나누고, 선은 메뉴 아래에만 둡니다. */
+ .st-key-topbar{padding-top:12px}
+ .st-key-topbar > div:has(.st-key-view),.st-key-topbar > .st-key-view{border-top:0}
+}

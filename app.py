@@ -445,18 +445,23 @@ def stored_pages(notices):
             n["pages"] = pages[n["notice_id"]]
 
 
-def title_search():
+def title_search_button():
+    if st.button("공고명으로 찾기", key="open_title_search", icon=":material/search:", type="tertiary",
+                 help="조건에 걸려 목록에 없는 공고를 이름으로 찾습니다. 자격 판단은 그대로 해 드려요."):
+        state.title_search_open = True
+
+
+def title_search(button=True):
     """결과 화면에서 조건과 무관하게 공고를 이름으로 찾습니다.
 
     목록을 보고 "그 공고가 왜 없지?" 하는 자리에 둡니다. 자격 판단은 그대로 두고,
     지역·예산·면적·입주 시기 같은 희망 조건만 풀어 그 공고를 보여 줍니다.
     """
+    if button:
+        title_search_button()
+    if not state.get("title_search_open"):
+        return
     with st.container(horizontal=True, vertical_alignment="bottom", key="title_search_bar"):
-        if st.button("공고명으로 찾기", key="open_title_search", icon=":material/search:",
-                     help="조건에 걸려 목록에 없는 공고를 이름으로 찾습니다. 자격 판단은 그대로 해 드려요."):
-            state.title_search_open = True
-        if not state.get("title_search_open"):
-            return
         query = st.text_input("공고명", placeholder="공고명 또는 검색어 입력", key="notice_title_query", label_visibility="collapsed")
         submitted = st.button("찾기", key="submit_title_search", type="primary")
     if not submitted:
@@ -1798,17 +1803,19 @@ def rent_due(row):
 
 
 def card_money(notice, row, rows):
-    """카드 셋째 줄: 무엇을 얼마에 빌리는지 한 줄. 모르는 값은 빼고, 다 모르면 공고문을 보라고 적습니다."""
+    """카드의 값 칸. 보증금 · 월세 · 세대수 자리를 고정하고, 모르는 값은 "공고문 확인"으로 채웁니다.
+    집을 나중에 정하는 공고는 칸으로 나눌 값이 없어 한 문장으로 적습니다."""
+    from subscription_view import card_cells
     source = notice.get("terms_source")
     if source == "전세임대":
-        return "집은 당첨 뒤 직접 골라요"
+        return '<p class="m-line">집은 당첨 뒤 직접 골라요</p>'
     if source == "모집단위":
-        return f"<b>{len(unit_rows(rows))}개 모집 단위</b> · 집은 계약 때 정해져요"
-    parts = [f"{label} <b>{escape(money(row[field]))}</b>" for label, field in (("보증금", "deposit"), ("월세", "rent"))
-             if row.get(field) is not None]
-    if notice.get("household_count"):
-        parts.append(f"{notice['household_count']}세대")
-    return " · ".join(parts) if parts else "보증금·월세는 공고문에서 확인해 주세요"
+        return f'<p class="m-line"><b>{len(unit_rows(rows))}개 모집 단위</b> · 집은 계약 때 정해져요</p>'
+    values = [(label, None if row.get(field) is None else money(row[field])) for label, field in (("보증금", "deposit"), ("월세", "rent"))]
+    return card_cells(values + [("세대수", f"{notice['household_count']}세대" if notice.get("household_count") else None)])
+
+
+TODO_ANY = "공고문에서 자격 기준을 확인해 주세요"  # 어느 항목인지 모를 때의 말입니다. 카드마다 되풀이하지 않고 묶음 설명에 한 번 적습니다.
 
 
 def card_todo(review, notice):
@@ -1827,7 +1834,7 @@ def card_todo(review, notice):
     if names:
         shown = " · ".join(dict.fromkeys(names[:2])) + (f" 외 {len(names) - 2}개" if len(names) > 2 else "")
         return f"{shown} 기준을 확인해 주세요"
-    return "공고문에서 자격 기준을 확인해 주세요"
+    return TODO_ANY
 
 
 def card_reason(review):
@@ -1841,7 +1848,7 @@ def card_reason(review):
 
 RENT_GROUPS = [  # M1 시안: 판정 이름 대신 사람 말로 묶습니다.
     ("지원 가능", "지원할 수 있는 공고", "입력한 조건으로 자격을 충족해요. 신청 기간을 확인하세요."),
-    ("확인 필요", "먼저 확인해 볼 공고", "한두 가지만 확인하면 지원 여부를 알 수 있어요."),
+    ("확인 필요", "먼저 확인해 볼 공고", "공고문에서 자격 기준을 확인해 주세요. 확인할 항목이 정해진 공고는 카드에 적어 두었어요."),
     ("지원 불가", "지금 조건으로는 어려운 공고", "입력한 조건이 공급 대상과 맞지 않아요. 조건이 바뀌면 다시 찾아볼 수 있어요."),
 ]
 
@@ -1870,9 +1877,9 @@ def listing(notice, rows, review):
         todo = card_todo(review, notice) if state.reviews else "내 조건을 입력하면 자격을 비교해 드려요"
         body = (f'<div class="m-top"><span class="m-k">{kind} · {escape(str(notice["provider"]))} · {escape(place)}</span>'
                 f'<span class="m-due {hot}">{escape(due)}</span></div>'
-                f'<p class="m-t">{escape(notice["title"])}</p><p class="m-line">{card_money(notice, row, rows)}</p>'
+                f'<p class="m-t">{escape(notice["title"])}</p>{card_money(notice, row, rows)}'
                 + (f'<div class="m-tags">{tags}</div>' if tags else "")
-                + f'<p class="m-todo">{escape(todo)}</p><span class="m-go">자세히 ›</span>')
+                + (f'<p class="m-todo">{escape(todo)}</p>' if todo != TODO_ANY else "") + '<span class="m-go">자세히 ›</span>')
     tone = "closed" if closed else TONES[status]
     with st.container(key=f"listing_{tone}_{'sm' if small else 'lg'}_{key}"):
         st.html(f'<div class="m-card{" sm" if small else ""}">{body}</div>')
@@ -1921,13 +1928,15 @@ def show_open_evidence():
 def results():
     for warning in state.issues:
         st.warning(warning)
-    def synced_note():
-        if state.get("synced"):
-            moment = state.synced.astimezone(SEOUL)
-            st.caption(f"공고 기준 {moment.month}월 {moment.day}일 {moment:%H:%M}")
+    def synced_text():
+        if not state.get("synced"):
+            return ""
+        moment = state.synced.astimezone(SEOUL)
+        return f"공고 기준 {moment.month}월 {moment.day}일 {moment:%H:%M}"
     if not state.listings:
         condition_summary()
-        synced_note()
+        if synced_text():
+            st.caption(synced_text())
     if not state.listings and state.issues:
         return
     if not state.listings:
@@ -1949,7 +1958,8 @@ def results():
         matched.append((n, rows, rows[0].get("review", dict(status=REVIEW, rank=None))))
     if not matched:
         condition_summary()
-        synced_note()
+        if synced_text():
+            st.caption(synced_text())
         st.info("추천 0건 · 입력한 자격에 적용할 수 있는 주택과 가격이 검색 조건에 남아 있지 않습니다.")
         title_search()
         return
@@ -1959,19 +1969,22 @@ def results():
     names = {"전체": f"전체 {len(active)}", **{k: f"{k} {v}" for k, v in counts.items()}}
     # 공통 머리 H3: 제목 한 줄(오른쪽 끝 정렬)과 건수가 붙은 밑줄 탭. 설명 문장과 막대는 탭의 건수가 대신합니다.
     with st.container(horizontal=True, vertical_alignment="bottom", key="u_head_rent"):
-        st.html(f'<h2 class="u-h3">찾은 공고 {len(active)}건</h2>')
+        st.html(f'<h2 class="u-h3">찾은 공고 {len(active)}건<small>{synced_text()}</small></h2>')
         st.selectbox("공고 정렬", SORTS, key="order", label_visibility="collapsed",
                      format_func=lambda s: "신청 자격 우선" if s == SORTS[0] else s, width=190,
                      help="필수 신청 자격 판정 순서로 묶고, 같은 판정 안에서 조건 일치 %가 높은 공고를 먼저 보여 줘요. 신청 가능성이나 당첨 확률 순서가 아니에요.")
     condition_summary()
-    synced_note()
-    group = st.segmented_control("자격 결과", list(names), format_func=names.get, default="전체", required=True,
-                                 key="status_filter", label_visibility="collapsed")
+    # 탭과 이름 찾기를 한 줄에 둡니다. 찾기를 누르면 입력 칸은 이 줄 아래에 열립니다.
+    with st.container(horizontal=True, vertical_alignment="center", key="rent_bar"):
+        group = st.segmented_control("자격 결과", list(names), format_func=names.get, default="전체", required=True,
+                                     key="status_filter", label_visibility="collapsed")
+        title_search_button()
+    from subscription_view import dim_empty
+    dim_empty("status_filter", [len(active), *counts.values()])
     # 숨긴 까닭을 밝힙니다. 말없이 빼면 사용자는 공고가 사라진 줄 압니다.
     if superseded_hidden:
         st.caption(f"정정공고로 바뀐 공고 {superseded_hidden}건은 정정공고로 대신 보여 드립니다.")
-    # 찾는 공고가 목록에 없을 때 바로 쓰도록, 걸러내기 줄 아래에 둡니다.
-    title_search()
+    title_search(button=False)
     if group != "전체":
         active = [(n, [row for row in rows if qualification_status(row["review"]) in GROUPS[group]], r)
                   for n, rows, r in active if qualification_status(r) in GROUPS[group]]
