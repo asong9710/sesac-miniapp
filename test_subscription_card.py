@@ -67,3 +67,28 @@ def test_card_puts_kicker_above_name():
     html = notice_card('디에이치 반포124', '서울 · 접수 1월 4일', {'month': '1월', 'day': '4', 'label': 'D-5', 'live': False},
                        '고민해볼 만함', 4, '24억', '특별공급 930', '분석 공개', 'ok', '', '특별공급 · 10개 주택형')
     assert html.index('특별공급 · 10개 주택형') < html.index('디에이치 반포124') and 'u-result' in html
+
+
+def test_card_cells_keep_a_place_for_unknown_values():
+    from subscription_view import card_cells
+    html = card_cells([('보증금', None), ('월세', '12만 원')])
+    assert "<dd class='unk'>공고문 확인</dd>" in html and '<dd>12만 원</dd>' in html
+
+
+def test_place_bars_keep_name_bar_and_distance_apart():
+    from subscription_view import place_bars
+    html = place_bars({'학교': ['초등학교', 317], '편의점': ['GS25', 203]})
+    assert html.index('GS25') < html.index('초등학교') and '짧을수록 가까워요' in html
+    assert '</span><p><i' in html and '</p><b>203m</b>' in html
+
+
+def test_source_quotes_with_bars_become_one_table():
+    from streamlit.testing.v1 import AppTest
+    app = AppTest.from_string("""
+from subscription_view import source_tables
+source_tables([(('2층 | 1,000 | 200', 8), {'fields': {'가격'}, 'scopes': ['59A 2층']}),
+               (('3층 | 1,100 | 210', 8), {'fields': {'가격'}, 'scopes': ['59A 3층', '59B 3층', '80A 3층']})])
+""").run()
+    assert not app.exception and app.markdown[0].value.endswith('표 2줄')
+    html = ' '.join(str(element.proto.body) for element in app.get('html'))
+    assert html.count('<table') == 1 and '|' not in html and '59A 3층, 59B 3층 외 1곳' in html
