@@ -1,0 +1,343 @@
+{
+  "policy": "rental-auto-1+source-review-22",
+  "isolated_database": true,
+  "scope": "자동 계약 생성·원문 검증·승인 관문·캐시 흐름 QA. 공고별 자격 정답 정확도 평가와 구분합니다.",
+  "rows": [
+    {
+      "notice_id": "LH:19833",
+      "title": "2026년 신혼·신생아 전세임대 I 입주자 수시모집 공고",
+      "source_sha256": "6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1",
+      "policy": "rental-auto-1+source-review-22",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "미해결 조건: ['9인 이상 가구원의 소득기준 금액은 제공된 표에 없고, 원문의 6인 이상 확장 산식과 표 값이 불일치하여 확인 필요']"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 4,
+      "tokens": 138115,
+      "seconds": 170.11,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 26,
+        "conditions": 27,
+        "routes": 8,
+        "pages": 15,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "미해결 조건: ['9인 이상 가구원의 소득기준 금액은 제공된 표에 없고, 원문의 6인 이상 확장 산식과 표 값이 불일치하여 확인 필요']"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "미해결 조건: ['9인 이상 가구원의 소득기준 금액은 제공된 표에 없고, 원문의 6인 이상 확장 산식과 표 값이 불일치하여 확인 필요']"
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "q_no_home/q_household_size의 세대범위에 분리배우자가 속한 주민등록표등본의 무주택세대구성원까지 포함한다는 원문 범위가 명시되지 않았습니다.",
+            "q_post_cutoff_children은 기준일 이후 출생 자녀가 있을 때 기존 미성년 자녀를 포함해 최대 2자로 계산하나, 기준일 이후 출생이 없고 2023.3.27. 이전 출생 자녀만 있는 경우의 자산기준 적용(345,000,000원 이하)이 질문 설명에 명확히 드러나지 않습니다.",
+            "source_tables의 6인 이상 확장 step 579,278원은 원문 표의 6~8인 증가폭(약 405,495원)과 불일치하며, 9인 이상 적용 근거가 unresolved로 남아 있습니다."
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:19834",
+      "title": "2026 다자녀 전세임대 입주자 수시모집 공고",
+      "source_sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+      "policy": "rental-auto-1+source-review-22",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "de4638d8f7f6419b9cc5d41b872e1ecb",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 5,
+      "tokens": 144485,
+      "seconds": 157.24,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 21,
+        "conditions": 23,
+        "routes": 5,
+        "pages": 7,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "q_asset_relaxation_children: 원문 가산 자녀의 동일 세대 등재 범위가 입력 설명에 없습니다."
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "3순위에 최근 2년 내 출산 자녀 요건(c_recent_birth_min)이 추가되어 원문의 3순위 '월평균소득 70% 이하'보다 과도하게 제한됩니다. 해당 조건을 3순위에서 제거하세요.",
+            "자산·차량 기준이 기본 345,000,000원/45,420,000원만 반영되어, 2023.3.28. 이후 출생 자녀 1인(+10%p: 379,000,000/49,960,000) 및 2인 이상(+20%p: 413,000,000/54,510,000) 완화 기준이 누락되었습니다. c_assets_345m·c_car_4542m에 완화 기준을 반영하세요."
+          ]
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21692",
+      "title": "서울양원S2BL 신혼희망타운 행복주택 예비입주자 모집공고",
+      "source_sha256": "3b0ef2124ea76a407b461e463dbe8c870583b0bea06e07b3db15af64ab9ab99e",
+      "policy": "rental-auto-1+source-review-22",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "계약 생성 확인 필요: route_newlywed_general 경로의 조건 참조 누락: c_no_prior_residence_or_within_limit"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 146144,
+      "seconds": 133.16,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 0,
+        "conditions": 0,
+        "routes": 0,
+        "pages": 0,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "calc_percent_2person_dual_1: 산식 계수의 원문 불일치 (140 %)",
+            "calc_percent_2person_dual_2: 산식 계수의 원문 불일치 (150 %)",
+            "calc_percent_3person_dual_2: 산식 계수의 원문 불일치 (140 %)",
+            "calc_percent_4person_dual_2: 산식 계수의 원문 불일치 (140 %)",
+            "calc_percent_5person_dual_2: 산식 계수의 원문 불일치 (140 %)",
+            "calc_percent_6person_dual_2: 산식 계수의 원문 불일치 (140 %)",
+            "q_birth_child_count: 원문 가산 자녀의 동일 세대 등재 범위가 입력 설명에 없습니다.",
+            "q_car_value: 별도 자동차 한도 입력을 합계로 묻고 있습니다. 원문은 여러 대 보유 시 가장 높은 차량가액을 기준으로 합니다."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 산식 참조 누락: q_dual_income"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: route_newlywed_general 경로의 조건 참조 누락: c_no_prior_residence_or_within_limit"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21693",
+      "title": "서울공릉, 서울양원S1BL 행복주택 예비입주자 모집공고",
+      "source_sha256": "ab163d564ed9443d2743bccfb70cc5ae84cfbaa713915e79285e2cdba4215d15",
+      "policy": "rental-auto-1+source-review-22",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "계약 생성 확인 필요: 조건 참조 누락·모호: c_child_bonus"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 214709,
+      "seconds": 200.39,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 0,
+        "conditions": 0,
+        "routes": 0,
+        "pages": 0,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 조건 참조 누락·모호: c_child_bonus"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "q_child_bonus: 원문 가산 자녀의 동일 세대 등재 범위가 입력 설명에 없습니다.",
+            "q_car_owned: 여러 대 보유 시 원문의 최고 차량가액 기준이 입력 정의에 연결되지 않았습니다.",
+            "q_car_value: 별도 자동차 한도 입력을 합계로 묻고 있습니다. 원문은 여러 대 보유 시 가장 높은 차량가액을 기준으로 합니다.",
+            "경로에 연결되지 않은 조건: c_area_1",
+            "31쪽: 자격 조건 연결 누락"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 산식 참조 누락: 120"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21709",
+      "title": "군포시 영구임대주택 예비입주자 모집공고(2026.12.28.)",
+      "source_sha256": "2c0d25be8819b319e941030308f1e0a3aa8e17aa8777b5e9eba48ac6ef52ade2",
+      "policy": "rental-auto-1+source-review-22",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "c_duplicate는 이미 동일 유형 예비입주자로 선정된 경우를 '아니요'로 요구하나, 원문은 동일 유형 신청 자체는 가능하고 선정 시 기존 지위가 자동 탈락한다고 하므로 이 조건은 신청 자격을 과도하게 제한함.",
+          "minor_guardian_yes를 모든 미성년 예외 경로의 필수 AND로 두었으나, 원문은 미성년 예외별로 법정대리인 동의 또는 대리 필요를 요구하므로 경로별 적용 여부를 확인해야 함."
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 5,
+      "tokens": 274230,
+      "seconds": 183.85,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 24,
+        "conditions": 27,
+        "routes": 4,
+        "pages": 38,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_duplicate는 이미 동일 유형 예비입주자로 선정된 경우를 '아니요'로 요구하나, 원문은 동일 유형 신청 자체는 가능하고 선정 시 기존 지위가 자동 탈락한다고 하므로 이 조건은 신청 자격을 과도하게 제한함.",
+            "minor_guardian_yes를 모든 미성년 예외 경로의 필수 AND로 두었으나, 원문은 미성년 예외별로 법정대리인 동의 또는 대리 필요를 요구하므로 경로별 적용 여부를 확인해야 함."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "미해결 조건: ['기타(국토부장관·시도지사 인정) 경로의 소득기준 원문이 제시되지 않아 소득 조건은 적용하지 않았습니다.']"
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_asset/c_car는 가구원수만 조회하나 원문 자산·자동차 한도는 가구원수와 출생자녀수에 따라 달라짐(예: 2인 0자녀 245,000,000/45,420,000, 2인 1자녀 270,000,000/49,960,000). 출생자녀 반영 조회로 수정 필요.",
+            "route_1은 생계·의료급여수급자 등 소득·자산 검증 생략 대상에도 c_income_1/c_asset/c_car를 요구함. 원문은 증빙 제출 시 소득·자산 검증 생략이므로 가군 내 생략 대상에는 해당 조건을 적용하지 않도록 경로/조건 분리 필요.",
+            "route_4는 국토부장관·시도지사 인정 경로에 c_asset/c_car를 요구하나 원문 자산기준 적용 자격 목록에 카목이 없고 신청서도 기준요건 필요 시 작성으로 안내함. 해당 경로의 자산·자동차 조건 삭제 또는 예외 처리 필요."
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21722",
+      "title": "의왕초평 A-4블록 통합공공임대주택 최초 입주자 모집공고",
+      "source_sha256": "60fbdb1a6771513d73429160476f4ab7467d65b0ed23244cc5e6f3a336a15cee",
+      "policy": "rental-auto-1+source-review-22",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "c_no_homeowner: 청년 및 혼인 중이 아닌 단독세대 고령자는 신청자 본인만 주택소유 검증하나, 조건은 세대원 전원 유주택을 요구함(s0p12n0). 해당 경로에서는 신청자 본인 기준으로 완화해야 함.",
+          "c_no_duplicate_application: 세대주가 아닌 청년의 세대원 청년 중복신청은 허용되나, 조건은 모든 중복신청을 무효로 처리함(s0p18n0). 비세대주 청년 예외를 반영해야 함.",
+          "r_newlywed_general: 6세 이하 자녀를 둔 한부모가족은 맞벌이 30%p 우대만 제외되고 150% 기준으로 신청 가능하나, c_dual_income_newlywed=예와 c_single_parent_under6_no=아니오를 모두 요구해 배제함(s0p23n0, s0p24n0). 한부모가족은 우대 없이 기본 기준으로 허용해야 함."
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 5,
+      "tokens": 519180,
+      "seconds": 291.42,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 29,
+        "conditions": 34,
+        "routes": 70,
+        "pages": 58,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_no_homeowner: 청년 및 혼인 중이 아닌 단독세대 고령자는 신청자 본인만 주택소유 검증하나, 조건은 세대원 전원 유주택을 요구함(s0p12n0). 해당 경로에서는 신청자 본인 기준으로 완화해야 함.",
+            "c_no_duplicate_application: 세대주가 아닌 청년의 세대원 청년 중복신청은 허용되나, 조건은 모든 중복신청을 무효로 처리함(s0p18n0). 비세대주 청년 예외를 반영해야 함.",
+            "r_newlywed_general: 6세 이하 자녀를 둔 한부모가족은 맞벌이 30%p 우대만 제외되고 150% 기준으로 신청 가능하나, c_dual_income_newlywed=예와 c_single_parent_under6_no=아니오를 모두 요구해 배제함(s0p23n0, s0p24n0). 한부모가족은 우대 없이 기본 기준으로 허용해야 함."
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_adult_or_minor_exception은 q_age>=19만 검사해 18세 청년·예비신혼부부·소년소녀가정 등 원문 미성년 예외를 누락함(s0p12n0). 18세 예외 요건을 별도 OR로 추가해야 함.",
+            "c_income_general_base는 일반공급 전체에 맞벌이 30%p를 적용하나, 원문은 신혼부부·한부모가족 일반공급 당첨자만 30%p 추가이고 6세 이하 자녀 한부모는 제외임(s0p23n0, s0p24n0). 일반공급 기본·청년·고령자·주거약자 일반공급에 이 조건을 쓰면 안 됨.",
+            "r_accessibility_general은 주거약자용 일반공급 전환에 일반공급 맞벌이 포함 기준을 사용함. 원문의 주거약자용 일반공급은 150%+세대원수+출산자녀 기준이며 맞벌이 30%p가 아님(s0p25n0, s0p26n0).",
+            "c_priority_type_valid의 허용 유형에 원문의 우선공급 세부 유형 외 일반공급·주거약자용 유형이 섞일 수 있어, 우선공급 경로와 일반공급 경로의 유형 검증을 분리해야 함(s0p19n0~s0p22n0, s0p26n0)."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "q_dual_income_newlywed_general: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다."
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    }
+  ]
+}
