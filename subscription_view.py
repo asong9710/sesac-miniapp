@@ -13,6 +13,7 @@ from subscription_conditions import exclusive_area
 from subscription_supply import route_selection, supply_selection, scope_allowed
 from subscription_summary import overview_table, summary_markup, summary_sentences, with_notice_rules
 from subscription_special_analysis import special_result, prepare_special_analysis
+from figure_check import correct_figures
 from notice_publication import report_has_detailed_unit_counts, report_has_supply_conflict, report_has_merged_numbers, report_has_balcony_conflict, report_has_personal_eligibility, report_has_uninformative_recommendations, report_has_restriction_as_strength, report_has_duplicate_audience, report_has_verbose_recommendations, report_has_neutral_strengths
 from search import today, money
 
@@ -135,10 +136,24 @@ def result_markup(rating, verdict):
     return f'<div class="u-result"><span class="u-none">별점 없음</span><small class="mute">{escape(verdict or "")}</small></div>'
 
 
+def shown_special(repo, analysis, models):
+    """특별공급 분석을 읽어 화면에 올릴 사본의 숫자만 바로잡습니다."""
+    scoped = special_result(repo, analysis, models)
+    return {**scoped, 'analysis': correct_figures(scoped['analysis'])} if scoped and scoped.get('analysis') else scoped
+
+
 def card_period(period):
-    """접수 기간이 하루면 날짜를 한 번만 적습니다."""
-    parts = [part.strip() for part in str(period or '').split('~')]
-    return f'{parts[0]} 하루' if len(parts) == 2 and parts[0] == parts[1] else str(period or '')
+    """카드의 접수 기간입니다. '1월 4일' 또는 '1월 4일 ~ 6일'처럼 적고, 읽지 못한 값은 그대로 둡니다."""
+    from datetime import date
+    try:
+        days = [date.fromisoformat(part.strip()) for part in str(period or '').split('~')]
+    except ValueError:
+        return str(period or '')
+    first, last = days[0], days[-1]
+    head = f'{first.month}월 {first.day}일'
+    if first == last:
+        return head
+    return f'{head} ~ ' + (f'{last.day}일' if (first.year, first.month) == (last.year, last.month) else f'{last.month}월 {last.day}일')
 
 
 def notice_card(name, meta, calendar, verdict, rating, price, units, status_label, status_tone, marks, kicker=''):
@@ -333,6 +348,8 @@ def payment_rows(unit):
             name = f'중도금 {index}회'
         when = payment.get('date') or (f"{payment.get('due_from')} ~ {payment.get('due_to')}" if payment.get('due_from')
                                        else payment.get('due_description') or '날짜 확인 못 함')
+        # 2027-01-30 은 다른 화면과 같은 꼴(2027. 1. 30.)로 적습니다.
+        when = re.sub(r'(\d{4})-(\d{2})-(\d{2})', lambda d: f'{d[1]}. {int(d[2])}. {int(d[3])}.', str(when))
         rows.append({'회차': name, '금액': money(payment.get('amount_won')), '언제': when})
     return rows
 
@@ -606,14 +623,15 @@ def notice_detail(item, group):
                     message=str(exc) if getattr(exc,'stage',None) else '처리 연결 또는 응답 확인 필요: '+type(exc).__name__
                     outcome={'status':'failed','issues':[message], 'total_seconds':perf_counter()-started}
                     st.session_state.setdefault('subscription_outcomes',{})[notice['notice_id']]=outcome
-            analysis=repo.get_published(key)
+            # 저장된 기록은 그대로 두고, 보여 줄 때 공식 값과 어긋난 숫자만 바로잡습니다.
+            analysis=correct_figures(repo.get_published(key))
             if analysis:
                 prior=analysis.get('contexts') or {}
                 if report_has_detailed_unit_counts(analysis) or report_has_supply_conflict(analysis) or report_has_merged_numbers(analysis) or report_has_balcony_conflict(analysis) or report_has_personal_eligibility(analysis) or ((not analysis.get('editorial_exception')) and report_has_uninformative_recommendations(analysis)) or report_has_duplicate_audience(analysis) or report_has_verbose_recommendations(analysis) or report_has_restriction_as_strength(analysis) or report_has_neutral_strengths(analysis) or unsupported_walkability((prior.get('expert_reports') or {}).get('location'),prior.get('location')):
                     analysis=None
         scope_notes=[]
         if analysis and route['kind']=='special':
-            scoped = special_result(repo,analysis,models)
+            scoped = shown_special(repo,analysis,models)
             if not scoped and selection['complete'] and selection['items']:
                 special_requested = base_requested or st.button('특별공급 분석·검토',key=f"special_analysis_{notice['notice_id']}")
                 if special_requested:
@@ -727,7 +745,8 @@ def render_subscription_page():
         for card in filtered:
             notice,route=card['notice'],card['route']
             key=NoticeKey(notice['provider'],notice['notice_id'])
-            analysis=repo.get_published(key)
+            # 저장된 기록은 그대로 두고, 보여 줄 때 공식 값과 어긋난 숫자만 바로잡습니다.
+            analysis=correct_figures(repo.get_published(key))
             current=current_status.get((key.provider,key.source_id)) or {}
             processing={'status':current.get('status','discovered')}
             if analysis:
@@ -742,7 +761,7 @@ def render_subscription_page():
             # 지난 일정은 routes 에서 빠지므로, 특별공급 접수가 있었는지는 원자료로 봅니다.
             special_dates=[{'kind':'special'}] if (notice.get('raw') or {}).get('SPSPLY_RCEPT_BGNDE') else []
             selection=route_selection(models,route,notice['routes']+special_dates)
-            scoped = special_result(repo,analysis,models) if analysis and route['kind']=='special' else None
+            scoped = shown_special(repo,analysis,models) if analysis and route['kind']=='special' else None
             scoped_analysis = scoped.get('analysis') if scoped and scoped.get('status') == 'published' else None
 
             fallback=STATUS.get(processing['status'],'분석 준비 중') if processing['status'] != 'discovered' else '분석 준비 중'

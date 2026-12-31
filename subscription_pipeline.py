@@ -18,7 +18,8 @@ from subscription_analysis import draft_analysis, POLICY_VERSION
 from subscription_location import build_location_context
 from subscription_market import fetch_market_context
 from subscription_experts import expert_report, context_evidence, EXPERT_VERSION
-from notice_publication import (correct_supply_split, review_draft, publish_if_current, report_has_duplicate_audience,
+from figure_check import correct_figures
+from notice_publication import (review_draft, publish_if_current, report_has_duplicate_audience,
                                 report_has_verbose_recommendations, report_has_uninformative_recommendations)
 from subscription_api import fetch_house_types, fetch_subscription_notices, filter_future_application_notices, filter_seoul_gyeonggi_notices
 from notice_corrections import propose_payment_amount_corrections, review_payment_amount_correction
@@ -138,6 +139,19 @@ def user_hold_reasons(issues):
     return reasons or ['검토 결과를 확인하지 못했습니다.']
 
 
+def lost_lookups(standing, bundle_version, contexts):
+    """공개 중인 분석에는 있는데 이번에는 조회 자체가 안 된 자료의 이름입니다.
+
+    조회를 마친 자료에는 확인일(checked_at)이 있습니다. 거래가 정말 부족한 것과 서비스가 막힌 것을
+    이것으로 가릅니다. 원문이 바뀐 공고는 예전 분석을 붙들지 않습니다."""
+    if not standing or standing.get('bundle_version') != bundle_version:
+        return []
+    before = standing.get('contexts') or {}
+    return [label for kind, label in (('market', '시세'), ('location', '입지'))
+            if (before.get(kind) or {}).get('status') in {'verified', 'partial'}
+            and contexts[kind].get('status') == 'needs_source' and not contexts[kind].get('checked_at')]
+
+
 def prepare_analysis(key: NoticeKey, repo):
     started=perf_counter()
     bundle=repo.get_current_bundle(key)
@@ -173,6 +187,13 @@ def prepare_analysis(key: NoticeKey, repo):
         location_job=executor.submit(_at_stage,'입지 문맥 조회',lambda: build_location_context(facts,as_of))
         market,location=market_job.result(),location_job.result()
     contexts={'cash_plan':cash,'market':market,'location':location}
+    standing=repo.get_published(key)
+    lost=lost_lookups(standing,bundle.version,contexts)
+    if lost:
+        # 조회 서비스가 막힌 실행이 멀쩡한 분석을 "판단 근거 부족"으로 덮은 일이 있었습니다(12월 31일 예약 실행).
+        return {'status':'published','analysis_id':standing['analysis_id'],'cache_hit':True,
+                'issues':[f"{' · '.join(lost)} 자료를 조회하지 못해 이전에 승인한 분석을 유지했습니다."],
+                'seconds':perf_counter()-started}
     # 공고 사실(검증된 규칙·분양가상한제 출처)도 키에 넣습니다. 빠져 있으면 규칙 읽기를 고쳐도
     # 예전 결과를 그대로 다시 써서, 판 번호를 손으로 올리기 전까지 같은 문제가 되풀이됩니다(진위역 상한제).
     facts_version=content_version([plain(facts.get('verified_rules')),
@@ -187,6 +208,11 @@ def prepare_analysis(key: NoticeKey, repo):
     if previous:
         if previous.get('status') == 'published':
             decision = repo.get_record('review',previous['analysis_id'])
+            # 그사이 다른 자료로 만든 분석이 공개됐으면 현재 버전이 이 승인본을 가리키지 않습니다.
+            # 자료가 돌아온 것이므로 저장해 둔 승인본을 다시 현재로 세웁니다.
+            stored=repo.get_record('analysis',previous['analysis_id'])
+            if decision and stored:
+                repo.save_analysis(stored)
             if not decision or not publish_if_current(decision,repo):
                 return {'status':'superseded','issues':['승인본의 현재 버전을 다시 확인해야 합니다.']}
         return {**previous,'cache_hit':True,'seconds':perf_counter()-started}
@@ -236,7 +262,7 @@ def prepare_analysis(key: NoticeKey, repo):
             draft['editorial_exception'] = last_attempt and report_has_uninformative_recommendations(draft)
             draft.update(analysis_id=uuid4().hex,key=asdict(key),bundle_version=bundle.version,
                          evidence_version=evidence_version,policy_version=POLICY_VERSION,facts=plain(facts))
-            draft=correct_supply_split(draft)
+            draft=correct_figures(draft)
             repo.save_analysis(draft)
             decision=_at_stage('검토 에이전트 확인', lambda: review_draft(draft,bundle, allow_editorial_issues=True) if last_attempt else review_draft(draft,bundle))
             repo.save_review(decision)

@@ -4,7 +4,7 @@ import lh_sale_notice as lh
 import pytest
 from notice_conditions import _payment_schedule_rows, _value_matches, validate_rules
 from notice_contracts import Evidence, NoticeKey, Rule, RuleSet
-from notice_publication import correct_supply_split
+from figure_check import correct_figures
 
 HEAD = ['주택형\n(타입)', '세부\n평형', '층별', '구분', '주택가격', '계약금\n(10%)', '1차 중도금\n(15%)', '잔금',
         '융자금\n(주택도시기금)']
@@ -99,10 +99,10 @@ def test_empty_table_does_not_loop_forever(monkeypatch):
 
 def test_supply_split_is_fixed_only_when_it_covers_the_whole_notice():
     facts = {'supply_totals': {'general': 412, 'special': 322}}
-    fixed = correct_supply_split({'facts': facts, 'summary': '총 734세대 중 일반분양 703세대·특별공급 31세대 규모'})
+    fixed = correct_figures({'facts': facts, 'summary': '총 734세대 중 일반분양 703세대·특별공급 31세대 규모'})
     assert '일반분양 412세대·특별공급 322세대' in fixed['summary']
     partial = '84㎡ 일반공급 44세대·특별공급 123세대'
-    assert correct_supply_split({'facts': facts, 'summary': partial})['summary'] == partial
+    assert correct_figures({'facts': facts, 'summary': partial})['summary'] == partial
 
 
 class Response:
