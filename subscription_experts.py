@@ -6,6 +6,7 @@ import logging
 import re
 from hashlib import sha256
 
+from figure_check import fix_price_digits, official_prices, price_outside_official, won_text
 from notice_repository import plain
 from solar import chat
 
@@ -54,7 +55,10 @@ def expert_report(kind, facts, context, evidence_id):
         return {'status':'needs_review','findings':[],'suitable_for':[],'decision_factors':[],
                 'cautions':[{'text':'분석 자료 출처 확인 필요','evidence_ids':[]}]}
     price_rows=[row for row in facts.get('housing_types',[]) if row.get('price_evidence_id')] if kind == 'market' else []
-    payload={'address':facts.get('address'), 'housing_types':price_rows,
+    prices=official_prices(facts)
+    # 원 단위 숫자만 주면 804000000 을 8억 4,000만원으로 읽습니다. 읽은 글자를 함께 줍니다.
+    payload={'address':facts.get('address'),
+             'housing_types':[{**row,'price_text':won_text(row['price_won'])} if type(row.get('price_won')) is int else row for row in price_rows],
              'context':context, 'evidence_id':evidence_id,
              'additional_evidence_ids':[row['price_evidence_id'] for row in price_rows]}
     try:
@@ -65,7 +69,7 @@ def expert_report(kind, facts, context, evidence_id):
         for attempt in range(tries):
             system=_SYSTEM.format(role='시세' if kind=='market' else '입지')
             if attempt:
-                system+='\n직전 답변을 수정하세요. 직선거리만으로 도보권이나 도보 접근성을 확정하지 마세요.'
+                system+='\n직전 답변을 수정하세요. 직선거리만으로 도보권이나 도보 접근성을 확정하지 마세요. 분양가는 price_text 를 그대로 쓰세요.'
             response=chat([{'role':'system','content':system},
                            {'role':'user','content':json.dumps(plain(payload),ensure_ascii=False,default=str)}],
                           temperature=0,max_tokens=4000,response_format={'type':'json_object'})
@@ -77,6 +81,13 @@ def expert_report(kind, facts, context, evidence_id):
             for field in _FIELDS:
                 if any(not isinstance(item,str) or not item.strip() for item in result[field]):
                     raise ValueError('보고서 문장 누락')
+            if kind=='market':
+                result.update({field:[fix_price_digits(text,prices) for text in result[field]] for field in _FIELDS})
+                wrong={text for field in _FIELDS for text in result[field] if price_outside_official(text,prices)}
+                if wrong and attempt < tries - 1:
+                    continue
+                # 끝까지 틀리면 그 문장만 뺍니다. 틀린 금액을 내보내지 않습니다.
+                result.update({field:[text for text in result[field] if text not in wrong] for field in _FIELDS})
             if not result['findings'] or not result['cautions']:
                 raise ValueError('보고서 판단 또는 한계 누락')
             if kind=='location' and context.get('distance_kind')=='직선거리' and any(

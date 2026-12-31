@@ -182,3 +182,44 @@ def test_interrupted_redraft_resumes_with_previous_review(tmp_path,monkeypatch):
     assert outcome['status']=='published' and outcome['review_attempts']==2
     assert calls[2][0]==['시세 근거 보완']
     assert calls[2][1]['summary']=='초안 1'
+
+
+def _approve_everything(pipeline, monkeypatch):
+    drafts=[]
+    def draft(*args,**kwargs):
+        drafts.append(1)
+        return {'summary':f'초안 {len(drafts)}','publishable':True,
+                'contexts':{'market':args[2],'location':args[3]}}
+    def review(draft,bundle,**kwargs):
+        return {**{k:draft[k] for k in ('analysis_id','key','bundle_version','evidence_version','policy_version')},
+                'approved':True,'issues':[]}
+    monkeypatch.setattr(pipeline,'draft_analysis',draft)
+    monkeypatch.setattr(pipeline,'review_draft',review)
+    return drafts
+
+
+def test_blocked_lookup_does_not_replace_a_good_analysis(tmp_path,monkeypatch):
+    pipeline,repo,key=_setup_review_loop(tmp_path,monkeypatch)
+    drafts=_approve_everything(pipeline,monkeypatch)
+    monkeypatch.setattr(pipeline,'build_location_context',lambda *_:{'status':'verified','checked_at':'2026-12-31'})
+    assert pipeline.prepare_analysis(key,repo)['status']=='published'
+    good=repo.get_published(key)['analysis_id']
+    monkeypatch.setattr(pipeline,'build_location_context',lambda *_:{'status':'needs_source','reason':'입지 서비스 연결 실패'})
+    kept=pipeline.prepare_analysis(key,repo)
+    assert kept['status']=='published' and kept['analysis_id']==good and '입지' in kept['issues'][0]
+    assert repo.get_published(key)['analysis_id']==good and len(drafts)==1
+
+
+def test_approved_analysis_comes_back_when_its_material_returns(tmp_path,monkeypatch):
+    pipeline,repo,key=_setup_review_loop(tmp_path,monkeypatch)
+    drafts=_approve_everything(pipeline,monkeypatch)
+    good={'status':'verified','checked_at':'2026-12-31'}
+    monkeypatch.setattr(pipeline,'build_location_context',lambda *_:good)
+    first=pipeline.prepare_analysis(key,repo)['analysis_id']
+    # 조회는 됐지만 내용이 달라 다른 분석이 공개된 뒤, 처음 자료가 돌아온 경우입니다.
+    monkeypatch.setattr(pipeline,'build_location_context',lambda *_:{**good,'places':{'학교':1}})
+    second=pipeline.prepare_analysis(key,repo)['analysis_id']
+    assert second!=first and repo.get_published(key)['analysis_id']==second
+    monkeypatch.setattr(pipeline,'build_location_context',lambda *_:good)
+    assert pipeline.prepare_analysis(key,repo)['status']=='published'
+    assert repo.get_published(key)['analysis_id']==first and len(drafts)==2

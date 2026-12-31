@@ -6,6 +6,7 @@ from time import perf_counter
 from uuid import uuid4
 import re
 
+from figure_check import correct_figures
 from notice_contracts import Rule
 from notice_repository import fingerprint, plain
 from notice_publication import review_draft, report_has_uninformative_recommendations
@@ -242,6 +243,7 @@ def prepare_special_analysis(repo, key, base, models):
             draft.update(analysis_id=uuid4().hex,key=asdict(key),bundle_version=bundle.version,
                          evidence_version=identity,policy_version=POLICY_VERSION,facts=plain(facts),
                          analysis_scope='special',base_analysis_id=base['analysis_id'])
+            draft=correct_figures(draft)
             repo.save_record('special_analysis_draft',draft['analysis_id'],draft)
             invalid_scope=scope_issues(draft,models,selection)
             decision=review_draft(draft,bundle,allow_editorial_issues=last) if not invalid_scope else {

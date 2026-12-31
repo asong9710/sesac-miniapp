@@ -100,7 +100,7 @@ class NoticeCardTests(TestCase):
         self.assertFalse([b for b in app.button if b.key == "geo"+app.session_state.fixture_key])
         self.open_detail(app)
         html = markup(app) + " ".join(c.value for c in app.caption)
-        for text in ["강서구", "금천구", "서초구", "2억 4,500만 원", "4,542만 원", "85세대", "2026.12.21 ~ 2026.12.23",
+        for text in ["강서구", "금천구", "서초구", "2억 4,500만 원", "4,542만 원", "85세대", "2026. 12. 21. ~ 2026. 12. 23.",
                      "40㎡ 이하", "시세 30% 수준", "4/8", "1/1", "기존 입주", "출생자녀", "20세대", "15세대", "30세대"]:
             self.assertIn(text, html)
         self.assertEqual([t.label for t in app.tabs], ["요약", "자격", "임대조건", "입지", "원문"])

@@ -35,7 +35,7 @@ def day(value):
 
 
 def show_date(value):
-    return value.strftime("%Y.%m.%d") if value else UNKNOWN
+    return f"{value.year}. {value.month}. {value.day}." if value else UNKNOWN
 
 
 def phase(start, end, now):

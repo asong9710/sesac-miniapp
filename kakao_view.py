@@ -19,7 +19,7 @@ CSS = """
 .km-pin.on{z-index:4}
 .km-pin.dim{opacity:.35}
 .km-map{position:absolute;inset:0}
-.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--warm-ink,#1A1814);pointer-events:none;opacity:0;transition:opacity .2s}
+.wheel-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--warm-ink,#1A1814);pointer-events:none;opacity:0;transition:opacity .2s}
 .wheel-hint.show{opacity:1}
 .km-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--warm-muted,#706D67);font-size:14px}
 .km-home{width:30px;height:30px;border-radius:50%;background:var(--ac,#FFC400);border:3px solid var(--ac-on,#1A1814);box-shadow:0 2px 8px var(--warm-shadow,rgba(26,24,20,.26));display:grid;place-items:center;color:var(--ac-on,#1A1814);box-sizing:border-box}
@@ -28,7 +28,7 @@ CSS = """
 .km-pin{position:relative;width:0;height:0;font-family:inherit}
 .km-dot{position:absolute;left:-6px;top:-6px;z-index:2;width:12px;height:12px;border-radius:50%;background:var(--warm-body,#4A4845);border:2px solid #fff;box-shadow:0 1px 4px var(--warm-shadow,rgba(26,24,20,.26));box-sizing:border-box}
 .km-line{position:absolute;left:0;top:-1px;height:2px;background:var(--warm-faint,#C0B9A6);transform-origin:0 50%;display:none;z-index:1}
-.km-label{position:absolute;left:0;top:0;z-index:3;cursor:pointer;display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;color:var(--warm-ink,#1A1814);white-space:nowrap;box-shadow:0 1px 5px rgba(60,44,28,.14)}
+.km-label{position:absolute;left:0;top:0;z-index:3;cursor:pointer;display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--warm-line,#EDE7D6);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--warm-ink,#1A1814);white-space:nowrap;box-shadow:0 1px 5px rgba(60,44,28,.14)}
 .km-label .km-icon{color:var(--warm-muted,#706D67)}
 .km-time{color:var(--warm-ink,#1A1814)}
 """.replace("MAP_HEIGHT", str(MAP_HEIGHT))

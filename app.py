@@ -2081,7 +2081,7 @@ def neighborhood(popup=False):
         # 시안(rent-3-place)의 머리글입니다. 고른 주소가 있으면 그 단지 이름을 제목으로 씁니다.
         title = chosen if chosen and chosen != "주소 직접 입력" else "주택 주변 입지 분석"
         # 공통 머리 H3: 다른 탭과 같은 한 줄 제목입니다. 경로 줄과 단계 칩은 두지 않습니다.
-        st.html(f'<h2 class="u-h3">{escape(title)}</h2>')
+        st.html(f'<h2 class="u-h3" data-top="1">{escape(title)}</h2>')
     addresses = {clean_address(r) for n in state.listings for r in n["rows"] if clean_address(r)}
     direct = "주소 직접 입력"
     known = [direct, DEMO, *sorted(addresses - {"", DEMO})]
@@ -2280,6 +2280,7 @@ def published_analyses():
     예시 단지는 실제 판단처럼 읽히므로 남기지 않고, 없으면 없다고 적습니다.
     """
     try:
+        from figure_check import correct_figures
         from notice_repository import open_repository
         repo = open_repository()
         rows = [r for r in repo.current_list()
@@ -2288,7 +2289,7 @@ def published_analyses():
         for row in rows:
             record = repo.get_record("analysis", row["published"])
             if record and (record.get("facts") or {}).get("name"):
-                found.append(record)
+                found.append(correct_figures(record))
         found.sort(key=lambda a: str((a.get("facts") or {}).get("published") or ""), reverse=True)
         return len(rows), (found[0] if found else None)
     except Exception:
@@ -2403,11 +2404,12 @@ elif view == "분양 청약":
 else:
     # 소개 카드는 걷어냈습니다. 바로 아래 "신청 조건을 입력하세요" 머리글이 같은 말을 하고 있어,
     # 두 번 읽히고 화면만 길어졌습니다.
-    from rental_saved_view import render_saved_rental_links
-    render_saved_rental_links()
     search_form()
     if "filters" in state and not state.get("editing"):
         results()
         show_open_evidence()
         if state.get("area_popup") and not state.get("evidence_key"):
             area_popup()
+    # 보관 공고 목록은 제목을 밀어내지 않도록 화면 맨 아래에 둡니다.
+    from rental_saved_view import render_saved_rental_links
+    render_saved_rental_links()

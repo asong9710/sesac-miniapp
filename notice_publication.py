@@ -42,32 +42,6 @@ def report_has_supply_conflict(report):
     return False
 
 
-def correct_supply_split(report):
-    """일반·특별공급 전체 물량을 잘못 나눈 숫자를 청약홈 합계로 바로잡습니다.
-
-    한 문장의 두 수를 더해 총 세대수가 될 때만 고칩니다. 그때만 공고 전체를 둘로 나눈 말이
-    확실합니다. 이주대책 31세대를 특별공급 전체로 적고, 숫자를 알려 줘도 되풀이한 공고가
-    있었습니다(구리갈매역세권 S-1블록). 그 밖의 불일치는 그대로 두어 검토에서 반려됩니다."""
-    totals=(report.get('facts') or {}).get('supply_totals') or {}
-    general,special=totals.get('general'),totals.get('special')
-    if type(general) is not int or type(special) is not int:
-        return report
-    split=re.compile(r'(일반\s*(?:분양|공급)\s*)(\d[\d,]*)(\s*세대[^.\d]{0,12}특별\s*공급\s*)(\d[\d,]*)(?=\s*세대)')
-    def fix(match):
-        first,second=(int(match.group(n).replace(',','')) for n in (2,4))
-        if first+second!=general+special or second==special:
-            return match.group(0)
-        return f'{match.group(1)}{general:,}{match.group(3)}{special:,}'
-    fixed=dict(report)
-    for field in ('summary','life','investment','branches','recommended_for','caution_for','strengths','risks'):
-        value=report.get(field)
-        if isinstance(value,str):
-            fixed[field]=split.sub(fix,value)
-        elif isinstance(value,list):
-            fixed[field]=[split.sub(fix,item) if isinstance(item,str) else item for item in value]
-    return fixed
-
-
 def report_has_detailed_unit_counts(report):
     """추천 대상에서 주택형별 세대수를 나열하는 표현은 표로 옮긴다."""
     return any(re.search(r'\d+(?:\s*[·,/・]\s*\d+)+\s*세대',str(item))
@@ -169,6 +143,8 @@ def code_issues(draft):
             if isinstance(text,str) and re.search(r'(?<![A-Za-z0-9_])(?:missing_fields|payment_date|needs_source|needs_review|verified|unit_scope)(?![A-Za-z0-9_])',text):
                 issues.append('내부 필드명이나 처리 상태를 일반적인 한국어로 바꿔야 합니다.')
                 break
+    from figure_check import figure_issues
+    issues.extend(figure_issues(draft))
     for kind,report in reports.items():
         for field in ('findings','suitable_for','cautions','decision_factors'):
             for item in report.get(field,[]):
