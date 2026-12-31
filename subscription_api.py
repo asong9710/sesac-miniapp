@@ -7,6 +7,8 @@ from typing import Any
 
 import requests
 
+from web_retry import send
+
 BASE = "https://api.odcloud.kr/api/ApplyhomeInfoDetailSvc/v1"
 LIST_OPERATIONS = ("getAPTLttotPblancDetail", "getRemndrLttotPblancDetail")
 PAGE_SIZE = 100
@@ -50,7 +52,7 @@ def _call(operation: str, start: date, end: date, page: int) -> dict:
         "returnType": "JSON",
     }
     try:
-        response = requests.get(f"{BASE}/{operation}", params=params, timeout=TIMEOUT)
+        response = send(requests.get, f"{BASE}/{operation}", params=params, timeout=TIMEOUT)
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
@@ -224,7 +226,7 @@ def fetch_house_types(notice: dict) -> list[dict]:
               "cond[HOUSE_MANAGE_NO::EQ]": notice["house_manage_no"],
               "cond[PBLANC_NO::EQ]": notice["pblanc_no"], "returnType": "JSON"}
     try:
-        response = requests.get(f"{BASE}/{operation}", params=params, timeout=TIMEOUT)
+        response = send(requests.get, f"{BASE}/{operation}", params=params, timeout=TIMEOUT)
         response.raise_for_status()
         return _rows(response.json())
     except (requests.RequestException, ValueError) as exc:

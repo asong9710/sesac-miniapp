@@ -14,6 +14,7 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 
 from notice_terms import compact, lease_terms, pdf_housing_types
+from web_retry import send
 
 MYHOME_API_URL = "https://apis.data.go.kr/1613000/HWSPR02/rsdtRcritNtcList"
 LH_OFFICIAL_HOST = "apply.lh.or.kr"
@@ -148,7 +149,7 @@ def fetch_records(region):
     rows, seen = [], set()
     for page in range(1, 101):
         try:
-            response = requests.get(MYHOME_API_URL, params={
+            response = send(requests.get, MYHOME_API_URL, params={
                 "serviceKey": key, "brtcCode": code, "numOfRows": 100,
                 "pageNo": page, "_type": "json",
             }, timeout=12)
@@ -420,7 +421,8 @@ def _download_lh(url, max_bytes):
     for _ in range(4):
         if not _is_lh_official_url(current_url):
             return None
-        with requests.get(
+        with send(
+            requests.get,
             current_url,
             timeout=10,
             stream=True,

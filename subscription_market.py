@@ -1,6 +1,7 @@
 """공식 실거래 조회와 명시된 비교 범위 필터. 접근 불가를 거래 없음으로 취급하지 않는다."""
 from datetime import date
 from calendar import monthrange
+from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 import os
 import re
@@ -9,6 +10,8 @@ from pathlib import Path
 from functools import lru_cache
 import xml.etree.ElementTree as ET
 import requests
+
+from web_retry import send
 
 SOURCE = 'https://www.data.go.kr/data/15126468/openapi.do'
 ENDPOINT = 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev'
@@ -82,7 +85,8 @@ def compare_transactions(rows, facts, as_of):
 def fetch_month(code, month, key):
     rows, page = [], 1
     while True:
-        response = requests.get(ENDPOINT, params={'serviceKey':key,'LAWD_CD':code,'DEAL_YMD':month,'numOfRows':1000,'pageNo':page}, timeout=20)
+        response = send(requests.get, ENDPOINT, params={'serviceKey':key,'LAWD_CD':code,'DEAL_YMD':month,'numOfRows':1000,'pageNo':page},
+                        tries=6, timeout=(5, 20))
         response.raise_for_status()
         root = ET.fromstring(response.content)
         if root.findtext('.//resultCode') not in ('000','00'):
@@ -135,7 +139,7 @@ def resolve_market_address(address):
     if not key:
         return _resolve_from_official_codes(address)
     try:
-        response = requests.get('https://dapi.kakao.com/v2/local/search/address.json',
+        response = send(requests.get, 'https://dapi.kakao.com/v2/local/search/address.json',
             params={'query': address, 'analyze_type': 'exact'},
             headers={'Authorization':'KakaoAK '+key},timeout=15)
         response.raise_for_status()
@@ -165,7 +169,7 @@ def comparison_targets(facts, address):
 
 
 def _legal_dong_at(lat, lng, key):
-    response = requests.get('https://dapi.kakao.com/v2/local/geo/coord2regioncode.json',
+    response = send(requests.get, 'https://dapi.kakao.com/v2/local/geo/coord2regioncode.json',
                             params={'x': lng, 'y': lat}, headers={'Authorization': 'KakaoAK ' + key}, timeout=10)
     response.raise_for_status()
     found = next((d for d in response.json().get('documents', []) if d.get('region_type') == 'B'), None)
@@ -180,7 +184,6 @@ def adjacent_dongs(lat, lng, directions=16, step_km=0.12, limit_km=4.0):
     경계를 처음 넘은 곳이므로 단지 동과 경계를 맞댄 인접 법정동입니다. 실거래 자료에는
     인접 정보가 없어 카카오 좌표→법정동 변환으로 찾습니다. 아주 짧게만 맞닿은 동은 빠질 수 있습니다."""
     import math
-    from concurrent.futures import ThreadPoolExecutor
     from surroundings import kakao_key
     key = kakao_key()
     if not key:
@@ -242,11 +245,15 @@ def fetch_market_context(facts, as_of):
         for target in targets:
             target['neighbors']=neighbors
         # 최근 12개월만 봅니다. 인접 동이 다른 시·군·구에 있으면 그 시·군·구도 조회합니다.
-        rows=[]
-        for code in dict.fromkeys([home_code]+[n['lawd_code'] for n in neighbors]):
-            for offset in range(13):
-                month=fetch_month(code,months_before(as_of.replace(day=1),offset).strftime('%Y%m'),key)
-                rows.extend({**row,'lawd_code':code} for row in month)
+        wanted=[(code,months_before(as_of.replace(day=1),offset).strftime('%Y%m'))
+                for code in dict.fromkeys([home_code]+[n['lawd_code'] for n in neighbors]) for offset in range(13)]
+        # 끊긴 요청은 10초쯤 붙잡고 있어, 차례로 물으면 재시도까지 몇 분이 걸립니다. 넷씩 함께 묻습니다.
+        executor=ThreadPoolExecutor(max_workers=4)
+        try:
+            months=list(executor.map(lambda pair: fetch_month(*pair,key),wanted))
+        finally:
+            executor.shutdown(cancel_futures=True)  # 하나가 끝내 실패하면 남은 달은 묻지 않습니다.
+        rows=[{**row,'lawd_code':code} for (code,_),month in zip(wanted,months) for row in month]
         comparisons=[compare_transactions(rows,{'comparison':target},as_of) for target in targets]
         status=('verified' if all(c['status']=='verified' for c in comparisons) else
                 'partial' if any(c['status']=='verified' for c in comparisons) else 'needs_source')
