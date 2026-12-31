@@ -10,6 +10,7 @@ from urllib.parse import urljoin, urlparse
 import requests
 
 from notice_index import extract_document
+from web_retry import send
 
 SOURCE_TIMEOUT = 20
 MAX_NOTICE_BYTES = 30 * 1024 * 1024
@@ -82,10 +83,11 @@ def _applyhome_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
     try:
         session = requests.Session()
         # 청약홈 상세 팝업은 목록 페이지 세션을 만든 뒤 POST로 열어야 첨부 링크가 포함됩니다.
-        session.get(APPLYHOME_LIST_URL, timeout=SOURCE_TIMEOUT, headers=headers).raise_for_status()
+        send(session.get, APPLYHOME_LIST_URL, timeout=SOURCE_TIMEOUT, headers=headers).raise_for_status()
         residual = any(r.get("kind") == "residual" for r in notice.get("routes", []))
         detail_url = "https://www.applyhome.co.kr/ai/aia/selectAPTRemndrLttotPblancDetailView.do" if residual else APPLYHOME_DETAIL_URL
-        response = session.post(
+        response = send(
+            session.post,
             detail_url,
             data={"houseManageNo": house_id, "pblancNo": notice_id, "gvPgmId": "AIA01M02" if residual else "AIA01M01"},
             timeout=SOURCE_TIMEOUT,
@@ -129,7 +131,7 @@ def _lh_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
         return []
     headers = {"User-Agent": "Mozilla/5.0"}
     try:
-        response = requests.post(LH_LIST_URL, data={"panNm": words}, timeout=SOURCE_TIMEOUT, headers=headers)
+        response = send(requests.post, LH_LIST_URL, data={"panNm": words}, timeout=SOURCE_TIMEOUT, headers=headers)
         response.raise_for_status()
         matches = []
         for tag, body in re.findall(r"<a\b([^>]*\bwrtancInfoBtn\b[^>]*)>(.*?)</a>", response.text, re.S):
@@ -140,7 +142,7 @@ def _lh_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
         if not matches:
             return []
         latest = max(matches, key=lambda ids: int(ids["id1"]))
-        detail = requests.get(LH_DETAIL_URL, params={
+        detail = send(requests.get, LH_DETAIL_URL, params={
             "panId": latest["id1"], "ccrCnntSysDsCd": latest["id2"], "uppAisTpCd": latest["id3"],
             "aisTpCd": latest["id4"], "mi": "1027"}, timeout=SOURCE_TIMEOUT, headers=headers)
         detail.raise_for_status()
@@ -204,7 +206,7 @@ def resolve_notice_pdf(notice: dict) -> dict:
     try:
         parsed = urlparse(page_url)
         if page_url and parsed.scheme in {"http", "https"} and parsed.netloc:
-            response = requests.get(page_url, timeout=SOURCE_TIMEOUT, headers={"User-Agent": "Mozilla/5.0"})
+            response = send(requests.get, page_url, timeout=SOURCE_TIMEOUT, headers={"User-Agent": "Mozilla/5.0"})
             response.raise_for_status()
             if len(response.content) <= MAX_NOTICE_BYTES:
                 parser = _AttachmentLinks()
@@ -223,7 +225,7 @@ def resolve_notice_pdf(notice: dict) -> dict:
         scored = []
         for label, pdf_url in unique[:12]:
             try:
-                pdf_response = requests.get(pdf_url, timeout=SOURCE_TIMEOUT, headers={"User-Agent": "Mozilla/5.0"})
+                pdf_response = send(requests.get, pdf_url, timeout=SOURCE_TIMEOUT, headers={"User-Agent": "Mozilla/5.0"})
                 pdf_response.raise_for_status()
                 data = pdf_response.content
                 if len(data) > MAX_NOTICE_BYTES or not data.lstrip().startswith(b"%PDF-"):
@@ -333,7 +335,7 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
             page_url = ''  # 공고를 찾았으면 LH 첫 화면의 다른 링크는 훑지 않습니다.
     if page_url:
         try:
-            response = requests.get(page_url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'})
+            response = send(requests.get, page_url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'})
             response.raise_for_status()
             parser = _AttachmentLinks()
             parser.feed(response.text)
@@ -358,7 +360,7 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
         if attachment_role(title) == 'form' or url in supplied_urls:
             continue
         try:
-            response = requests.get(url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'}, stream=True)
+            response = send(requests.get, url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'}, stream=True)
             response.raise_for_status()
             parts, size = [], 0
             for chunk in response.iter_content(65536):

@@ -45,7 +45,7 @@ def test_market_uses_common_portal_key_when_dedicated_key_absent(monkeypatch):
         raise ValueError('승인 확인 필요')
     monkeypatch.setattr(market,'fetch_month',fetch)
     result=market.fetch_market_context({'address':'서울','move_in':'202801','housing_types':[{'type':'84','area':84}]},date(2026,12,29))
-    assert used==['사용자_테스트_키']
+    assert set(used)=={'사용자_테스트_키'}  # 여러 달을 함께 물어 횟수는 정해져 있지 않습니다.
     assert result['status']=='needs_source' and '승인' in result['reason']
 
 

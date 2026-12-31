@@ -33,3 +33,13 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if item.path.name in SMOKE_FILES:
             item.add_marker(pytest.mark.smoke)
+
+
+@pytest.fixture(autouse=True)
+def quick_retry(monkeypatch):
+    """시험에서는 재시도 사이에 쉬지 않고, 앞 시험이 남긴 '멈춘 사이트' 표시도 지웁니다."""
+    from types import SimpleNamespace
+    import time
+    import web_retry
+    web_retry._down.clear()
+    monkeypatch.setattr(web_retry, "time", SimpleNamespace(sleep=lambda seconds: None, monotonic=time.monotonic))

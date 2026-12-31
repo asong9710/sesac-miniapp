@@ -11,6 +11,8 @@ from urllib.parse import quote
 
 import requests
 
+from web_retry import send
+
 DEMO = "서울휘경행복주택"
 DEMO_ADDRESS = "서울특별시 동대문구 장안벚꽃로 317"
 DEMO_SOURCE = "https://clustead.com/apartments/" + quote("동대문구/휘경동/서울휘경행복주택")
@@ -68,7 +70,7 @@ def kakao_facilities(point, radius=1500):
         params = dict(x=point[1], y=point[0], radius=radius, sort="distance", size=15, page=1)
         params.update(category_group_code=code) if code else params.update(query=keyword)
         while params["page"] <= 3:
-            response = requests.get(f"https://dapi.kakao.com/v2/local/search/{'category' if code else 'keyword'}.json",
+            response = send(requests.get, f"https://dapi.kakao.com/v2/local/search/{'category' if code else 'keyword'}.json",
                                     params=params, headers=headers, timeout=10)
             response.raise_for_status()
             payload = response.json()
@@ -147,7 +149,7 @@ def kakao_candidates(text):
         return []
     headers = {**AGENT, "Authorization": "KakaoAK " + key}
     for endpoint in ("address", "keyword"):
-        response = requests.get(f"https://dapi.kakao.com/v2/local/search/{endpoint}.json",
+        response = send(requests.get, f"https://dapi.kakao.com/v2/local/search/{endpoint}.json",
                                 params={"query": text, "size": 15}, headers=headers, timeout=10)
         response.raise_for_status()
         candidates = {}
@@ -445,7 +447,7 @@ def kakao_sirens(point, radius=SIREN_RADIUS):
     found = {}
     try:
         for kind, (query, marks) in SIRENS.items():
-            response = requests.get("https://dapi.kakao.com/v2/local/search/keyword.json", timeout=10,
+            response = send(requests.get, "https://dapi.kakao.com/v2/local/search/keyword.json", timeout=10,
                                     headers={**AGENT, "Authorization": "KakaoAK " + kakao_key()},
                                     params=dict(query=query, x=point[1], y=point[0], radius=radius, sort="distance", size=15))
             response.raise_for_status()
