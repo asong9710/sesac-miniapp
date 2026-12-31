@@ -2,6 +2,7 @@
 from dataclasses import asdict
 import json
 import re
+from time import sleep
 from uuid import uuid4
 
 from notice_contracts import RuleSourceSnapshot
@@ -105,6 +106,7 @@ SOURCE_GENERATOR = """공공임대의 전체 원문을 최초 신청 자격 계�
 출력 스키마를 따르세요. 인용문을 직접 작성하지 마세요! evidence_ids에는 제공된 sources의 id만 쓰세요.
 숫자 금액은 numeric_facts의 id를 value="$f_..."로 참조하면 서버가 원문 값과 단위를 연결합니다.
 numeric_facts의 f_ 식별자는 calculations에 다시 정의하지 않습니다. 조건의 value 또는 산식 args/cases.ref에서 참조만 하세요. 서버 미성년자 조건도 이전 계약에서 복사해 중복 생성하지 마세요.
+conditions.question 및 calculations.question에는 질문 label이 아니라 questions의 고유 id를 사용하세요. 숫자 사실 참조는 입력에 제공된 f_ id만 사용하고 숫자만 있는 산식 id를 만들지 마세요.
 상수는 원문에 숫자와 단위가 명시된 경우에만 쓰세요. 인/명은 동일 인원, 회는 납입횟수입니다.
 questions는 실제 개인의 객관적 상태(number/choice)를 받으며 모든 요건·소득기준 충족 같은 포괄 확인 질문을 금지합니다.
 공고·세대 범위를 읽었는지/확인했는지 동의 여부를 자격 조건으로 만들지 마세요. 세대 범위는 공고상 무주택 등 객관적 상태 질문의 설명에 보존합니다.
@@ -152,6 +154,18 @@ def source_payload(documents):
     return list(source_catalog(documents).values())
 
 
+def _chat_with_transient_retry(chat_func, *args, **kwargs):
+    """Solar의 일시적인 연결·응답 시간초과만 한 번 재시도한다."""
+    retryable = {'ReadTimeout', 'ConnectTimeout', 'ConnectionError'}
+    for attempt in range(2):
+        try:
+            return chat_func(*args, **kwargs)
+        except Exception as exc:
+            if attempt or type(exc).__name__ not in retryable:
+                raise
+            sleep(1)
+
+
 def numeric_facts_payload(documents):
     from rental_contract_sources import numeric_facts
     from document_condition_candidates import income_candidates
@@ -187,7 +201,7 @@ def generate_contract(bundle,documents,*,feedback=None,previous=None,chat_func=N
     if previous_reference and any('쪽: 자격 조건 연결 누락' in str(issue) for issue in (feedback or [])):
         previous_reference['pages']=[]  # 실패한 분류를 고정하지 않고 원문 전체를 재분류한다.
     inventory=[{'document_index':i,'pdf_page':p['pdf_page']} for i,d in enumerate(documents) for p in d.get('pages',[])]
-    raw=chat_func([{'role':'system','content':SOURCE_GENERATOR},
+    raw=_chat_with_transient_retry(chat_func,[{'role':'system','content':SOURCE_GENERATOR},
        {'role':'user','content':json.dumps({'title':bundle.facts.get('title'),
           'sources':source_payload(documents),'numeric_facts':numeric_facts_payload(documents),
           'income_tables':income_tables_payload(documents),
@@ -211,7 +225,7 @@ def generate_contract(bundle,documents,*,feedback=None,previous=None,chat_func=N
 def review_contract(contract,bundle,documents,*,chat_func=None):
     if chat_func is None:
         from solar import chat as chat_func
-    raw=chat_func([{'role':'system','content':REVIEWER},
+    raw=_chat_with_transient_retry(chat_func,[{'role':'system','content':REVIEWER},
        {'role':'user','content':json.dumps({'title':bundle.facts.get('title'),'contract':contract,'calculations_policy':'검증된 원문 계수·원문 금액 선택과 닫힌 산식만 실행합니다. 명/인은 같은 인원 단위입니다. 임의 반올림 금지. 반복 요약 페이지도 coverage 인용에 보존하며 value_evidence_ids와 산식 노드가 수치의 직접 근거입니다.',
                                             'eligibility_tables':eligibility_payload(documents),'pages':source_pages(documents)},ensure_ascii=False)}],
        temperature=0,reasoning_effort='low',max_tokens=6000,response_format=output_format('rental_contract_review',REVIEW_SCHEMA))

@@ -188,6 +188,29 @@ def test_structural_generation_error_preserves_wire_for_targeted_revision():
     assert 'c_missing' in result['unresolved'][0]
 
 
+def test_transient_solar_timeout_retries_once_then_returns():
+    from rental_auto_builder import _chat_with_transient_retry
+    calls=[]
+    def flaky(*args,**kwargs):
+        calls.append(1)
+        if len(calls)==1:
+            raise type('ReadTimeout',(Exception,),{})('temporary')
+        return {'ok':True}
+    assert _chat_with_transient_retry(flaky)=={'ok':True}
+    assert len(calls)==2
+
+
+def test_non_transient_solar_error_is_not_retried():
+    from rental_auto_builder import _chat_with_transient_retry
+    calls=[]
+    def broken(*args,**kwargs):
+        calls.append(1)
+        raise ValueError('invalid')
+    with pytest.raises(ValueError):
+        _chat_with_transient_retry(broken)
+    assert len(calls)==1
+
+
 def test_wire_preflight_reports_all_unknown_links_without_guessing():
     from rental_auto_schema import normalize_source_wire
     import pytest

@@ -1,0 +1,449 @@
+{
+  "policy": "rental-auto-1+source-review-21",
+  "isolated_database": true,
+  "scope": "자동 계약 생성·원문 검증·승인 관문·캐시 흐름 QA. 공고별 자격 정답 정확도 평가와 구분합니다.",
+  "rows": [
+    {
+      "notice_id": "LH:19833",
+      "title": "2026년 신혼·신생아 전세임대 I 입주자 수시모집 공고",
+      "source_sha256": "6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "q_post_cutoff_children: 원문 가산 자녀의 동일 세대 등재 범위가 입력 설명에 없습니다.",
+          "q_car_assets: 별도 자동차 한도 입력을 합계로 묻고 있습니다. 원문은 여러 대 보유 시 가장 높은 차량가액을 기준으로 합니다.",
+          "c_household_size_positive: 수치·단위의 원문 근거 불일치",
+          "경로에 연결되지 않은 조건: c_under6_child_present"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 103428,
+      "seconds": 141.41,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 27,
+        "conditions": 29,
+        "routes": 8,
+        "pages": 15,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 질문 참조 누락·모호: questions의 고유 id를 사용하세요."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 질문 참조 누락·모호: questions의 고유 id를 사용하세요."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "q_post_cutoff_children: 원문 가산 자녀의 동일 세대 등재 범위가 입력 설명에 없습니다.",
+            "q_car_assets: 별도 자동차 한도 입력을 합계로 묻고 있습니다. 원문은 여러 대 보유 시 가장 높은 차량가액을 기준으로 합니다.",
+            "c_household_size_positive: 수치·단위의 원문 근거 불일치",
+            "경로에 연결되지 않은 조건: c_under6_child_present"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:19834",
+      "title": "2026 다자녀 전세임대 입주자 수시모집 공고",
+      "source_sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "c_income_70_3의 $calc_income_table은 3~8인 가구만 있고 9인 이상 확장 근거가 없어 9인 이상 입력 시 소득 기준 확인 불가입니다.",
+          "minor_source_checks의 자녀미등재(18세·세대주·자녀양육·자녀 미등재)를 충족으로 처리했으나, 원문의 미성년 예외는 자녀가 있는 미성년 세대주를 요구하므로 미등재 자녀만으로 충족 처리하면 안 됩니다.",
+          "minor_source_checks의 외국인부모대리없음(법정대리인 대리 없음)을 충족으로 처리했으나, 원문은 미성년 신청 시 임대차계약 체결 시 법정대리인 동의 또는 대리가 필요하다고 하므로 대리 없음만으로 충족 처리하면 안 됩니다."
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 5,
+      "tokens": 140060,
+      "seconds": 165.86,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 20,
+        "conditions": 22,
+        "routes": 5,
+        "pages": 7,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "route_1st_welfare_newborn: 1순위 신생아가구는 수급자가구 또는 차상위계층 또는 한부모가족이어야 하나 c_recipient_yes만 요구함. c_near_poverty_yes/c_single_parent_yes를 OR로 추가해야 함(s0p1n1).",
+            "route_1st_welfare_other: 수급자·차상위·한부모를 모두 요구(AND)함. 원문은 세 유형 중 하나이므로 OR로 수정하고 최근 2년 출산 요건 및 1순위 표기도 원문과 대조해야 함(s0p1n1).",
+            "c_no_duplicate_application_contract: 현재 공공임대주택 계약 중이면 신청 불가가 아니라 입주 시까지 명도·전입 의무일 수 있음. 중복 신청 제한과 기존 공공임대 계약 유지 의무를 구분해 조건을 수정해야 함(s0p1n0,s0p4n1).",
+            "calc_income_table: 2인가구 행이 없고 6인 이상 확장 근거 579,278원이 원문 표의 5인-3인 차분과 불일치함. 2인가구 및 확장 계수를 원문과 재확인해야 함(s0p1n0)."
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_income_70_3의 $calc_income_table은 3~8인 가구만 있고 9인 이상 확장 근거가 없어 9인 이상 입력 시 소득 기준 확인 불가입니다.",
+            "minor_source_checks의 자녀미등재(18세·세대주·자녀양육·자녀 미등재)를 충족으로 처리했으나, 원문의 미성년 예외는 자녀가 있는 미성년 세대주를 요구하므로 미등재 자녀만으로 충족 처리하면 안 됩니다.",
+            "minor_source_checks의 외국인부모대리없음(법정대리인 대리 없음)을 충족으로 처리했으나, 원문은 미성년 신청 시 임대차계약 체결 시 법정대리인 동의 또는 대리가 필요하다고 하므로 대리 없음만으로 충족 처리하면 안 됩니다."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "calc_income_table: 원문 소득표·가구원·비율·단위 연결 불일치 · 표 단위=원, 결과 단위=원/월, 가구원 입력=number/명, 비율 단위=None (% 필요)",
+            "route_2nd_newborn_income: 원문 해당 순위·유형에 명시된 소득·자산·자동차 기준 연결이 누락됐습니다.",
+            "q_newborn_income_70: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다.",
+            "경로에 연결되지 않은 조건: c_no_illegal_sublease_history",
+            "원문 페이지 분류 누락·중복"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21692",
+      "title": "서울양원S2BL 신혼희망타운 행복주택 예비입주자 모집공고",
+      "source_sha256": "3b0ef2124ea76a407b461e463dbe8c870583b0bea06e07b3db15af64ab9ab99e",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "계약 생성 확인 필요: 산식 참조 누락: 130"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 143183,
+      "seconds": 148.79,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 0,
+        "conditions": 0,
+        "routes": 0,
+        "pages": 0,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 산식 참조 누락: 130"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 산식 참조 누락: 130"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 산식 참조 누락: 130"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21693",
+      "title": "서울공릉, 서울양원S1BL 행복주택 예비입주자 모집공고",
+      "source_sha256": "ab163d564ed9443d2743bccfb70cc5ae84cfbaa713915e79285e2cdba4215d15",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "계약 생성 확인 필요: 질문 참조 누락·모호: questions의 고유 id를 사용하세요."
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 215426,
+      "seconds": 216.17,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 0,
+        "conditions": 0,
+        "routes": 0,
+        "pages": 0,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 질문 참조 누락·모호: questions의 고유 id를 사용하세요."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 질문 참조 누락·모호: questions의 고유 id를 사용하세요."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 질문 참조 누락·모호: questions의 고유 id를 사용하세요."
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21709",
+      "title": "군포시 영구임대주택 예비입주자 모집공고(2026.12.28.)",
+      "source_sha256": "2c0d25be8819b319e941030308f1e0a3aa8e17aa8777b5e9eba48ac6ef52ade2",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "미해결 조건: ['기타(국토부장관·시도지사 인정) 경로의 소득기준 원문이 제시되지 않아 소득 조건은 적용하지 않았습니다.']",
+          "q_1st_70_category: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다.",
+          "q_2nd_general_category: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다.",
+          "q_2nd_disabled_category: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다."
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 151790,
+      "seconds": 170.82,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 29,
+        "conditions": 32,
+        "routes": 5,
+        "pages": 38,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "미해결 조건: ['기타(국토부장관·시도지사 인정) 경로의 소득기준 원문이 제시되지 않아 소득 조건은 적용하지 않았습니다.']",
+            "q_1st_70_category: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다.",
+            "q_2nd_general_category: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다.",
+            "q_2nd_disabled_category: 수치 비교나 전체 자격을 확인 질문으로 대체할 수 없습니다."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "미해결 조건: ['기타(국토부장관·시도지사 인정) 경로의 소득기준 원문이 제시되지 않아 소득 조건은 적용하지 않았습니다.']",
+            "calc_bonus_0: 산식 계수의 원문 불일치 (0 %p) · 원문에 없는 0% 상수 대신 비가산 분기는 zero_bonus(%p)로 표현하세요.",
+            "q_birth_children: 원문 가산 자녀의 동일 세대 등재 범위가 입력 설명에 없습니다."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "미해결 조건: ['기타(국토부장관·시도지사 인정) 경로의 소득기준 원문이 제시되지 않아 소득 조건은 적용하지 않았습니다.']"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21710",
+      "title": "문산당동1_(공임50년)예비입주자모집",
+      "source_sha256": "8af2a46b16f75247853e18c2e8ee04527bf348af009be4f88c278a1918b85324",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "8c949180e8294fc28bfb04a57e597914",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 5,
+      "tokens": 160226,
+      "seconds": 199.61,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 22,
+        "conditions": 26,
+        "routes": 4,
+        "pages": 25,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "r_small_homeless_3years는 40㎡ 이하 3년 이상 무주택 전원 기준인데 원문 ①은 '납입횟수가 많은 자'도 함께 요구하므로 c_payment_count를 추가해야 합니다.",
+            "r_paju_priority는 동일순위 경쟁 우선인데 1·2순위 자격 조건이 빠져 있어 순위 미해당자도 통과할 수 있습니다. c_rank_1 또는 c_rank_2를 포함해야 합니다.",
+            "c_no_other_rental_residence는 다른 임대주택 거주 자체를 '아니요'로 요구하나 원문은 입주 전 세대분리하면 신청 가능하고, 기거주 임차인 배우자만 중복입주로 불가하므로 예외를 반영해야 합니다."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "c_payment_count: 수치·단위의 원문 근거 불일치"
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21714",
+      "title": "[서울지역본부] 집주인 임대주택 예비입주자 모집공고(매입형)",
+      "source_sha256": "be8b2304e3efeb66af26ca4afc636f3b984c886c1a52f7bf6694ff1652c31790",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "3c963e9b1c4b433ba795a472d14cada5",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 3,
+      "tokens": 64704,
+      "seconds": 103.81,
+      "attempts": 2,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 14,
+        "conditions": 18,
+        "routes": 2,
+        "pages": 10,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "경로에 연결되지 않은 조건: c_household_scope_yes"
+          ]
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21715",
+      "title": "[서울지역본부] 집주인 임대주택 예비입주자 모집공고(건설개량형)",
+      "source_sha256": "b08c13e3898c353e670291a0fb967a4d84bb6372ff3ee0cc1899994d71295075",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "b6a04c9e637447298a56f49545ccd9be",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 2,
+      "tokens": 42305,
+      "seconds": 67.47,
+      "attempts": 1,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 14,
+        "conditions": 17,
+        "routes": 1,
+        "pages": 12,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21722",
+      "title": "의왕초평 A-4블록 통합공공임대주택 최초 입주자 모집공고",
+      "source_sha256": "60fbdb1a6771513d73429160476f4ab7467d65b0ed23244cc5e6f3a336a15cee",
+      "policy": "rental-auto-1+source-review-21",
+      "outcome": {
+        "status": "failed",
+        "stage": "새 유형 조건 계약 생성",
+        "error_type": "ReadTimeout",
+        "issues": [
+          "공고 처리 중 실행 오류가 발생했습니다. 잠시 후 재시도할 수 있습니다."
+        ]
+      },
+      "state": "missing",
+      "calls": 0,
+      "tokens": 275825,
+      "seconds": 324.32,
+      "attempts": 0,
+      "repeat_without_model": false,
+      "repeat_status": "held",
+      "automation_checks_passed": false,
+      "published_checks_passed": false
+    }
+  ]
+}
