@@ -86,3 +86,114 @@ def test_slow_failed_collection_does_not_hide_newly_approved_version(tmp_path,mo
     sources.resolve_notice_bundle({'provider':'LH','notice_id':'a'},repo)
     assert repo._current(key)['version']=='v2'
     assert repo._current(key)['status']=='published'
+
+
+def test_lh_page_downloads_attachments_only(monkeypatch):
+    page = 'https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do?panId=1'
+    html = ('<a href="/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1026">임대주택 공고</a>'
+            '<a href="#none">공고 내용</a><a href="https://www.adobe.com/kr/pdf-reader.html">PDF 뷰어</a>'
+            '<a href="javascript:fileDownLoad(\'11\');">모집공고문.pdf</a>'
+            '<a href="/lhapply/lhFile.do?fileid=12">주택목록.xlsx</a>')
+    asked = []
+
+    class Response:
+        text, url = html, page
+        def raise_for_status(self): pass
+        def iter_content(self, size): yield b'%PDF-file'
+        def close(self): pass
+    monkeypatch.setattr(sources, 'send', lambda call, url, **options: asked.append(url) or Response())
+    found = sources.official_attachments({'notice_url': page})
+    files = ['https://apply.lh.or.kr/lhapply/lhFile.do?fileid=11', 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid=12']
+    assert asked == [page, *files]
+    assert [url for _, url, _ in found] == files
+
+
+def test_other_sites_still_follow_plain_links(monkeypatch):
+    page = 'https://www.i-sh.co.kr/view'
+
+    class Response:
+        text, url = '<a href="/file/notice.pdf">모집공고문</a>', page
+        def raise_for_status(self): pass
+        def iter_content(self, size): yield b'%PDF-file'
+        def close(self): pass
+    monkeypatch.setattr(sources, 'send', lambda call, url, **options: Response())
+    assert [url for _, url, _ in sources.official_attachments({'notice_url': page})] == ['https://www.i-sh.co.kr/file/notice.pdf']
+
+
+def test_oversized_attachment_is_skipped_before_download(monkeypatch):
+    page = 'https://apply.lh.or.kr/lhapply/view'
+    read = []
+
+    class Response:
+        text, url = '<a href="javascript:fileDownLoad(\'11\');">카탈로그.pdf</a><a href="javascript:fileDownLoad(\'12\');">모집공고문.pdf</a>', page
+        def __init__(self, url): self.asked, self.headers = url, {'Content-Length': str(sources.MAX_NOTICE_BYTES + url.endswith('11'))}
+        def raise_for_status(self): pass
+        def iter_content(self, size): read.append(self.asked[-2:]); yield b'%PDF-file'
+        def close(self): pass
+    monkeypatch.setattr(sources, 'send', lambda call, url, **options: Response(url))
+    assert [url[-2:] for _, url, _ in sources.official_attachments({'notice_url': page})] == ['12']
+    assert read == ['12']
+
+
+def test_saved_lh_files_are_downloaded_only_when_something_changed(tmp_path, monkeypatch):
+    from notice_repository import NoticeRepository
+    page = 'https://apply.lh.or.kr/lhapply/view'
+    names = {'11': '모집공고문.pdf', '12': '주택목록.xlsx'}
+    files = {'11': b'%PDF-main', '12': b'PK-list'}
+    read, scored = [], []
+
+    class Response:
+        url = page
+        def __init__(self, url):
+            self.key = url[-2:]
+            self.text = ''.join(f'<a href="javascript:fileDownLoad(\'{k}\');">{v}</a>' for k, v in names.items())
+            self.headers = {'Content-Length': str(len(files.get(self.key, b'')))}
+        def raise_for_status(self): pass
+        def iter_content(self, size): read.append(self.key); yield files[self.key]
+        def close(self): pass
+    monkeypatch.setattr(sources, 'send', lambda call, url, **options: Response(url))
+    monkeypatch.setattr(sources, '_notice_pdf_match_score', lambda data, *a: scored.append(data) or 100)
+    repo = NoticeRepository(tmp_path / 'x.db')
+
+    def resolve(title='시험 공고'):
+        read.clear(), scored.clear()
+        return sources.resolve_notice_bundle({'provider': 'LH', 'notice_id': 'a', 'title': title, 'notice_url': page}, repo)
+    first = resolve()
+    assert read == ['11', '12'] and first.status == 'fetched'
+
+    again = resolve()
+    assert read == [] and scored == []
+    assert (again.version, again.status, again.attachments) == (first.version, 'fetched', first.attachments)
+    assert again.metadata['main_sha256'] == first.metadata['main_sha256'] == sha256(b'%PDF-main').hexdigest()
+
+    resolve('이름이 바뀐 공고')                    # 공고 이름이 바뀌면 저장된 파일로 다시 맞춰 봄
+    assert read == [] and scored == [b'%PDF-main']
+
+    files['12'] = b'PK-list-2'                      # 크기가 바뀜
+    changed = resolve()
+    assert read == ['12'] and changed.version != first.version and scored == [b'%PDF-main']
+    assert changed.status == 'fetched'
+
+    names['11'] = '모집공고문(수정).pdf'            # 크기는 같고 이름만 바뀜
+    files['11'] = b'%PDF-MAIN'
+    renamed = resolve()
+    assert read == ['11'] and renamed.metadata['main_sha256'] == sha256(b'%PDF-MAIN').hexdigest()
+
+
+def test_saved_files_are_found_in_older_versions(tmp_path):
+    from notice_contracts import Attachment, NoticeBundle, NoticeKey
+    from notice_repository import NoticeRepository
+    repo, key = NoticeRepository(tmp_path / 'x.db'), NoticeKey('LH', 'a')
+    at = 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid='
+
+    def item(data, number, title):
+        digest = repo.save_bytes(data)
+        return Attachment(digest, digest, 'guide', at + number, 'application/pdf', title)
+    main, leaflet = item(b'%PDF-main', '1', '공고문'), item(b'%PDF-leaflet', '2', '팸플릿')
+    repo.save_bundle(NoticeBundle(key, 'v1', [main, leaflet]))
+    repo.save_bundle(NoticeBundle(key, 'v2', [main]))
+    saved = sources.saved_lh_files(key, repo)
+    assert saved[(at + '2', '팸플릿', 12)].sha256 == leaflet.sha256 and len(saved) == 2
+    # 번호·이름·크기가 같은데 내용이 다른 기록이 둘이면 어느 쪽인지 알 수 없어 다시 받습니다.
+    repo.save_bundle(NoticeBundle(key, 'v3', [item(b'%PDF-LEAFLET', '2', '팸플릿')]))
+    assert sources.saved_lh_files(key, repo)[(at + '2', '팸플릿', 12)] is None

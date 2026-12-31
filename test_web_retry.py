@@ -93,3 +93,64 @@ def test_one_month_that_never_answers_is_not_called_no_trades(monkeypatch):
             raise requests.ConnectionError()
         return []
     assert market(monkeypatch, fetch)["status"] == "needs_source"
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now, slept = [100.0], []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+    monkeypatch.setattr(web_retry, "time", SimpleNamespace(monotonic=lambda: now[0], sleep=sleep))
+    monkeypatch.setattr(web_retry, "_gaps", {})
+    monkeypatch.setattr(web_retry, "_next", {})
+    monkeypatch.setattr(web_retry, "_down", {})
+    return now, slept
+
+
+def test_only_the_named_site_is_spaced(clock):
+    now, slept = clock
+    web_retry.space_requests("example.test", 2)
+    call, calls = answers(200, 200, 404, 200, 200, 200)
+    send(call, URL)
+    assert slept == []                      # 첫 요청은 기다리지 않음
+    now[0] += .5
+    send(call, URL)
+    assert slept == [1.5]                   # 이미 지난 시간은 뺌
+    send(call, URL)
+    now[0] += 5
+    send(call, URL)
+    assert slept == [1.5, 2]                # 충분히 지났으면 바로 보냄
+    send(call, "https://other.test/a")
+    send(call, "https://other.test/a")
+    assert slept == [1.5, 2] and len(calls) == 6
+
+
+def test_retry_after_a_drop_also_keeps_the_gap(clock):
+    now, slept = clock
+    web_retry.space_requests("example.test", 2)
+    call, _ = answers(requests.ConnectionError(), 200)
+    assert send(call, URL).status_code == 200
+    assert sum(slept) == 2
+
+
+def test_nothing_is_spaced_unless_the_sync_turns_it_on(clock):
+    call, _ = answers(200, 200)
+    send(call, URL)
+    send(call, URL)
+    assert clock[1] == []
+
+
+def test_scheduled_sync_spaces_lh_requests(clock, monkeypatch):
+    import notice_pg
+    import notice_repository
+    import notice_sync
+    seen = []
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: None)
+    monkeypatch.setattr(notice_pg, "database_url", lambda: "x")
+    monkeypatch.setattr(notice_pg, "PgStore", lambda: SimpleNamespace(ensure_schema=lambda: None))
+    monkeypatch.setattr(notice_repository, "open_repository", lambda: SimpleNamespace(close=lambda: None))
+    monkeypatch.setattr(notice_sync, "run_scheduled_sync", lambda *a: seen.append(dict(web_retry._gaps)) or {"ok": True})
+    notice_sync.main()
+    assert seen == [{"apply.lh.or.kr": notice_sync.LH_GAP_SECONDS}]

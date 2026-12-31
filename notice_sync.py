@@ -22,6 +22,7 @@ from hashlib import sha256
 SYNC_NAME = "myhome_notices"
 REGIONS = ("서울", "경기")
 PAUSE_SECONDS = 1.0
+LH_GAP_SECONDS = 2.0  # LH 는 첨부를 쉬지 않고 받으면 GitHub 에서 접속이 끊겼습니다.
 
 
 def recent(notice, today, keep_days=None):
@@ -159,6 +160,8 @@ def main():
     store = PgStore()
     store.ensure_schema()
     started = time.time()
+    from web_retry import space_requests
+    space_requests("apply.lh.or.kr", LH_GAP_SECONDS)
     from notice_repository import open_repository
     repo = open_repository()
     try:

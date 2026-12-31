@@ -307,8 +307,27 @@ class NoticeRepository:
 
     def save_bytes(self, data):
         digest = sha256(data).hexdigest()
-        self.save_record('source', digest, {'base64': base64.b64encode(data).decode('ascii')})
+        value = {'base64': base64.b64encode(data).decode('ascii')}
+        # 이름이 내용의 해시라, 이미 있으면 파일을 내려받아 비교하지 않고 길이만 확인합니다.
+        saved = self.execute("SELECT length(payload) AS size FROM housing_records WHERE kind='source' AND id=?", (digest,)).fetchone()
+        if saved and saved['size'] == len(dumps(value)):
+            return digest
+        self.save_record('source', digest, value)
         return digest
+
+    def all_attachments(self, key):
+        """이 공고의 모든 버전에 저장된 첨부. 현재 버전이 첨부 일부만 담고 있어도 나머지를 찾습니다."""
+        rows = self.execute('SELECT payload FROM housing_versions WHERE provider=? AND source_id=?', key_args(key)).fetchall()
+        return list({(a['source_url'], a['title'], a['sha256']): Attachment(**a)
+                     for row in rows for a in json.loads(row['payload'])['attachments']}.values())
+
+    def saved_size(self, digest):
+        """저장된 파일의 바이트 수. 파일을 내려받지 않고 글자 수와 끝의 = 개수로 셉니다. 없으면 None."""
+        row = self.execute("SELECT length(payload) AS size, substr(payload, length(payload) - 3, 4) AS tail "
+                           "FROM housing_records WHERE kind='source' AND id=?", (digest,)).fetchone()
+        if not row:
+            return None
+        return (row['size'] - len(dumps({'base64': ''}))) // 4 * 3 - row['tail'].count('=')
 
     def read_bytes(self, digest):
         row = self.get_record('source', digest)

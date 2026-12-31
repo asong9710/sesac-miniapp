@@ -11,6 +11,30 @@ import requests
 log = logging.getLogger("salpyeojip.web")
 REST_SECONDS = 300
 _down = {}
+_gaps = {}
+_next = {}
+
+
+def space_requests(host, seconds):
+    """이 프로그램이 끝날 때까지 host 에 보내는 요청 사이를 seconds 초 이상 띄웁니다.
+
+    예약 동기화가 LH 첨부를 쉬지 않고 받다가 GitHub 에서 접속이 끊겼습니다. 화면에서 부르는
+    조회는 느려지지 않도록 동기화를 시작할 때만 켭니다."""
+    _gaps[host] = seconds
+
+
+def _wait_turn(host):
+    gap = _gaps.get(host)
+    if gap:
+        wait = _next.get(host, 0) - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+
+
+def _set_next_turn(host):
+    gap = _gaps.get(host)
+    if gap:
+        _next[host] = time.monotonic() + gap
 
 
 def send(call, url, tries=3, **options):
@@ -24,6 +48,7 @@ def send(call, url, tries=3, **options):
         tries = 1
     for attempt in range(1, tries + 1):
         error, reason = None, None
+        _wait_turn(host)
         try:
             response = call(url, **options)
             status = getattr(response, "status_code", None)
@@ -33,6 +58,8 @@ def send(call, url, tries=3, **options):
             reason = f"HTTP {status}"
         except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as exc:
             error, reason = exc, type(exc).__name__
+        finally:
+            _set_next_turn(host)
         slow = isinstance(error, requests.Timeout) and not isinstance(error, requests.ConnectionError)
         if attempt == tries or slow and attempt >= 2:
             # 오류 글에는 인증키가 든 주소가 섞일 수 있어 사이트 이름과 오류 종류만 남깁니다.

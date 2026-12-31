@@ -158,3 +158,38 @@ def test_postgres_reconnects_before_new_transaction_after_idle_disconnect(monkey
     with repo.transaction():
         assert repo.execute('UPDATE example SET value=?',(1,)) == 'ok'
     assert events == ['SELECT 1','close','begin','UPDATE example SET value=%s','commit']
+
+
+def test_saved_file_is_not_sent_or_read_again(tmp_path, monkeypatch):
+    from notice_repository import NoticeRepository
+    repo = NoticeRepository(tmp_path / 'x.db')
+    data = b'%PDF-' + bytes(range(256)) * 40
+    digest = repo.save_bytes(data)
+    sizes, execute = [], repo.execute
+
+    def watched(sql, args=()):
+        sizes.append((sql, sum(len(str(a)) for a in args)))
+        return execute(sql, args)
+    monkeypatch.setattr(repo, 'execute', watched)
+    assert repo.save_bytes(data) == digest
+    assert len(sizes) == 1 and 'length(payload)' in sizes[0][0] and sizes[0][1] == len(digest)
+    assert repo.read_bytes(digest) == data
+
+
+def test_damaged_saved_file_is_still_reported(tmp_path):
+    import pytest
+    from notice_repository import NoticeRepository
+    repo = NoticeRepository(tmp_path / 'x.db')
+    digest = repo.save_bytes(b'%PDF-original')
+    repo.db.execute("UPDATE housing_records SET payload='{}' WHERE id=?", (digest,))
+    repo.db.commit()
+    with pytest.raises(ValueError):
+        repo.save_bytes(b'%PDF-original')
+
+
+def test_saved_size_is_exact_without_reading_the_file(tmp_path):
+    from notice_repository import NoticeRepository
+    repo = NoticeRepository(tmp_path / 'x.db')
+    for size in (1, 2, 3, 4, 999, 1000, 1001):
+        assert repo.saved_size(repo.save_bytes(b'x' * size)) == size
+    assert repo.saved_size('없음') is None

@@ -163,6 +163,7 @@ def test_notice_bundle_ttl_is_invalidated_when_document_processor_version_change
     calls=[]
     class Repo:
         def get_current_bundle(self,_key): return old
+        def all_attachments(self,_key): return []
         def save_bundle(self,_bundle): pass
         def mark_status(self,*_args,**_kwargs): pass
         def save_bytes(self,_data): return 'digest'
