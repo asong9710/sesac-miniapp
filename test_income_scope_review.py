@@ -13,9 +13,16 @@ from document_sources import parse_pdf
 from notice_repository import NoticeRepository
 
 
+# 이 시험의 정답은 아래 공고 원문 하나에만 해당한다. `8a*.pdf` 로 집으면 뒤에 받은
+# 다른 공고를 집어 논리와 상관없는 실패가 난다. 원문을 해시로 지정한다.
+NOTICE_SHA256 = '8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91'
+
+
 @pytest.fixture(scope='module')
 def source():
-    pdf = next((Path(__file__).parent / 'data/notice_sources').glob('8a*.pdf'))
+    pdf = Path(__file__).parent / 'data/notice_sources' / f'{NOTICE_SHA256}.pdf'
+    if not pdf.exists():
+        pytest.skip('이 시험이 쓰는 공고 원문이 없는 환경입니다.')
     doc = parse_pdf(pdf.read_bytes(), pdf.stem)
     items = income_candidates(doc)
     for item in items:
