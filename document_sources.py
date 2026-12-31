@@ -1,9 +1,11 @@
 """PDF 원문을 전체 페이지·표·각주·출처 위치를 보존해 읽습니다."""
 from __future__ import annotations
 
+from collections import Counter
 from hashlib import sha256
 from html.parser import HTMLParser
 import re
+import unicodedata
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlparse
 
@@ -317,12 +319,58 @@ def parse_pdf(data: bytes, notice_id: str, source_url: str = "", columns: int = 
 
 
 def attachment_role(title: str) -> str:
-    for pattern, role in ((r'신청서|위임장|서식|양식', 'form'), (r'정정|변경', 'correction'),
+    for pattern, role in ((r'신청서|위임장|서식|양식', 'form'), (r'(?<!행)정정|변경', 'correction'),
                           (r'가격|옵션|분양가', 'price'), (r'공급.*목록|주택.*목록|공급.*내역', 'supply'),
                           (r'공고|입주자.*모집', 'notice')):
         if re.search(pattern, title):
             return role
     return 'guide'
+
+
+def same_notice_text(pdf: bytes, hwpx: bytes) -> bool:
+    """한글 파일과 PDF가 같은 공고문인지 내용으로 확인합니다.
+
+    비슷한 정도로는 날짜 하나만 바뀐 정정본을 가르지 못합니다. 그래서 한글 파일의 글 조각과
+    숫자가 PDF에 빠짐없이 있을 때만 같다고 봅니다. PDF에만 있는 쪽 번호 등은 허용합니다.
+    짧은 숫자 칸은 다른 곳의 같은 숫자와 겹치기 쉬워 앞이나 뒤 조각과 이어서 찾습니다.
+    """
+    from io import BytesIO
+    from pypdf import PdfReader
+
+    def plain(text):
+        return re.sub(r'[^\w]', '', unicodedata.normalize('NFKC', text))
+
+    try:
+        pdf_text = ' '.join(page.extract_text() or '' for page in PdfReader(BytesIO(pdf), strict=False).pages)
+        pages = parse_attachment(hwpx, '', 'application/hwpx', '')['pages']
+    except Exception:
+        return False  # 읽지 못하면 같다고 단정하지 않습니다.
+    hwpx_text = '\n'.join(page['text'] for page in pages)
+    if Counter(re.findall(r'\d+', hwpx_text)) - Counter(re.findall(r'\d+', pdf_text)):
+        return False
+    body = plain(pdf_text)
+    pieces = [piece for piece in map(plain, hwpx_text.split('\n')) if piece]
+    for index, piece in enumerate(pieces):
+        if piece not in body:
+            return False
+        if len(piece) < 8 and re.search(r'\d', piece) and len(pieces) > 1:
+            joined = [''.join(pieces[index - 1:index + 1])] if index else []
+            joined += [''.join(pieces[index:index + 2])] if index + 1 < len(pieces) else []
+            if not any(text in body for text in joined):
+                return False
+    return bool(pieces)
+
+
+def _drop_hwpx_twins(main, contents):
+    """최고점이 같은 본문이 PDF 하나와 그 한글 파일뿐이면 PDF만 남깁니다."""
+    top = [item for item in main if item[0] == main[0][0]] if main else []
+    pdfs = [digest for _, digest in top if contents[digest][:2] == ('notice', 'application/pdf')]
+    others = [digest for _, digest in top if digest not in pdfs]
+    if (len(pdfs) != 1 or not others
+            or any(contents[digest][:2] != ('notice', 'application/hwpx') for digest in others)
+            or not all(same_notice_text(contents[pdfs[0]][2], contents[digest][2]) for digest in others)):
+        return main
+    return [item for item in main if item[1] not in others]
 
 
 def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[str, str, bytes]]:
@@ -402,6 +450,7 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
         key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
         attachments = []
         main = []
+        contents = {}
         for title, url, data in files:
             role = attachment_role(title)
             digest = repo.save_bytes(data)
@@ -417,9 +466,10 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
                     body = _normalized_title(' '.join(p['text'] for p in parsed['pages']))
                     score = 100 if expected and expected in body else 0
                 main.append((score, digest))
-        main = sorted(set(main), reverse=True)
+                contents[digest] = (role, media, data)
+        main = _drop_hwpx_twins(sorted(set(main), reverse=True), contents)
         status = 'fetched' if main and main[0][0] >= 30 and (len(main) == 1 or main[0][0] > main[1][0]) else 'needs_source'
-        # 여러 본문이 동점이면 회차/정정 관계를 확인하기 전까지 결론을 만들지 않는다.
+        # 내용이 다른 여러 본문이 동점이면 회차/정정 관계를 확인하기 전까지 결론을 만들지 않는다.
         version = fingerprint(sorted((a.sha256, a.role, a.source_url) for a in attachments))
         bundle = NoticeBundle(key, version, attachments, status=status, facts=notice,
                               metadata={'main_sha256': main[0][1] if status == 'fetched' else None,
