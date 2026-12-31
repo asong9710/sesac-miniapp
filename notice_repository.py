@@ -1,5 +1,6 @@
 """공고 원문·분석·승인 이력을 보존하는 SQLite/PostgreSQL 저장소."""
 from __future__ import annotations
+from collections import OrderedDict
 from contextlib import contextmanager
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
@@ -50,6 +51,31 @@ def fingerprint(value):
 
 def key_args(key):
     return (key.provider, key.source_id) if isinstance(key, NoticeKey) else (key['provider'], key['source_id'])
+
+
+class _Remembered:
+    """한 번 읽은 기록을 앱 프로세스가 기억합니다. 정한 글자 수를 넘으면 오래 안 쓴 것부터 버립니다."""
+
+    def __init__(self, limit):
+        self.limit, self.size, self.items, self.lock = limit, 0, OrderedDict(), RLock()
+
+    def get(self, place):
+        with self.lock:
+            if place in self.items:
+                self.items.move_to_end(place)
+            return self.items.get(place)
+
+    def put(self, place, text):
+        with self.lock:
+            self.size += len(text) - len(self.items.pop(place, ''))
+            self.items[place] = text
+            while self.size > self.limit:
+                self.size -= len(self.items.popitem(last=False)[1])
+
+
+# 기록은 덮어쓸 수 없어(save_record) 같은 이름이면 내용도 같습니다. 화면을 누를 때마다 다시 받던 것만 담습니다.
+REMEMBERED_KINDS = ('analysis', 'review', 'outcome', 'special_analysis_outcome')
+_remembered = _Remembered(30_000_000)
 
 
 class NoticeRepository:
@@ -302,8 +328,17 @@ class NoticeRepository:
             self.execute('INSERT INTO housing_records VALUES (?,?,?) ON CONFLICT(kind,id) DO NOTHING', (kind, record_id, encoded))
 
     def get_record(self, kind, record_id):
-        row = self.execute('SELECT payload FROM housing_records WHERE kind=? AND id=?', (kind, record_id)).fetchone()
-        return json.loads(row['payload']) if row else None
+        # 확정되기 전에 읽은 값은 취소될 수 있어 트랜잭션 안에서는 기억하지 않습니다.
+        place = (self._dsn, kind, record_id) if self.pg and kind in REMEMBERED_KINDS and not self._in_transaction else None
+        text = _remembered.get(place) if place else None
+        if text is None:
+            row = self.execute('SELECT payload FROM housing_records WHERE kind=? AND id=?', (kind, record_id)).fetchone()
+            if not row:
+                return None
+            text = row['payload']
+            if place:
+                _remembered.put(place, text)
+        return json.loads(text)  # 부른 쪽이 고쳐도 기억한 값은 그대로입니다.
 
     def save_bytes(self, data):
         digest = sha256(data).hexdigest()
@@ -482,7 +517,16 @@ class NoticeRepository:
         return [dict(r) for r in self.execute('SELECT * FROM housing_jobs ORDER BY id').fetchall()]
 
     def analysis_history(self, key):
-        records = [json.loads(row['payload']) for row in self.execute("SELECT payload FROM housing_records WHERE kind='analysis'").fetchall()]
+        # 분석 하나가 수백 KB 라 통째로 읽으면 전송량이 큽니다. 필요한 네 칸만 DB 에서 꺼냅니다.
+        # Postgres 의 -> 는 글을 풀지 않아, 원문에 섞인 \\u0000 이 있어도 읽힙니다.
+        fields = ('analysis_id', 'bundle_version', 'evidence_version', 'key')
+        columns = ', '.join(f"(payload::json->'{name}')::text AS {name}" if self.pg
+                            else f"json_extract(json_array(json_extract(payload, '$.{name}')), '$') AS {name}" for name in fields)
+        find = 'strpos' if self.pg else 'instr'
+        mark = f'"source_id": {dumps(key_args(key)[1])}'  # 저장할 때 쓴 dumps 와 같은 모양입니다.
+        rows = self.execute(f"SELECT {columns} FROM housing_records WHERE kind='analysis' AND {find}(payload, ?) > 0", (mark,)).fetchall()
+        records = [{name: json.loads(row[name]) for name in fields} if self.pg else
+                   {name: json.loads(row[name])[0] for name in fields} for row in rows]
         return [dict(analysis_id=r['analysis_id'], bundle_version=r['bundle_version'], evidence_version=r['evidence_version'],
                      review=self.get_record('review',r['analysis_id'])) for r in records if key_args(r['key']) == key_args(key)]
 
