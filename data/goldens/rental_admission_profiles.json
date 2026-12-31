@@ -1,0 +1,117 @@
+{
+  "notices": {
+    "LH:19833": {
+      "source_sha256": "6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1",
+      "base": {
+        "q_household_size": 3,
+        "q_monthly_income": 5717900,
+        "q_both_income": "아니요",
+        "q_total_assets": 345000000,
+        "q_car_value": 45420000,
+        "q_child_born_after_2023_count": 0,
+        "q_household_homeless": "예",
+        "q_spouse_overseas_undocumented": "아니요",
+        "q_applicant_foreigner": "아니요",
+        "q_duplicate_application": "예",
+        "q_married_7_years": "예",
+        "q_expected_newlywed": "아니요",
+        "q_expected_report_by_movein": "아니요",
+        "q_single_parent": "아니요",
+        "q_child_under_6": "예",
+        "q_minor_child": "예",
+        "q_newborn_2years": "아니요",
+        "q_child_under_6_married": "예",
+        "minor_age": 29,
+        "minor_head": "아니요",
+        "minor_path": "해당 없음",
+        "minor_ascendants": "해당 없음",
+        "minor_korean": "예",
+        "minor_single": "아니요",
+        "minor_foreign_parent": "아니요"
+      },
+      "cases": [
+        {
+          "name": "3인 기준 소득·자산·최고 차량가액 경계 통과",
+          "expected": "신청 가능성 있음"
+        },
+        {
+          "name": "별도 차량 한도 1원 초과",
+          "changes": {
+            "q_car_value": 45420001
+          },
+          "expected": "조건 미충족"
+        },
+        {
+          "name": "월소득 한도 1원 초과",
+          "changes": {
+            "q_monthly_income": 5717901
+          },
+          "expected": "조건 미충족"
+        },
+        {
+          "name": "미성년 신청자 세대주 예외 불충족",
+          "changes": {
+            "minor_age": 18,
+            "minor_head": "아니요"
+          },
+          "expected": "조건 미충족"
+        }
+      ]
+    },
+    "LH:19834": {
+      "source_sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+      "base": {
+        "q_household_size": 3,
+        "q_income_monthly": 5717900,
+        "q_qualifying_children_count": 2,
+        "q_newborn_2y": "아니요",
+        "q_newborn_after_2023_count": 0,
+        "q_family_benefit": "아니요",
+        "q_no_house": "아니요",
+        "q_total_assets": 345000000,
+        "q_car_value": 45420000,
+        "q_duplicate_application": "아니요",
+        "q_spouse_overseas_unregistered": "아니요",
+        "q_applicant_foreign": "아니요",
+        "minor_age": 19,
+        "minor_head": "아니요",
+        "minor_path": "해당 없음",
+        "minor_ascendants": "해당 없음",
+        "minor_korean": "예",
+        "minor_single": "아니요",
+        "minor_foreign_parent": "아니요"
+      },
+      "cases": [
+        {
+          "name": "3인 소득 70% 경계 통과",
+          "expected": "신청 가능성 있음"
+        },
+        {
+          "name": "소득 한도 1원 초과",
+          "changes": {
+            "q_income_monthly": 5717901
+          },
+          "expected": "조건 미충족"
+        },
+        {
+          "name": "미성년 세대주 자녀 양육 예외",
+          "changes": {
+            "minor_age": 18,
+            "minor_head": "예",
+            "minor_path": "자녀 양육"
+          },
+          "expected": "신청 가능성 있음"
+        },
+        {
+          "name": "세대주 요건 없는 미성년 신청",
+          "changes": {
+            "minor_age": 18,
+            "minor_head": "아니요",
+            "minor_path": "자녀 양육"
+          },
+          "expected": "조건 미충족"
+        }
+      ]
+    }
+  }
+}

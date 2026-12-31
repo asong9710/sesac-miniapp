@@ -1,7 +1,7 @@
 """기존 임대 판정과 버전별 승인 규칙 사이의 명시적 선택 경계."""
 from notice_contracts import NoticeKey, RuleSourceSnapshot
 from notice_repository import fingerprint
-from rental_coverage import RENTAL_POLICY_VERSION
+from rental_coverage import RENTAL_POLICY_VERSION, rental_policy_version
 
 
 def _notice_key(notice, repo):
@@ -19,8 +19,14 @@ def resolve_rental_context(notice: dict, repo) -> RuleSourceSnapshot:
     if bundle is None:
         return RuleSourceSnapshot(key, '', 'none', 'missing', issues=['공고 원문 묶음이 없습니다.'])
     source = repo.get_rule_source(key, expected_version=bundle.version)
+    from rental_auto_contracts import POLICY_VERSION
+    if source.state in ('pending','error') and rental_policy_version(bundle)==POLICY_VERSION:
+        from rental_pipeline import rental_job_id
+        terminal=repo.get_record('job_result',rental_job_id(key,bundle.version,POLICY_VERSION)) or {}
+        if terminal.get('issues'):
+            source.issues=['자동 계약 확인 필요: '+issue for issue in terminal['issues'] if isinstance(issue,str)]
     if (source.state == 'ready' and source.engine == 'normalized'
-            and source.evaluator_version != RENTAL_POLICY_VERSION):
+            and source.evaluator_version != rental_policy_version(bundle)):
         return RuleSourceSnapshot(
             key, bundle.version, 'normalized', 'pending', source.evidence_version,
             source.evaluator_version, approval_id=source.approval_id,

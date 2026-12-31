@@ -1,0 +1,552 @@
+{
+  "policy": "rental-auto-1+source-review-13",
+  "isolated_database": true,
+  "scope": "자동 계약 생성·원문 검증·승인 관문·캐시 흐름 QA. 공고별 자격 정답 정확도 평가와 구분합니다.",
+  "rows": [
+    {
+      "notice_id": "LH:19833",
+      "title": "2026년 신혼·신생아 전세임대 I 입주자 수시모집 공고",
+      "source_sha256": "6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "5쪽: 자격 조건 연결 누락"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 110439,
+      "seconds": 141.75,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 29,
+        "conditions": 33,
+        "routes": 8,
+        "pages": 15,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "5쪽: 자격 조건 연결 누락"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 산식 참조 누락: calc_asset_threshold_lookup"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 산식 참조 누락: calc_asset_threshold_lookup"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:19834",
+      "title": "2026 다자녀 전세임대 입주자 수시모집 공고",
+      "source_sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "f713f212d8d14035badca45e7406d85d",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 2,
+      "tokens": 61531,
+      "seconds": 52.53,
+      "attempts": 1,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 20,
+        "conditions": 21,
+        "routes": 5,
+        "pages": 7,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21692",
+      "title": "서울양원S2BL 신혼희망타운 행복주택 예비입주자 모집공고",
+      "source_sha256": "3b0ef2124ea76a407b461e463dbe8c870583b0bea06e07b3db15af64ab9ab99e",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "계약 생성 확인 필요: 계약 노드 형식 오류: 스키마를 확인해 주세요."
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 137989,
+      "seconds": 137.32,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 0,
+        "conditions": 0,
+        "routes": 0,
+        "pages": 0,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 계약 노드 형식 오류: 스키마를 확인해 주세요."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 계약 노드 형식 오류: 스키마를 확인해 주세요."
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 계약 노드 형식 오류: 스키마를 확인해 주세요."
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21693",
+      "title": "서울공릉, 서울양원S1BL 행복주택 예비입주자 모집공고",
+      "source_sha256": "ab163d564ed9443d2743bccfb70cc5ae84cfbaa713915e79285e2cdba4215d15",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "계약 생성 확인 필요: route_newlywed_marriage 경로의 조건 참조 누락: c_income_newlywed_general"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 211927,
+      "seconds": 166.63,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 0,
+        "conditions": 0,
+        "routes": 0,
+        "pages": 0,
+        "unresolved": 1
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: route_newlywed_marriage 경로의 조건 참조 누락: c_income_newlywed_general"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 페이지 조건 참조 누락"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "계약 생성 확인 필요: 페이지 조건 참조 누락"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21709",
+      "title": "군포시 영구임대주택 예비입주자 모집공고(2026.12.28.)",
+      "source_sha256": "2c0d25be8819b319e941030308f1e0a3aa8e17aa8777b5e9eba48ac6ef52ade2",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "c_rank_1/c_rank_2는 신청자 본인의 순위 자격이어야 하나 '신청자 또는 세대구성원'으로 되어 있어 세대구성원 자격으로 잘못 통과할 수 있음",
+          "c_no_prior_rental은 현재 공공임대 거주 시 입주 전 세대분리 의무를 최초 신청자격 탈락으로 단정할 수 있어 원문상 명도·분리 요건과 구분 필요",
+          "c_minor_child_support/형제자매부양/외국인부모 예외는 미성년 세대주 요건과 함께만 적용되어야 하나 질문·조건 문구가 예외별 사실관계를 충분히 한정하지 못함"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 5,
+      "tokens": 255751,
+      "seconds": 161.6,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 18,
+        "conditions": 18,
+        "routes": 8,
+        "pages": 38,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "calc_asset_limit: 산식 계수의 원문 불일치",
+            "calc_car_limit: 산식 계수의 원문 불일치",
+            "10쪽: 자격 조건 연결 누락"
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_rank_1/c_rank_2는 신청자 본인의 순위 자격이어야 하나 '신청자 또는 세대구성원'으로 되어 있어 세대구성원 자격으로 잘못 통과할 수 있음",
+            "c_no_prior_rental은 현재 공공임대 거주 시 입주 전 세대분리 의무를 최초 신청자격 탈락으로 단정할 수 있어 원문상 명도·분리 요건과 구분 필요",
+            "c_minor_child_support/형제자매부양/외국인부모 예외는 미성년 세대주 요건과 함께만 적용되어야 하나 질문·조건 문구가 예외별 사실관계를 충분히 한정하지 못함"
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "미성년 예외 경로는 원문의 '세대주인 미성년자' 요건이 빠져 있습니다. c_minor_child_support/c_minor_sibling_support/c_minor_foreign_parent_single_parent에 세대주 여부를 포함하는 조건 또는 경로를 추가해야 합니다.",
+            "c_minor_child_support 등 미성년자 예외 질문/라벨에 '세대주' 요건이 명시되지 않아, 미성년자가 세대주가 아닌 경우 신청 가능으로 오판될 수 있습니다."
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    },
+    {
+      "notice_id": "LH:21710",
+      "title": "문산당동1_(공임50년)예비입주자모집",
+      "source_sha256": "8af2a46b16f75247853e18c2e8ee04527bf348af009be4f88c278a1918b85324",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "b39456f424154a22a40a8452e8e87217",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 3,
+      "tokens": 94184,
+      "seconds": 97.76,
+      "attempts": 2,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 20,
+        "conditions": 25,
+        "routes": 3,
+        "pages": 25,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_spouse_ok: 원문은 외국인 배우자의 등록/미등록·해외거주 구분과 외국인 신청 불가를 함께 규정하므로, '해외거주 또는 미등록 외국인=아니요'를 공통 탈락 조건으로 단정하지 말고 등록 외국인 배우자 포함 여부를 확인해야 합니다.",
+            "c_spouse_not_current_rental_tenant: 원문은 '임대주택에 기 거주중인 임차인의 배우자는 세대분리해도 중복입주로 입주 불가'이므로, 배우자 본인의 현재 임대주택 거주·계약 여부를 기준으로 확인해야 합니다.",
+            "rank_2: 원문은 2순위를 '청약저축 가입 및 1순위 미해당'으로 규정하나, 계약 경로는 1순위 미해당 조건을 포함하지 않아 1순위자도 2순위 경로로 충족될 수 있습니다."
+          ]
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21714",
+      "title": "[서울지역본부] 집주인 임대주택 예비입주자 모집공고(매입형)",
+      "source_sha256": "be8b2304e3efeb66af26ca4afc636f3b984c886c1a52f7bf6694ff1652c31790",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "27c6c95f9cde47edb24ab21ee69847f6",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 4,
+      "tokens": 88684,
+      "seconds": 112.49,
+      "attempts": 2,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 14,
+        "conditions": 17,
+        "routes": 1,
+        "pages": 10,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_no_illegal_sublease: 원문은 개인정보 동의서의 '임차권 불법양도·전대 확인' 목적만 제시하고, 이력 유무로 신청을 배제하는 기간·대상 제한이 없습니다. '이 주택 또는 관련 임대주택'의 무기한 이력으로 탈락시키지 말고, 공고에 명시된 제한 기간·대상만 확인하도록 수정하세요."
+          ]
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21715",
+      "title": "[서울지역본부] 집주인 임대주택 예비입주자 모집공고(건설개량형)",
+      "source_sha256": "b08c13e3898c353e670291a0fb967a4d84bb6372ff3ee0cc1899994d71295075",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "published",
+        "analysis_id": "92625835111f493684193b678a9ec9fe",
+        "issues": []
+      },
+      "state": "ready",
+      "calls": 4,
+      "tokens": 88535,
+      "seconds": 115.7,
+      "attempts": 2,
+      "repeat_without_model": true,
+      "repeat_status": "published",
+      "contract_counts": {
+        "questions": 15,
+        "conditions": 18,
+        "routes": 1,
+        "pages": 12,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "auto_contract_source_review",
+          "approved": true,
+          "issues": []
+        },
+        {
+          "kind": "auto_contract_source_review",
+          "approved": false,
+          "issues": [
+            "c_foreign_relatives_ok가 '아니요'를 탈락시킴: 외국인 직계존비속/분리배우자가 등재·체류지 동일 요건을 못 채우면 세대구성원에서 제외될 뿐 신청 불가 사유가 아님. '해당 없음' 또는 미포함 상태를 허용해야 함.",
+            "c_national은 원문에 신청인 대한민국 국민 요건이 명시되지 않음. 원문은 미등록 외국인 배우자 등과 혼인관계인 국민의 신청 불가만 규정하므로 국민 요건을 공통 자격으로 추가하지 말 것."
+          ]
+        }
+      ],
+      "approval_reloaded": true,
+      "empty_inputs_unknown": true,
+      "source_in_checks": true,
+      "automation_checks_passed": true,
+      "published_checks_passed": true
+    },
+    {
+      "notice_id": "LH:21722",
+      "title": "의왕초평 A-4블록 통합공공임대주택 최초 입주자 모집공고",
+      "source_sha256": "60fbdb1a6771513d73429160476f4ab7467d65b0ed23244cc5e6f3a336a15cee",
+      "policy": "rental-auto-1+source-review-13",
+      "outcome": {
+        "status": "held",
+        "issues": [
+          "calc_priority_base_1: 산식 계수의 원문 불일치",
+          "calc_priority_base_2: 산식 계수의 원문 불일치",
+          "calc_priority_base_3plus: 산식 계수의 원문 불일치",
+          "calc_priority_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_priority_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_priority_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_general_base_1: 산식 계수의 원문 불일치",
+          "calc_general_base_2: 산식 계수의 원문 불일치",
+          "calc_general_base_3plus: 산식 계수의 원문 불일치",
+          "calc_general_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_general_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_general_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_vulnerable_base_1: 산식 계수의 원문 불일치",
+          "calc_vulnerable_base_2: 산식 계수의 원문 불일치",
+          "calc_vulnerable_base_3plus: 산식 계수의 원문 불일치",
+          "calc_vulnerable_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_vulnerable_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+          "calc_vulnerable_3: 원문 소득표·가구원·비율·단위 연결 불일치"
+        ],
+        "contract_version": "rental-auto-1"
+      },
+      "state": "error",
+      "calls": 3,
+      "tokens": 303065,
+      "seconds": 216.23,
+      "attempts": 3,
+      "repeat_without_model": true,
+      "repeat_status": "held",
+      "contract_counts": {
+        "questions": 38,
+        "conditions": 54,
+        "routes": 30,
+        "pages": 58,
+        "unresolved": 0
+      },
+      "review_history": [
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "calc_priority_base_1: 산식 계수의 원문 불일치",
+            "calc_priority_base_2: 산식 계수의 원문 불일치",
+            "calc_priority_base_3plus: 산식 계수의 원문 불일치",
+            "calc_priority_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_priority_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_priority_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_base_1: 산식 계수의 원문 불일치",
+            "calc_general_base_2: 산식 계수의 원문 불일치",
+            "calc_general_base_3plus: 산식 계수의 원문 불일치",
+            "calc_general_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_base_1: 산식 계수의 원문 불일치",
+            "calc_vulnerable_base_2: 산식 계수의 원문 불일치",
+            "calc_vulnerable_base_3plus: 산식 계수의 원문 불일치",
+            "calc_vulnerable_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_3: 원문 소득표·가구원·비율·단위 연결 불일치"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "calc_priority_ratio_1_1: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_1_2: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_1_3: 산식 계수의 원문 불일치",
+            "calc_priority_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_priority_ratio_2_1: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_2_2: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_2_3: 산식 계수의 원문 불일치",
+            "calc_priority_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_priority_ratio_3_1: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_3_2: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_3_3: 산식 계수의 원문 불일치",
+            "calc_priority_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_ratio_1_1: 산식 계수의 원문 불일치",
+            "calc_general_ratio_1_2: 산식 계수의 원문 불일치",
+            "calc_general_ratio_1_3: 산식 계수의 원문 불일치",
+            "calc_general_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_ratio_2_1: 산식 계수의 원문 불일치",
+            "calc_general_ratio_2_2: 산식 계수의 원문 불일치",
+            "calc_general_ratio_2_3: 산식 계수의 원문 불일치",
+            "calc_general_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_ratio_3_1: 산식 계수의 원문 불일치",
+            "calc_general_ratio_3_2: 산식 계수의 원문 불일치",
+            "calc_general_ratio_3_3: 산식 계수의 원문 불일치",
+            "calc_general_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_ratio_1_1: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_1_2: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_1_3: 산식 계수의 원문 불일치",
+            "calc_vulnerable_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_ratio_2_1: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_2_2: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_2_3: 산식 계수의 원문 불일치",
+            "calc_vulnerable_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_ratio_3_1: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_3_2: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_3_3: 산식 계수의 원문 불일치",
+            "calc_vulnerable_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "경로에 연결되지 않은 조건: c_asset_car_1child,c_asset_car_2plus,c_asset_child_1,c_asset_child_2plus,c_asset_total_1child,c_asset_total_2plus,c_income_asset_exception_disability,c_income_asset_exception_renewal,c_income_asset_exception_rent_cap,c_income_ratio_general_2,c_income_ratio_general_3,c_income_ratio_priority_2,c_income_ratio_priority_3,c_income_ratio_vulnerable_2,c_income_ratio_vulnerable_3"
+          ]
+        },
+        {
+          "kind": "contract_validation",
+          "approved": false,
+          "issues": [
+            "calc_priority_ratio_1_1: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_1_2: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_1_3: 산식 계수의 원문 불일치",
+            "calc_priority_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_priority_ratio_2_1: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_2_2: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_2_3: 산식 계수의 원문 불일치",
+            "calc_priority_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_priority_ratio_3_1: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_3_2: 산식 계수의 원문 불일치",
+            "calc_priority_ratio_3_3: 산식 계수의 원문 불일치",
+            "calc_priority_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_ratio_1_1: 산식 계수의 원문 불일치",
+            "calc_general_ratio_1_2: 산식 계수의 원문 불일치",
+            "calc_general_ratio_1_3: 산식 계수의 원문 불일치",
+            "calc_general_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_ratio_2_1: 산식 계수의 원문 불일치",
+            "calc_general_ratio_2_2: 산식 계수의 원문 불일치",
+            "calc_general_ratio_2_3: 산식 계수의 원문 불일치",
+            "calc_general_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_general_ratio_3_1: 산식 계수의 원문 불일치",
+            "calc_general_ratio_3_2: 산식 계수의 원문 불일치",
+            "calc_general_ratio_3_3: 산식 계수의 원문 불일치",
+            "calc_general_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_ratio_1_1: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_1_2: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_1_3: 산식 계수의 원문 불일치",
+            "calc_vulnerable_1: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_ratio_2_1: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_2_2: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_2_3: 산식 계수의 원문 불일치",
+            "calc_vulnerable_2: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "calc_vulnerable_ratio_3_1: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_3_2: 산식 계수의 원문 불일치",
+            "calc_vulnerable_ratio_3_3: 산식 계수의 원문 불일치",
+            "calc_vulnerable_3: 원문 소득표·가구원·비율·단위 연결 불일치",
+            "경로에 연결되지 않은 조건: c_asset_car_1child,c_asset_car_2plus,c_asset_car_base,c_asset_child_0,c_asset_child_1,c_asset_child_2plus,c_asset_total_1child,c_asset_total_2plus,c_asset_total_base,c_income_asset_exception_disability,c_income_asset_exception_renewal,c_income_asset_exception_rent_cap,c_income_ratio_general_1,c_income_ratio_general_2,c_income_ratio_general_3,c_income_ratio_priority_1,c_income_ratio_priority_2,c_income_ratio_priority_3,c_income_ratio_vulnerable_1,c_income_ratio_vulnerable_2,c_income_ratio_vulnerable_3"
+          ]
+        }
+      ],
+      "automation_checks_passed": true,
+      "published_checks_passed": false
+    }
+  ]
+}

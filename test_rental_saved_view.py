@@ -16,7 +16,7 @@ def approved_repo():
     repo=NoticeRepository(':memory:')
     rules=_general_rules()
     key=rules.notice_key
-    notice={'provider':key.provider,'notice_id':key.source_id,'title':'일반 매입임대 보관 공고'}
+    notice={'provider':key.provider,'notice_id':key.source_id,'title':'일반매입임대주택 보관 공고'}
     repo.save_bundle(NoticeBundle(key,'v1',[],status='fetched',facts=notice))
     def publish(policy):
         identity='approved-'+policy

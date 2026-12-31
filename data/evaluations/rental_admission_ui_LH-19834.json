@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "status": "신청 가능성 있음",
+      "source_quotes_present": true
+    },
+    {
+      "status": "신청 가능성 있음",
+      "source_quotes_present": true
+    },
+    {
+      "status": "조건 미충족",
+      "source_quotes_present": true
+    }
+  ],
+  "model_calls": 0
+}

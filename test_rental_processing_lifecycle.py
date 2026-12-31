@@ -119,14 +119,16 @@ def test_fresh_download_detects_correction_during_metadata_cache(tmp_path,monkey
     repo.close()
 
 
-def test_unsupported_program_does_not_call_models(service,monkeypatch):
+def test_unreadable_new_program_does_not_call_models(service,monkeypatch):
     notice,repo,_,key=service
     from rental_coverage import build_rental_coverage
+    import rental_auto_builder
     monkeypatch.setattr(pipeline,'build_rental_coverage',build_rental_coverage)
-    monkeypatch.setattr(pipeline,'prepare_documents',lambda *_:pytest.fail('지원 계약 없는 유형 파싱·모델 호출'))
+    monkeypatch.setattr(pipeline,'prepare_documents',lambda *_:[])
+    monkeypatch.setattr(rental_auto_builder,'generate_contract',lambda *a,**kw:pytest.fail('빈 원문 모델 호출'))
     result=pipeline.process_rental_notice(notice,repo)
-    assert result['status']=='needs_review'
-    assert repo.current_list()[0]['status']=='needs_review'
+    assert result['status']=='needs_source'
+    assert repo.current_list()[0]['status']=='needs_source'
 
 
 def test_same_source_recovers_approval_without_new_model(service,monkeypatch):

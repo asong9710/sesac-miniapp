@@ -24,7 +24,7 @@ def _lease_fixture():
     return gold, source, document
 
 
-def test_rental_pipeline_sends_income_table_candidates_to_reviewer(monkeypatch):
+def test_rental_pipeline_sends_income_table_candidates_to_reviewer(monkeypatch,tmp_path):
     import rental_pipeline
 
     gold, source, document = _lease_fixture()
@@ -33,22 +33,10 @@ def test_rental_pipeline_sends_income_table_candidates_to_reviewer(monkeypatch):
                           facts={'title': source['title']})
     captured = {}
 
-    class Repo:
-        def get_published(self, _key):
-            return None
-
-        def reserve_attempt(self, *_args):
-            return True
-
-        def save_analysis(self, draft):
-            captured['draft'] = draft
-
-        def save_review(self, decision):
-            captured['decision'] = decision
-
-        def publish_rental_rules(self, decision, snapshot):
-            captured['snapshot'] = snapshot
-            return True
+    from notice_repository import NoticeRepository
+    repo=NoticeRepository(tmp_path/'income-crosscheck.sqlite')
+    repo.save_bundle(bundle)
+    monkeypatch.setattr(rental_pipeline,'build_rental_coverage',lambda *_:{'publishable':True,'source_unresolved':[]})
 
     monkeypatch.setattr(rental_pipeline, 'resolve_notice_bundle', lambda *_a, **_k: bundle)
     monkeypatch.setattr(rental_pipeline, 'prepare_documents', lambda *_a: [document])
@@ -70,10 +58,11 @@ def test_rental_pipeline_sends_income_table_candidates_to_reviewer(monkeypatch):
 
     monkeypatch.setattr(rental_pipeline, 'review_rental_rules', approve)
     outcome = rental_pipeline.process_rental_notice(
-        {'provider': '공공임대', 'notice_id': 'lease1', 'title': source['title']}, Repo())
+        {'provider': '공공임대', 'notice_id': 'lease1', 'title': source['title']}, repo)
 
     assert outcome['status'] == 'published'
     assert captured['crosscheck']['candidate_count'] == 14
+    repo.close()
 
 
 def test_income_crosscheck_records_existing_rule_coverage():

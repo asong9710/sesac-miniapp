@@ -180,3 +180,11 @@ def build_rental_coverage(bundle, documents, rules):
         'publishable': not unresolved,
         'contract_version': RENTAL_COVERAGE_CONTRACT_VERSION,
     }
+
+
+def rental_policy_version(bundle):
+    """기존 지원 계약의 승인 버전을 유지하며 새 유형만 별도 계약으로 검토한다."""
+    if _program(bundle)=='지원 범위 밖':
+        from rental_auto_contracts import POLICY_VERSION
+        return POLICY_VERSION
+    return RENTAL_POLICY_VERSION

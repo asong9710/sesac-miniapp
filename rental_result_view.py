@@ -101,6 +101,9 @@ def _check_rows(selected, profile, rules, original_rules):
 
 def build_rental_result_view(profile: dict, rules) -> dict:
     """한 프로필의 가장 좋은 충족 순위와 선택 규칙의 실제 한도·인용을 만든다."""
+    from rental_auto_contracts import get_contract, contract_view
+    if get_contract(rules):
+        return contract_view(profile,rules)
     normalized_profile = profile_values(profile)
     original_rules = {rule.rule_id: rule for rule in rules.rules}
     results = evaluate_rental(Profile(normalized_profile), rules)

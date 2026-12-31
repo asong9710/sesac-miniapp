@@ -1,0 +1,73 @@
+{
+  "policy": "rental-auto-1+source-review-20",
+  "cases": 8,
+  "rows": [
+    {
+      "notice_id": "LH:19833",
+      "actual_approval": true,
+      "cases": [
+        {
+          "name": "3인 기준 소득·자산·최고 차량가액 경계 통과",
+          "status": "신청 가능성 있음",
+          "source_quotes_present": true,
+          "passed": true
+        },
+        {
+          "name": "별도 차량 한도 1원 초과",
+          "status": "조건 미충족",
+          "source_quotes_present": true,
+          "passed": true
+        },
+        {
+          "name": "월소득 한도 1원 초과",
+          "status": "조건 미충족",
+          "source_quotes_present": true,
+          "passed": true
+        },
+        {
+          "name": "미성년 신청자 세대주 예외 불충족",
+          "status": "조건 미충족",
+          "source_quotes_present": true,
+          "passed": true
+        }
+      ],
+      "tampered_quote_rejected": true,
+      "model_calls": 0,
+      "passed": true
+    },
+    {
+      "notice_id": "LH:19834",
+      "actual_approval": true,
+      "cases": [
+        {
+          "name": "3인 소득 70% 경계 통과",
+          "status": "신청 가능성 있음",
+          "source_quotes_present": true,
+          "passed": true
+        },
+        {
+          "name": "소득 한도 1원 초과",
+          "status": "조건 미충족",
+          "source_quotes_present": true,
+          "passed": true
+        },
+        {
+          "name": "미성년 세대주 자녀 양육 예외",
+          "status": "신청 가능성 있음",
+          "source_quotes_present": true,
+          "passed": true
+        },
+        {
+          "name": "세대주 요건 없는 미성년 신청",
+          "status": "조건 미충족",
+          "source_quotes_present": true,
+          "passed": true
+        }
+      ],
+      "tampered_quote_rejected": true,
+      "model_calls": 0,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

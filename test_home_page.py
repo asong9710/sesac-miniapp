@@ -16,6 +16,14 @@ def markup(app):
 
 
 class HomePageTests(TestCase):
+    def setUp(self):
+        import streamlit as st
+        st.cache_data.clear()
+
+    def tearDown(self):
+        import streamlit as st
+        st.cache_data.clear()
+
     def test_home_shows_both_ways_and_invents_no_numbers(self):
         app = home_app().run()
         self.assertFalse(app.exception)

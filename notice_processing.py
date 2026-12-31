@@ -28,7 +28,10 @@ def get_processing_status(notice, repo):
     history = repo.analysis_history(key)
     latest = history[-1] if history else None
     from rental_pipeline import rental_job_id
-    terminal=repo.get_record('job_result',rental_job_id(key,current['version'])) or {}
+    from rental_coverage import rental_policy_version
+    bundle=repo.get_current_bundle(key)
+    terminal=repo.get_record('job_result',rental_job_id(key,current['version'],rental_policy_version(bundle))) if bundle else {}
+    terminal=terminal or {}
     reason=terminal.get('issues') or ((latest or {}).get('review') or {}).get('issues',[])
     if current['status']=='failed':
         reason=['공고 처리 중 실행 오류가 발생했습니다. 재시도할 수 있습니다.']

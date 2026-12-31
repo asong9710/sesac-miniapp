@@ -770,13 +770,13 @@ def normalized_rental_extras(notice):
         elif key in ("general_members", "family_members"):
             low, high = (2, 8) if key == "family_members" else (1, 7)
             extra[key] = count(st, question["label"], low, high, key=key)
-        elif kind == "amount":
+        elif kind in ("amount", "number"):
             widget = f"extra_amount_{key}"
             current = current_profile().get(key)
             if widget not in state:
                 state[widget] = str(current) if current is not None else ""
             with st.container(border=True, key=f"extra_ask_{key}"):
-                st.text_input(question["label"], key=widget, placeholder="만원 단위로 입력",
+                st.text_input(question["label"], key=widget, placeholder=("만원 단위로 입력" if kind == "amount" else question.get("unit", "수치 입력")),
                               help=question["reason"], on_change=set_extra, args=(key, widget))
             extra[key] = state.get(widget) or UNKNOWN
         else:

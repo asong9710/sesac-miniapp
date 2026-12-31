@@ -1,0 +1,49 @@
+{
+  "policy": "rental-auto-1+source-review-20",
+  "actual_postgresql": true,
+  "isolated_schema": "qa_rental_admission_703f97485bf0",
+  "scope": "실제 검토 에이전트 승인 기록만 이동. 원문·현재 정책 재검증 후 정상 공개 트랜잭션과 별도 연결 조회.",
+  "rows": [
+    {
+      "notice_id": "LH:19833",
+      "passed": true,
+      "actual_solar_approval": true,
+      "source_revalidated": true,
+      "independent_connection": true,
+      "cache_without_model": true
+    },
+    {
+      "notice_id": "LH:19834",
+      "passed": true,
+      "actual_solar_approval": true,
+      "source_revalidated": true,
+      "independent_connection": true,
+      "cache_without_model": true
+    },
+    {
+      "notice_id": "LH:21710",
+      "passed": true,
+      "actual_solar_approval": true,
+      "source_revalidated": true,
+      "independent_connection": true,
+      "cache_without_model": true
+    },
+    {
+      "notice_id": "LH:21714",
+      "passed": true,
+      "actual_solar_approval": true,
+      "source_revalidated": true,
+      "independent_connection": true,
+      "cache_without_model": true
+    },
+    {
+      "notice_id": "LH:21715",
+      "passed": true,
+      "actual_solar_approval": true,
+      "source_revalidated": true,
+      "independent_connection": true,
+      "cache_without_model": true
+    }
+  ],
+  "passed": true
+}

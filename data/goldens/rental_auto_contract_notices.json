@@ -1,0 +1,67 @@
+{
+  "documents": [
+    {
+      "notice_id": "LH:19833",
+      "title": "2026년 신혼·신생아 전세임대 I 입주자 수시모집 공고",
+      "sha256": "6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68868733",
+      "path": "data/notice_sources/6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1.pdf"
+    },
+    {
+      "notice_id": "LH:19834",
+      "title": "2026 다자녀 전세임대 입주자 수시모집 공고",
+      "sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=68868379",
+      "path": "data/notice_sources/8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91.pdf"
+    },
+    {
+      "notice_id": "LH:21692",
+      "title": "서울양원S2BL 신혼희망타운 행복주택 예비입주자 모집공고",
+      "sha256": "3b0ef2124ea76a407b461e463dbe8c870583b0bea06e07b3db15af64ab9ab99e",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70033876",
+      "path": "data/notice_sources/3b0ef2124ea76a407b461e463dbe8c870583b0bea06e07b3db15af64ab9ab99e.pdf"
+    },
+    {
+      "notice_id": "LH:21693",
+      "title": "서울공릉, 서울양원S1BL 행복주택 예비입주자 모집공고",
+      "sha256": "ab163d564ed9443d2743bccfb70cc5ae84cfbaa713915e79285e2cdba4215d15",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70054538",
+      "path": "data/notice_sources/ab163d564ed9443d2743bccfb70cc5ae84cfbaa713915e79285e2cdba4215d15.pdf"
+    },
+    {
+      "notice_id": "LH:21709",
+      "title": "군포시 영구임대주택 예비입주자 모집공고(2026.12.28.)",
+      "sha256": "2c0d25be8819b319e941030308f1e0a3aa8e17aa8777b5e9eba48ac6ef52ade2",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70145500",
+      "path": "data/notice_sources/2c0d25be8819b319e941030308f1e0a3aa8e17aa8777b5e9eba48ac6ef52ade2.pdf"
+    },
+    {
+      "notice_id": "LH:21710",
+      "title": "문산당동1_(공임50년)예비입주자모집",
+      "sha256": "8af2a46b16f75247853e18c2e8ee04527bf348af009be4f88c278a1918b85324",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70188775",
+      "path": "data/notice_sources/8af2a46b16f75247853e18c2e8ee04527bf348af009be4f88c278a1918b85324.pdf"
+    },
+    {
+      "notice_id": "LH:21714",
+      "title": "[서울지역본부] 집주인 임대주택 예비입주자 모집공고(매입형)",
+      "sha256": "be8b2304e3efeb66af26ca4afc636f3b984c886c1a52f7bf6694ff1652c31790",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70200166",
+      "path": "data/notice_sources/be8b2304e3efeb66af26ca4afc636f3b984c886c1a52f7bf6694ff1652c31790.pdf"
+    },
+    {
+      "notice_id": "LH:21715",
+      "title": "[서울지역본부] 집주인 임대주택 예비입주자 모집공고(건설개량형)",
+      "sha256": "b08c13e3898c353e670291a0fb967a4d84bb6372ff3ee0cc1899994d71295075",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70200188",
+      "path": "data/notice_sources/b08c13e3898c353e670291a0fb967a4d84bb6372ff3ee0cc1899994d71295075.pdf"
+    },
+    {
+      "notice_id": "LH:21722",
+      "title": "의왕초평 A-4블록 통합공공임대주택 최초 입주자 모집공고",
+      "sha256": "60fbdb1a6771513d73429160476f4ab7467d65b0ed23244cc5e6f3a336a15cee",
+      "source_url": "https://apply.lh.or.kr/lhapply/lhFile.do?fileid=70220793",
+      "path": "data/notice_sources/60fbdb1a6771513d73429160476f4ab7467d65b0ed23244cc5e6f3a336a15cee.pdf"
+    }
+  ]
+}

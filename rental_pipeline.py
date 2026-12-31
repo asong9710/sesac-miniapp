@@ -8,7 +8,7 @@ from notice_contracts import RuleSourceSnapshot, NoticeKey, RuleSet, Rule, Evide
 from rental_conditions import build_rental_rules, required_rental_fields
 from rental_asset_scopes import add_asset_scope_rules
 from rental_eligibility_scopes import add_eligibility_rules
-from rental_coverage import build_rental_coverage, RENTAL_POLICY_VERSION
+from rental_coverage import build_rental_coverage, RENTAL_POLICY_VERSION, rental_policy_version
 from notice_repository import fingerprint, plain
 from rental_dispatch import review_rental_rules
 from document_condition_candidates import (add_income_candidate_rules,
@@ -24,10 +24,10 @@ def rental_job_id(key, version, policy=None):
     return 'rental:'+fingerprint([asdict(key),version,policy or RENTAL_POLICY_VERSION])
 
 
-def _previous_approval(bundle,repo,evidence_version):
+def _previous_approval(bundle,repo,evidence_version,policy=RENTAL_POLICY_VERSION):
     for value in repo.rule_source_history(bundle.key):
         if (value['bundle_version']!=bundle.version or value['evidence_version']!=evidence_version
-                or value['evaluator_version']!=RENTAL_POLICY_VERSION or value['approval_kind']!='agent_review'):
+                or value['evaluator_version']!=policy or value['approval_kind']!='agent_review'):
             continue
         value['key']=NoticeKey(**value['key'])
         if value.get('rules'):
@@ -38,12 +38,12 @@ def _previous_approval(bundle,repo,evidence_version):
     return None
 
 
-def _approved_cache(bundle,repo,evidence_version):
+def _approved_cache(bundle,repo,evidence_version,policy=RENTAL_POLICY_VERSION):
     prior=repo.get_published(bundle.key)
     if prior and prior.get('evidence_version')==evidence_version:
         source=repo.get_rule_source(bundle.key,expected_version=bundle.version)
         if (source.state=='ready' and source.evidence_version==evidence_version
-                and source.evaluator_version==RENTAL_POLICY_VERSION):
+                and source.evaluator_version==policy):
             return {'status':'published','cache_hit':True}
     return None
 
@@ -59,24 +59,25 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
                 'issues':['공식 원문 수집 중 실행 오류가 발생했습니다.']}
     if bundle.status!='fetched':
         return {'status':bundle.status,'issues':['공식 본문 확인 필요']}
-    evidence_version=fingerprint([bundle.version,RENTAL_POLICY_VERSION])
-    cached=_approved_cache(bundle,repo,evidence_version)
+    policy=rental_policy_version(bundle)
+    evidence_version=fingerprint([bundle.version,policy])
+    cached=_approved_cache(bundle,repo,evidence_version,policy)
     if cached:return cached
     current=repo.get_current_bundle(bundle.key)
     if not current or current.version!=bundle.version or repo.get_rule_source(bundle.key).state=='cancelled':
         return {'status':'superseded','issues':['현재 원문 버전 또는 취소 상태가 바뀌었습니다.']}
     starting_state=repo.current_state(bundle.key)
-    job_id=rental_job_id(bundle.key,bundle.version)
+    job_id=rental_job_id(bundle.key,bundle.version,policy)
     previous=repo.get_record('job_result',job_id)
     if previous:
         if previous['status']!='published':return {**previous,'cache_hit':True}
         if (starting_state['status']!='fetched' or starting_state['evidence_version'] not in (None,evidence_version)):
             return {'status':'superseded','issues':['현재 원문·정책 기준이 달라 재확인이 필요합니다.']}
     lease=repo.acquire_job(job_id,{'key':asdict(bundle.key),'bundle_version':bundle.version,
-                                 'policy_version':RENTAL_POLICY_VERSION,'evidence_version':evidence_version},
+                                 'policy_version':policy,'evidence_version':evidence_version},
                            **({'reopen':True} if previous else {}))
     if not lease:
-        return _approved_cache(bundle,repo,evidence_version) or {'status':'in_progress','issues':['동일 원문·정책 버전을 처리 중입니다.']}
+        return _approved_cache(bundle,repo,evidence_version,policy) or {'status':'in_progress','issues':['동일 원문·정책 버전을 처리 중입니다.']}
     stage='처리 시작';attempt_pending=False
     def checkpoint():
         current=repo.get_current_bundle(bundle.key)
@@ -94,7 +95,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
     try:
         mark('in_progress')
         if previous and previous['status']=='published':
-            restored=_previous_approval(bundle,repo,evidence_version)
+            restored=_previous_approval(bundle,repo,evidence_version,policy)
             decision=repo.get_record('review',restored.approval_id) if restored else None
             if decision and repo.publish_rental_rules(decision,restored,lease=lease):
                 result={'status':'published','cache_hit':True,'issues':[]}
@@ -102,9 +103,12 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
                 return result
         initial_coverage=build_rental_coverage(bundle,[],RuleSet(bundle.key,bundle.version,[]))
         if initial_coverage.get('program')=='지원 범위 밖':
-            mark('needs_review')
-            result={'status':'needs_review','issues':['자동화 지원 유형의 완전한 조건 계약이 없습니다.']}
-            if not repo.finish_owned_job(lease,result=result):raise RentalOwnershipLost()
+            from rental_auto_builder import process_auto_contract
+            documents=run('원문 파싱',lambda:prepare_documents(bundle,repo))
+            result=process_auto_contract(bundle,documents,repo,lease=lease,evidence_version=evidence_version,
+                run=run,save=save,mark=mark,checkpoint=checkpoint)
+            error='현재 원문·정책 변경' if result['status']=='superseded' else None
+            if not repo.finish_owned_job(lease,error,result=result if not error else None):raise RentalOwnershipLost()
             return result
         documents=run('원문 파싱',lambda:prepare_documents(bundle,repo))
         history=[h for h in repo.analysis_history(bundle.key) if h['bundle_version']==bundle.version
@@ -136,7 +140,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
             issues += [i['reason'] for i in coverage['source_unresolved']]
             valid=report.passed and not any(r.missing_dependencies for r in rules.rules) and coverage['publishable']
             draft={'analysis_id':uuid4().hex,'key':asdict(bundle.key),'bundle_version':bundle.version,
-                   'evidence_version':evidence_version,'policy_version':RENTAL_POLICY_VERSION,
+                   'evidence_version':evidence_version,'policy_version':policy,
                    'citations':list(rules.evidence),'publishable':valid,'rental_rules':plain(rules),
                    'facts':plain(facts),'summary':'공공임대 원문 자격 기준'}
             if not valid:
@@ -153,7 +157,7 @@ def process_rental_notice(notice,repo,*,supplied_attachments=None):
             repo.save_review(decision);attempt_pending=False
             if decision['approved']:
                 source=RuleSourceSnapshot(bundle.key,bundle.version,'normalized','ready',evidence_version,
-                    RENTAL_POLICY_VERSION,rules=rules,approval_id=draft['analysis_id'],approval_kind='agent_review')
+                    policy,rules=rules,approval_id=draft['analysis_id'],approval_kind='agent_review')
                 published=repo.publish_rental_rules(decision,source,lease=lease)
                 result={'status':'published' if published else 'superseded','analysis_id':draft['analysis_id'],'issues':decision['issues']};break
             feedback=decision['issues']

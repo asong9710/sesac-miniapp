@@ -66,6 +66,8 @@ def render_saved_rental(provider,notice_id):
         st.info('보관 공고문 기준입니다. 현재 모집 여부·접수기간은 공급기관에 확인해 주세요.')
     if not context or context.state!='ready' or not context.rules:
         st.warning('현재 원문·정책 기준의 승인 검토가 필요합니다.')
+        for issue in (context.issues if context else [])[:5]:
+            st.caption(issue)
         return
     st.caption('현재 기준 검토 승인 완료 · 입력한 조건으로 자격을 비교합니다.')
     if notice.get('notice_url'):
@@ -99,8 +101,8 @@ def render_saved_rental(provider,notice_id):
             st.error('생년월일을 YYYY-MM-DD 형식으로 입력해 주세요.')
     for question in required_rental_inputs(context.rules,profile):
         key=question['key']
-        if question['kind']=='amount':
-            value=st.text_input(question['label'],key=prefix+key,placeholder='만원 단위로 입력',
+        if question['kind'] in ('amount','number'):
+            value=st.text_input(question['label'],key=prefix+key,placeholder=('만원 단위로 입력' if question['kind']=='amount' else question.get('unit','수치 입력')),
                                 help=question['reason'],on_change=changed,args=(key,))
             if value and normalize_rental_answer(key,value,profile) is None:
                 st.error('금액은 0 이상의 정수로 입력해 주세요.')
@@ -128,4 +130,6 @@ def render_saved_rental(provider,notice_id):
             if source['page'] and source['quote']:
                 st.caption(f"모집공고문 {source['page']}쪽")
                 st.text(source['quote'])
+    for obligation in result.get('contract_obligations',[]):
+        st.info('계약 시 확인: '+obligation)
     st.caption('최종 자격은 공급기관이 심사합니다.')

@@ -73,7 +73,9 @@ def clear_dependent_answers(answers: dict, changed_base_fields) -> dict:
     """첫 화면 조건이 바뀌면 종속 입력만 지운다."""
     invalid = set().union(*(_BASE_DEPENDENCIES.get(key, set()) | _INPUT_DEPENDENCIES.get(key, set())
                             for key in changed_base_fields))
-    return {key: value for key, value in answers.items() if key not in invalid}
+    base_changed=any(not field.startswith('contract_') for field in changed_base_fields)
+    return {key: value for key, value in answers.items()
+            if key not in invalid and not (base_changed and key.startswith('contract_'))}
 
 
 def normalize_rental_answer(key: str, value, profile: dict):
@@ -111,6 +113,9 @@ def _add(output, rules, key, depends_on=(), *, options=None, reason=None, kind='
 
 def required_rental_inputs(rules, profile: dict) -> list[dict]:
     """승인 규칙에서 화면이 받을 질문을 추린다. 지원하지 않는 원문 조건은 질문으로 위장하지 않는다."""
+    from rental_auto_contracts import get_contract, contract_inputs
+    if get_contract(rules):
+        return contract_inputs(rules)
     output = []
     source_rules = {}
     for rule in rules.rules:

@@ -112,6 +112,12 @@ def _normalized_rule_value(rule):
 
 def evaluate_rental(profile: Profile, rules: RuleSet) -> list[EligibilityResult]:
     import json
+    from rental_auto_contracts import get_contract, contract_view
+    if get_contract(rules):
+        view=contract_view(profile.values,rules)
+        from search import PASS, FAIL
+        return [EligibilityResult('satisfied' if view['status']==PASS else 'not_satisfied' if view['status']==FAIL else 'unknown',
+                    [view['summary']],evidence_ids=list(rules.evidence),checks=view['checks'])]
     if (profile.values.get('children')=='없음' and (profile.values.get('newborn')=='예' or profile.values.get('recent_children') in ('1명','2명 이상'))
             or profile.values.get('marriage')=='기혼' and (
                 profile.values.get('single_parent')=='예' or profile.values.get('spouse_registration')=='배우자 없음')):

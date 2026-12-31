@@ -1,0 +1,166 @@
+{
+  "scope": "실제 원문을 먼저 읽어 정한 정답. 모델의 결론을 정답으로 복사하지 않는다. 무주택 입력은 공고의 법적 판정기준에 따른 신고 상태이다.",
+  "common_minor": [
+    {
+      "case": "adult_boundary",
+      "facts": {
+        "minor_age": 19
+      },
+      "expected": "satisfied"
+    },
+    {
+      "case": "minor_no_exception",
+      "facts": {
+        "minor_age": 18,
+        "minor_path": "해당 없음"
+      },
+      "expected": "not_satisfied"
+    },
+    {
+      "case": "minor_child_registered",
+      "facts": {
+        "minor_age": 18,
+        "minor_head": "예",
+        "minor_path": "자녀 양육",
+        "minor_child_register": "예"
+      },
+      "expected": "satisfied"
+    },
+    {
+      "case": "minor_child_unregistered",
+      "facts": {
+        "minor_age": 18,
+        "minor_head": "예",
+        "minor_path": "자녀 양육",
+        "minor_child_register": "아니요"
+      },
+      "expected": "not_satisfied"
+    },
+    {
+      "case": "minor_not_head",
+      "facts": {
+        "minor_age": 18,
+        "minor_head": "아니요",
+        "minor_path": "자녀 양육",
+        "minor_child_register": "예"
+      },
+      "expected": "not_satisfied"
+    },
+    {
+      "case": "minor_foreign_no_proxy",
+      "facts": {
+        "minor_age": 18,
+        "minor_head": "예",
+        "minor_path": "외국인 부모 한부모",
+        "minor_korean": "예",
+        "minor_single": "예",
+        "minor_foreign_parent": "예",
+        "minor_proxy": "아니요"
+      },
+      "expected": "not_satisfied"
+    }
+  ],
+  "notices": {
+    "LH:19833": {
+      "source_page": 2,
+      "income_three_basic": 5717900,
+      "income_three_dual": 7351586,
+      "assets": [
+        345000000,
+        379000000,
+        413000000
+      ],
+      "car": [
+        45420000,
+        49960000,
+        54510000
+      ]
+    },
+    "LH:19834": {
+      "source_page": 1,
+      "minimum_minor_descendants": 2,
+      "assets": [
+        345000000,
+        379000000,
+        413000000
+      ],
+      "car": [
+        45420000,
+        49960000,
+        54510000
+      ],
+      "welfare_priority_exempts_general_monetary_limits": true,
+      "birth_count_includes_older_minor_when_post_cutoff_child_exists": true
+    },
+    "LH:21692": {
+      "source_pages": [
+        5,
+        6
+      ],
+      "income_three_basic": 8168429,
+      "income_three_dual": 9802115,
+      "income_three_child_one_basic": 8985272,
+      "income_six_basic": 9906263,
+      "additional_member": 579278,
+      "assets": [
+        345000000,
+        379000000,
+        413000000
+      ]
+    },
+    "LH:21693": {
+      "source_pages": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "income_three_basic": 8168429,
+      "income_six_basic": 9906263,
+      "additional_member": 579278
+    },
+    "LH:21709": {
+      "focus": "순위별 소득 및 자산 경계, 세대 범위, 미성년 예외"
+    },
+    "LH:21710": {
+      "source_page": 5,
+      "subscription_years": 1,
+      "subscription_payments": 12,
+      "priority_is_not_independent_eligibility": true
+    },
+    "LH:21714": {
+      "source_page": 3,
+      "adult_age": 19,
+      "foreign_minor_requires_proxy": true,
+      "guardian_consent_phase": "contract"
+    },
+    "LH:21715": {
+      "source_page": 3,
+      "adult_age": 19,
+      "foreign_minor_requires_proxy": true,
+      "guardian_consent_phase": "contract"
+    },
+    "LH:21722": {
+      "source_pages": [
+        14,
+        17,
+        18,
+        23,
+        24
+      ],
+      "base_income_priority_percent": 100,
+      "base_income_general_percent": 150,
+      "assets": [
+        345000000,
+        379000000,
+        413000000
+      ],
+      "car": [
+        45420000,
+        49960000,
+        54510000
+      ]
+    }
+  }
+}

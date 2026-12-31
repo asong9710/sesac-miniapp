@@ -1108,7 +1108,9 @@ def screen_source(notice):
     # 네 상태는 사용자가 할 일이 서로 다르므로 한 문장으로 뭉뚱그리지 않습니다.
     # superseded 는 아래 정정공고 분기가 대체 공고 링크까지 붙여 주므로 여기서 가로채지 않습니다.
     if context and context.state in ("cancelled", "conflict", "error", "pending"):
-        return dict(result=manual(CONTEXT_REASONS[context.state]))
+        details=[issue for issue in context.issues if issue.startswith('자동 계약 확인 필요:')]
+        reason=CONTEXT_REASONS[context.state]+(' '+ ' / '.join(details[:3]) if details else '')
+        return dict(result=manual(reason))
     title = compact(notice["title"])
     pages = [compact(s) for s in notice.get("pages", [])]
     rules = youth_program(title, pages)
