@@ -171,3 +171,31 @@ def test_transient_results_are_retried_but_holds_are_not(monkeypatch):
     assert run({'status': 'held'}, {'status': 'published'}) == ({'status': 'held'}, 1)
     with pytest.raises(TimeoutError):
         run(TimeoutError(), TimeoutError(), TimeoutError())
+
+
+@pytest.mark.parametrize('error,kept', [(document_sources.requests.ReadTimeout(), True),
+                                        (document_sources.requests.ConnectionError(), True),
+                                        (None, False)])
+def test_site_outage_keeps_published_notice_but_missing_document_does_not(tmp_path, monkeypatch, error, kept):
+    from notice_contracts import NoticeBundle
+    from notice_repository import NoticeRepository
+    import subscription_pipeline as pipeline
+    monkeypatch.setattr(pipeline, 'sleep', lambda *_: None)
+    repo = NoticeRepository(tmp_path / 'housing.sqlite')
+    key = NoticeKey('한국부동산원 청약홈', 'n1')
+    repo.save_bundle(NoticeBundle(key, 'v1', [], status='fetched', facts={'name': '안산신길2 A-1블록'}))
+    repo.execute("UPDATE housing_current SET status='published',published='a1'")
+
+    def post(*_args, **_kwargs):
+        if error:
+            raise error
+        return Response('검색 결과 없음')
+    monkeypatch.setattr(document_sources.requests, 'post', post)
+    monkeypatch.setattr(document_sources.requests, 'get', lambda *_a, **_k: Response(''))
+    monkeypatch.setattr(document_sources, '_applyhome_attachment_candidates', lambda _notice: [])
+    result = pipeline.sync_notice({'provider': key.provider, 'notice_id': 'n1', 'house_manage_no': '1',
+                                   'name': '안산신길2 A-1블록', 'homepage': 'https://apply.lh.or.kr'}, repo)
+    state = repo.current_state(key)
+    assert (state['status'], state['published']) == (('published', 'a1') if kept else ('needs_source', None))
+    assert result['status'] == ('failed' if kept else 'needs_source')
+    repo.close()

@@ -58,6 +58,20 @@ def cached_document_matches(source: dict | None, document: dict | None) -> bool:
     return isinstance(data, bytes) and document.get("sha256") == sha256(data).hexdigest()
 
 
+class SourceUnavailable(requests.RequestException):
+    """공식 사이트에 잠시 닿지 못했습니다. 공고문이 없다는 뜻이 아닙니다."""
+
+
+def _raise_if_unavailable(exc):
+    """시간 초과·연결 끊김·서버 오류면 올리고, 없는 주소(4xx) 같은 확정된 답은 그대로 둡니다.
+
+    둘을 섞으면 사이트가 잠깐 멈춘 것만으로 이미 공개된 분석이 내려갑니다."""
+    status = getattr(getattr(exc, 'response', None), 'status_code', None)
+    if (isinstance(exc, (requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError))
+            or (isinstance(status, int) and status >= 500)):
+        raise SourceUnavailable('공식 사이트가 응답하지 않습니다.') from exc
+
+
 def _applyhome_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
     """청약홈 상세 팝업의 첨부 링크를 공고 식별자로 조회합니다."""
     house_id = str(notice.get("house_manage_no") or "").strip()
@@ -87,7 +101,8 @@ def _applyhome_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
             if _is_pdf_url(target) and re.search(r"모집\s*공고|공고문|입주자\s*모집", label):
                 found.append((label, target))
         return list(dict.fromkeys(found))
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        _raise_if_unavailable(exc)
         return []
 
 
@@ -139,7 +154,8 @@ def _lh_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
                     and not EXCLUDED_ATTACHMENT.search(label)):
                 found.append((label, LH_FILE_URL + file_id.group(1)))
         return list(dict.fromkeys(found))
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        _raise_if_unavailable(exc)
         return []
 
 
@@ -332,8 +348,9 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
                     url = urljoin(response.url, href)
                 if urlparse(url).scheme in ('https', 'http'):
                     candidates.append((title, url))
-        except requests.RequestException:
-            pass
+        except requests.RequestException as exc:
+            if not candidates and not supplied_attachments:
+                _raise_if_unavailable(exc)
     supplied = list(supplied_attachments or [])
     supplied_urls = {item.source_url for item in supplied}
     found = [(item.title, item.source_url, item.data) for item in supplied]
@@ -353,7 +370,8 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
             data = b''.join(parts)
             if size <= MAX_NOTICE_BYTES and (data.lstrip().startswith(b'%PDF-') or data.startswith(b'PK')):
                 found.append((title, url, data))
-        except requests.RequestException:
+        except requests.RequestException as exc:
+            _raise_if_unavailable(exc)  # 첨부 하나만 빠져도 다른 공고 버전으로 저장됩니다.
             continue
     return found
 
