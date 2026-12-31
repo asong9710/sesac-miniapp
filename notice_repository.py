@@ -142,6 +142,10 @@ class NoticeRepository:
         value['attachments'] = [Attachment(**a) for a in value['attachments']]
         return NoticeBundle(**value)
 
+    def current_state(self,key):
+        row=self._current(key)
+        return dict(row) if row else None
+
     def register_notice_alias(self, alias: NoticeKey, canonical: NoticeKey, *, evidence: dict):
         """명시된 근거가 있는 별칭만 기록하고 이미 다른 대상으로 연결된 키는 거부한다."""
         if alias == canonical or not evidence:
@@ -191,8 +195,10 @@ class NoticeRepository:
     def _lease_is_current(self, lease):
         if not lease:
             return True
+        # 작업 행부터 잠근다. 획득/갱신/종료/공개 모두 같은 잠금 순서를 쓴다.
+        sql='SELECT state,lease_until FROM housing_jobs WHERE id=?'
+        job=self.execute(sql+(' FOR UPDATE' if self.pg else ''),(lease['job_id'],)).fetchone()
         owner = self.execute('SELECT owner_token FROM housing_job_owners WHERE job_id=?', (lease['job_id'],)).fetchone()
-        job = self.execute('SELECT state,lease_until FROM housing_jobs WHERE id=?', (lease['job_id'],)).fetchone()
         return bool(owner and job and owner['owner_token'] == lease['owner_token']
                     and job['state'] == 'running' and job['lease_until'] >= time.time())
 
@@ -308,14 +314,26 @@ class NoticeRepository:
         row = self.get_record('source', digest)
         return base64.b64decode(row['base64']) if row else None
 
-    def save_analysis(self, draft):
+    def save_analysis(self, draft, *, lease=None):
         draft = plain(draft)
-        self.save_record('analysis', draft['analysis_id'], draft)
         with self.transaction():
+            if not self._lease_is_current(lease):
+                return False
             current = self._current(draft['key'], True)
+            if lease and (not current or current['version']!=draft['bundle_version']
+                          or current['evidence_version']!=draft['evidence_version']
+                          or current['status'] in ('cancelled','needs_source')):
+                return False
+            encoded=dumps(draft)
+            existing=self.get_record('analysis',draft['analysis_id'])
+            if existing is not None and dumps(existing)!=encoded:
+                raise ValueError('저장된 분석 이력은 덮어쓸 수 없습니다.')
+            self.execute("INSERT INTO housing_records VALUES ('analysis',?,?) ON CONFLICT(kind,id) DO NOTHING",
+                         (draft['analysis_id'],encoded))
             if current and current['version'] == draft['bundle_version']:
                 if current['evidence_version'] != draft['evidence_version']:
                     self.execute('UPDATE housing_current SET evidence_version=?,published=NULL WHERE provider=? AND source_id=?', (draft['evidence_version'], *key_args(draft['key'])))
+        return True
 
     def save_review(self, decision):
         decision = plain(decision)
@@ -346,16 +364,32 @@ class NoticeRepository:
             return None
         return self.get_record('analysis', current['published'])
 
-    def mark_status(self, key, status, version=None):
+    def mark_status(self, key, status, version=None, *, lease=None, evidence_version=None, expected_current=None):
         with self.transaction():
+            if not self._lease_is_current(lease):
+                return False
+            current=self._current(key,True)
+            if (not current or version is not None and current['version']!=version
+                    or lease and current['status']=='cancelled'
+                    or lease and status!='in_progress' and evidence_version is not None
+                    and current['evidence_version']!=evidence_version):
+                return False
+            if lease and status=='in_progress' and (
+                    not expected_current or any(current[k]!=expected_current.get(k)
+                    for k in ('version','status','evidence_version','published'))):
+                return False
             sql = 'UPDATE housing_current SET status=?,published=NULL WHERE provider=? AND source_id=?'
             args = (status, *key_args(key))
             if version is not None:
                 sql += ' AND version=?'
                 args += (version,)
             self.execute(sql, args)
-            if status in ('cancelled', 'needs_source', 'needs_review', 'held', 'superseded'):
+            if status=='in_progress' and evidence_version is not None:
+                self.execute('UPDATE housing_current SET evidence_version=? WHERE provider=? AND source_id=?',
+                             (evidence_version,*key_args(key)))
+            if status in ('cancelled', 'needs_source', 'needs_review', 'held', 'superseded','in_progress','failed'):
                 self.execute('DELETE FROM housing_rule_active WHERE provider=? AND source_id=?', key_args(key))
+        return True
 
     def reserve_revision(self, key, version, evidence_version):
         identity = fingerprint([key_args(key), version, evidence_version])
@@ -393,38 +427,37 @@ class NoticeRepository:
         with self.transaction():
             self.execute('UPDATE housing_jobs SET state=?,lease_until=0,error=? WHERE id=?', ('failed' if error else 'done', error, job_id))
 
-    def acquire_job(self, job_id, payload, lease_seconds=900):
+    def acquire_job(self, job_id, payload, lease_seconds=900, *, reopen=False):
         """고유 토큰을 가진 임대를 획득한다. 만료된 이전 소유자의 토큰은 교체된다."""
         now = time.time()
         token = uuid4().hex
         with self.transaction():
             self.execute('INSERT INTO housing_jobs VALUES (?,?,?,0,NULL) ON CONFLICT(id) DO NOTHING',
                          (job_id, dumps(payload), 'pending'))
-            row = self.execute('SELECT state,lease_until FROM housing_jobs WHERE id=?', (job_id,)).fetchone()
-            if not row or row['state'] == 'done' or row['lease_until'] >= now:
-                return None
-            self.execute("UPDATE housing_jobs SET state='running',lease_until=?,error=NULL WHERE id=?",
-                         (now + lease_seconds, job_id))
+            result=self.execute("UPDATE housing_jobs SET state='running',lease_until=?,error=NULL WHERE id=? AND (state!='done' OR ?) AND lease_until<?",
+                                (now+lease_seconds,job_id,reopen,now))
+            if result.rowcount!=1:return None
             self.execute('INSERT INTO housing_job_owners VALUES (?,?) ON CONFLICT(job_id) DO UPDATE SET owner_token=excluded.owner_token',
                          (job_id, token))
         return {'job_id': job_id, 'owner_token': token, 'lease_until': now + lease_seconds}
 
     def renew_job(self, lease, lease_seconds=900):
         with self.transaction():
-            owner = self.execute('SELECT owner_token FROM housing_job_owners WHERE job_id=?', (lease['job_id'],)).fetchone()
-            if not owner or owner['owner_token'] != lease['owner_token']:
+            if not self._lease_is_current(lease):
                 return False
             return self.execute("UPDATE housing_jobs SET lease_until=? WHERE id=? AND state='running' AND lease_until>=?",
                                 (time.time() + lease_seconds, lease['job_id'], time.time())).rowcount == 1
 
-    def finish_owned_job(self, lease, error=None):
+    def finish_owned_job(self, lease, error=None, *, result=None):
         with self.transaction():
-            owner = self.execute('SELECT owner_token FROM housing_job_owners WHERE job_id=?', (lease['job_id'],)).fetchone()
-            if not owner or owner['owner_token'] != lease['owner_token']:
+            if not self._lease_is_current(lease):
                 return False
-            result = self.execute("UPDATE housing_jobs SET state=?,lease_until=0,error=? WHERE id=? AND state='running' AND lease_until>=?",
+            updated = self.execute("UPDATE housing_jobs SET state=?,lease_until=0,error=? WHERE id=? AND state='running' AND lease_until>=?",
                                   ('failed' if error else 'done', error, lease['job_id'], time.time()))
-            return result.rowcount == 1
+            if updated.rowcount==1 and result is not None:
+                self.execute("INSERT INTO housing_records VALUES ('job_result',?,?) ON CONFLICT(kind,id) DO NOTHING",
+                             (lease['job_id'],dumps(result)))
+            return updated.rowcount == 1
 
     def jobs(self):
         return [dict(r) for r in self.execute('SELECT * FROM housing_jobs ORDER BY id').fetchall()]

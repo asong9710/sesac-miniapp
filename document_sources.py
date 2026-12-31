@@ -311,7 +311,7 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
         key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
         observed = repo.get_current_bundle(key)
         notice_fingerprint = fingerprint(notice)
-        if (observed and observed.status == 'fetched' and cache_ttl_seconds > 0
+        if (not supplied_attachments and observed and observed.status == 'fetched' and cache_ttl_seconds > 0
                 and observed.metadata.get('document_processor_version') == DOCUMENT_PROCESSOR_VERSION):
             cached_at = observed.metadata.get('checked_at')
             if (observed.metadata.get('notice_fingerprint') == notice_fingerprint and cached_at):

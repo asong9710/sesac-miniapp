@@ -19,6 +19,7 @@ def get_processing_status(notice, repo):
                     str(notice.get('notice_id') or ''))
     if not key.provider or not key.source_id:
         return {'status': 'missing', 'reason': '공고 식별자가 없습니다.'}
+    key=repo.canonical_notice_key(key)
     current = next((row for row in repo.current_list()
                     if row['provider'] == key.provider and row['source_id'] == key.source_id), None)
     if not current:
@@ -26,8 +27,13 @@ def get_processing_status(notice, repo):
     published = repo.get_published(key)
     history = repo.analysis_history(key)
     latest = history[-1] if history else None
+    from rental_pipeline import rental_job_id
+    terminal=repo.get_record('job_result',rental_job_id(key,current['version'])) or {}
+    reason=terminal.get('issues') or ((latest or {}).get('review') or {}).get('issues',[])
+    if current['status']=='failed':
+        reason=['공고 처리 중 실행 오류가 발생했습니다. 재시도할 수 있습니다.']
     return {'status': current['status'], 'version': current['version'],
             'evidence_version': current.get('evidence_version'),
             'approval_id': published.get('analysis_id') if published else None,
-            'reason': ((latest or {}).get('review') or {}).get('issues', []),
-            'attempts': len(history)}
+            'reason': reason,
+            'attempts': sum(bool(h.get('review')) for h in history if h['bundle_version']==current['version'])}

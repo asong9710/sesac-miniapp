@@ -141,13 +141,13 @@ Task 1~3은 실제 사용 경로 완성(P0), Task 4는 자동 적용 범위 검�
 
 **Interfaces:** 기존 `run_scheduled_sync(store, repo, as_of=None)`, `process_notice(notice, repo, product='rental', ...)` 유지. `NoticeRepository.acquire_job(job_id,payload,lease_seconds=900)`, `renew_job(lease,lease_seconds=900)`, `finish_owned_job(lease,error=None)`, `publish_rental_rules(decision,snapshot,lease=...)`를 사용한다.
 
-- [ ] **Step 1:** `test_same_rental_version_has_one_model_owner` 작성. 같은 DB의 독립 연결 2개가 동일 원문·정책 버전을 처리할 때 유효 소유자는 한 명이고 다른 호출은 저장 상태를 반환한다.
-- [ ] **Step 2:** `test_expired_rental_owner_cannot_publish` 작성. 소유권을 잃은 작업은 같은 원문이어도 공개할 수 없다. job ID에는 provider·공고 ID·묶음 버전·평가기/계약 버전을 포함한다.
-- [ ] **Step 3:** 잠금은 원문 묶음 확인과 승인 캐시 확인 뒤, 추출/검토 전 획득한다. 비싼 단계 앞뒤에 갱신하고 공개 시 lease를 전달한다. 보류/실패 재처리는 현재 최대 검토 3회와 버전별 시도 기록을 따른다. 만료를 이유로 검토 횟수를 초기화하지 않는다.
+- [x] **Step 1:** `test_same_rental_version_has_one_model_owner` 작성. 같은 DB의 독립 연결 2개가 동일 원문·정책 버전을 처리할 때 유효 소유자는 한 명이고 다른 호출은 저장 상태를 반환한다.
+- [x] **Step 2:** `test_expired_rental_owner_cannot_publish` 작성. 소유권을 잃은 작업은 같은 원문이어도 공개할 수 없다. job ID에는 provider·공고 ID·묶음 버전·평가기/계약 버전을 포함한다.
+- [x] **Step 3:** 잠금은 원문 묶음 확인과 승인 캐시 확인 뒤, 추출/검토 전 획득한다. 비싼 단계 앞뒤에 갱신하고 공개 시 lease를 전달한다. 보류/실패 재처리는 현재 최대 검토 3회와 버전별 시도 기록을 따른다. 만료를 이유로 검토 횟수를 초기화하지 않는다.
 - 잠금 미획득 응답은 이미 공개됐으면 `published`와 캐시 결과, 유효 소유자가 작업 중이면 `in_progress`, 소유권을 잃은 작업의 공개 시도는 `superseded`로 반환한다. 이는 분석 처리 상태이며 사용자 자격 판정 상태와 혼용하지 않는다.
-- [ ] **Step 4:** `test_sync_reports_published_held_needs_review_separately` 작성. 결과에 `published`, `held`, `needs_review`, `needs_source`, 실행 오류 수를 구분하고, 검토 보류가 있어도 단순 '전체 승인 성공'으로 표시하지 않는다. 동기화 실행 성공 여부와 공개 승인율은 별도 값이다.
+- [x] **Step 4:** `test_sync_reports_published_held_needs_review_separately` 작성. 결과에 `published`, `held`, `needs_review`, `needs_source`, 실행 오류 수를 구분하고, 검토 보류가 있어도 단순 '전체 승인 성공'으로 표시하지 않는다. 동기화 실행 성공 여부와 공개 승인율은 별도 값이다.
 - [ ] **Step 5:** 기존 다운로드 전달과 파싱·규칙 캐시를 계측한다. 동일 승인 공고 재처리의 Solar 호출 0회, 프로필 재비교 0회, 같은 실행 본문 다운로드 중복 0회를 확인한다. 새 원문/정정은 캐시로 숨기지 않는다.
-- [ ] **Step 6:** `uv run pytest -o addopts='' -q test_notice_sync.py test_processing_concurrency.py test_rental_processing_lifecycle.py test_rental_service_publication.py` 실행. 커밋: `임대 예약 처리 소유권과 결과 상태 연결`.
+- [x] **Step 6:** `uv run pytest -o addopts='' -q test_notice_sync.py test_processing_concurrency.py test_rental_processing_lifecycle.py test_rental_service_publication.py` 실행. 커밋: `임대 예약 처리 소유권과 결과 상태 연결`.
 
 **완료:** 기존 예약 실행이 두 제품을 계속 처리하며, 중복 모델 호출·늦은 공개·보류 상태 은폐를 방지한다.
 
