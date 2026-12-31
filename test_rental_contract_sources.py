@@ -211,6 +211,18 @@ def test_non_transient_solar_error_is_not_retried():
     assert len(calls)==1
 
 
+def test_only_source_verified_income_extension_uncertainty_is_resolved():
+    from rental_auto_schema import resolve_verified_income_extension_unresolved
+    issue='6인 이상 소득표 확장은 원문의 5인가구 소득에 1인당 평균금액을 더하는 방식이나 확인이 필요합니다.'
+    calc=[{'op':'income_table','table_id':'t0p2h3'}]
+    tables={'t0p2h3':{'extension':{'basis':'rate_scaled','step':579278}}}
+    assert resolve_verified_income_extension_unresolved([issue],calc,tables)==[]
+    assert resolve_verified_income_extension_unresolved(['다른 자격 조건을 확인해야 합니다.'],calc,tables)
+    assert resolve_verified_income_extension_unresolved([issue],[],tables)==[issue]
+    tables['t0p2h3']['extension']['basis']='unresolved'
+    assert resolve_verified_income_extension_unresolved([issue],calc,tables)==[issue]
+
+
 def test_wire_preflight_reports_all_unknown_links_without_guessing():
     from rental_auto_schema import normalize_source_wire
     import pytest

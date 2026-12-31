@@ -38,6 +38,43 @@ def test_new_type_is_registered_and_reused_without_model(service,monkeypatch):
     assert resolve_rental_context(notice,repo).state=='cancelled'
 
 
+def test_policy_upgrade_reuses_only_an_approved_candidate_that_revalidates(service,monkeypatch):
+    b,docs,c,repo=service
+    notice={'provider':b.key.provider,'notice_id':b.key.source_id,'title':b.facts['title']}
+    import rental_auto_contracts
+    old_policy='rental-auto-1+source-review-22'
+    monkeypatch.setattr(rental_auto_contracts,'POLICY_VERSION',old_policy)
+    monkeypatch.setattr(builder,'POLICY_VERSION',old_policy)
+    from rental_contract_sources import source_catalog,bind_source_contract
+    source_id=next(iter(source_catalog(docs)))
+    candidate=deepcopy(c)
+    for item in candidate['questions']+candidate['conditions']:
+        item['evidence_ids']=[source_id]
+    candidate=bind_source_contract(candidate,docs)
+    monkeypatch.setattr(builder,'generate_contract',lambda *a,**kw:deepcopy(candidate))
+    assert pipeline.process_rental_notice(notice,repo)['status']=='published'
+    old_history=repo.analysis_history(b.key)
+    old_draft=repo.get_record('analysis',old_history[-1]['analysis_id'])
+    assert old_draft['policy_version']==old_policy
+    assert old_draft['auto_contract_candidate']['source_catalog_version']==candidate['source_catalog_version']
+    from rental_auto_contracts import validate_contract
+    assert old_history[-1]['review']['approved'] is True
+    assert validate_contract(old_draft['auto_contract_candidate'],b,docs)==[]
+    from rental_minor_contract import refresh_minor_block
+    upgraded_candidate=refresh_minor_block(old_draft['auto_contract_candidate'],docs)
+    assert validate_contract(upgraded_candidate,b,docs)==[]
+    upgraded='rental-auto-1+source-review-25'
+    monkeypatch.setattr(rental_auto_contracts,'POLICY_VERSION',upgraded)
+    monkeypatch.setattr(builder,'POLICY_VERSION',upgraded)
+    monkeypatch.setattr(builder,'generate_contract',lambda *a,**kw:pytest.fail('검증된 승인 후보 재생성'))
+    reviews=[]
+    monkeypatch.setattr(builder,'review_contract',lambda *a,**kw:reviews.append(True) or {'approved':True,'issues':[]})
+    result=pipeline.process_rental_notice(notice,repo)
+    assert result['status']=='published'
+    assert reviews==[True]
+    assert repo.get_published(b.key)['policy_version']==upgraded
+
+
 def test_independent_review_feedback_reaches_generator(service,monkeypatch):
     b,d,c,repo=service;seen=[];reviews=[]
     def generate(*a,feedback=None,**kw):

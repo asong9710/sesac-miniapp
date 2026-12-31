@@ -13,7 +13,7 @@ from notice_contracts import Evidence, Rule, RuleSet
 from search import PASS, REVIEW, FAIL
 
 SCHEMA_VERSION = 'rental-auto-1'
-POLICY_VERSION = 'rental-auto-1+source-review-22'
+POLICY_VERSION = 'rental-auto-1+source-review-25'
 from rental_contract_sources import UNITS, numeric_supported, normalize_quantity, count_condition_supported
 
 OPS = {'=', '!=', '<', '<=', '>', '>=', 'in'}

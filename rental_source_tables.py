@@ -63,16 +63,31 @@ def income_tables(documents):
                 # 기준 비율과 소득 표의 각주에 이미 포함된 가구원 가산을 명시한다.
                 table['included_household_bonus']=bool(re.search(r'2인가구는\s*10%p?\s*가산한',text))
                 beyond=re.search(r'(\d+)\s*인(?:을)?\s*초과[^\n]*?('+MONEY+r')\s*원씩\s*증가',text)
+                explicit_average=re.search(
+                    r'(\d+)\s*인\s*이상\s*가구는\s*(\d+)\s*인\s*가구'
+                    r'[\s\S]{0,200}?1인당\s*평균금액[\s\S]{0,60}?\(\s*('+MONEY+r')\s*원\s*\)\s*=',text)
                 extra=re.search(r'(\d+)\s*인\s*이상[^\n]*?(\d+)\s*인\s*가구[^\n]*?('+MONEY+r')\s*원',text)
                 general=re.search(r'(\d+)\s*인\s*이상\s*가구는\s*(\d+)\s*인\s*가구[^\n]*\n?[^\n]*?1인당\s*평균금액[^\n]*\n?[^\n]*?('+MONEY+r')\s*원',text)
                 if beyond:
                     table['extension']={'base_size':int(beyond[1]),'start':int(beyond[1])+1,
                          'step':int(beyond[2].replace(',','')),'basis':'base100'}
+                elif explicit_average:
+                    table['extension']={'base_size':int(explicit_average[2]),'start':int(explicit_average[1]),
+                         'step':int(explicit_average[3].replace(',','')),'basis':'rate_scaled'}
                 elif extra or general:
                     found=extra or general
                     table['extension']={'base_size':int(found[2]),'start':int(found[1]),
                          'step':int(found[3].replace(',','')),'basis':'same_column'}
                 extension=table.get('extension')
+                if extension and extension['basis']=='rate_scaled':
+                    base=rows.get(str(extension['base_size']),{});step=extension['step'];checks=[]
+                    for size,row_values in rows.items():
+                        if int(size)<extension['start']:continue
+                        for percent,value in row_values.items():
+                            if value is None or base.get(percent) is None:continue
+                            predicted=Decimal(base[percent])+Decimal(int(size)-extension['base_size'])*step*Decimal(percent)/100
+                            checks.append(int(predicted.to_integral_value(rounding=ROUND_FLOOR))==value)
+                    if not checks or not all(checks):extension['basis']='unresolved'
                 if extension and extension['basis']=='same_column' and extension['base_size']<max(map(int,rows)):
                     base=rows.get(str(extension['base_size']),{});step=extension['step'];checks=[]
                     for size,row_values in rows.items():
@@ -104,6 +119,10 @@ def table_amount(table,members,percent):
     if extension['basis']=='base100':
         if base.get('100') is None:return None
         return (Decimal(base['100'])+(size-extension['base_size'])*extension['step'])*rate/100
+    if extension['basis']=='rate_scaled':
+        if base.get(column) is None:return None
+        amount=Decimal(base[column])+(size-extension['base_size'])*extension['step']*rate/100
+        return int(amount.to_integral_value(rounding=ROUND_FLOOR))
     if base.get(column) is None:return None
     step=Decimal(extension['step'])
     amount=Decimal(base[column])+(size-extension['base_size'])*step

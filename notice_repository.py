@@ -391,22 +391,28 @@ class NoticeRepository:
                 self.execute('DELETE FROM housing_rule_active WHERE provider=? AND source_id=?', key_args(key))
         return True
 
-    def reserve_revision(self, key, version, evidence_version):
-        identity = fingerprint([key_args(key), version, evidence_version])
+    def reserve_revision(self, key, version, evidence_version, policy_version=None):
+        parts=[key_args(key), version, evidence_version]
+        if policy_version is not None:parts.append(policy_version)
+        identity = fingerprint(parts)
         with self.transaction():
             self.execute('INSERT INTO housing_revisions VALUES (?,0) ON CONFLICT(identity) DO NOTHING', (identity,))
             result = self.execute('UPDATE housing_revisions SET count=count+1 WHERE identity=? AND count<2', (identity,))
             return result.rowcount == 1
 
-    def reserve_attempt(self, key, version, evidence_version):
-        identity = fingerprint(['attempt', key_args(key), version, evidence_version])
+    def reserve_attempt(self, key, version, evidence_version, policy_version=None):
+        parts=['attempt', key_args(key), version, evidence_version]
+        if policy_version is not None:parts.append(policy_version)
+        identity = fingerprint(parts)
         with self.transaction():
             self.execute('INSERT INTO housing_revisions VALUES (?,0) ON CONFLICT(identity) DO NOTHING', (identity,))
             return self.execute('UPDATE housing_revisions SET count=count+1 WHERE identity=? AND count<3', (identity,)).rowcount == 1
 
-    def release_failed_attempt(self, key, version, evidence_version, lease):
+    def release_failed_attempt(self, key, version, evidence_version, lease, policy_version=None):
         """검토 결과를 저장하기 전에 실패한 현재 작업의 예약만 돌려놓는다."""
-        identity = fingerprint(['attempt', key_args(key), version, evidence_version])
+        parts=['attempt', key_args(key), version, evidence_version]
+        if policy_version is not None:parts.append(policy_version)
+        identity = fingerprint(parts)
         with self.transaction():
             if not self._lease_is_current(lease):
                 return False

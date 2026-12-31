@@ -39,8 +39,11 @@ def test_actual_lease_transposed_table_has_household_columns():
     assert table_amount(t,2,70)==4693016
     assert t['extension']['step']==579278
     assert table_amount(t,8,90)==9958337
-    # 셀에서 역산한 반올림/절사 규칙을 미기재 인원에 추정 적용하지 않는다.
-    assert table_amount(t,9,90) is None
+    assert t['extension']['basis']=='rate_scaled'
+    # 원문에 적힌 6인 이상 산식과 6~8인 표 셀이 모두 맞을 때 9인 이상을 계산한다.
+    assert table_amount(t,9,70)==8150868
+    assert table_amount(t,9,90)==10479687
+    assert table_amount(t,9,100) is None
 
 
 def test_mixed_units_or_unequal_headers_do_not_create_a_numeric_table():

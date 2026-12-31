@@ -63,6 +63,15 @@ def test_attempt_budget_is_reserved_before_model_call_and_survives_crash(tmp_pat
     assert [repo.reserve_attempt(key,'v','e') for _ in range(3)]==[True,True,False]
 
 
+def test_revision_and_attempt_budgets_are_scoped_to_policy_version(tmp_path):
+    repo=repository(tmp_path);key=NoticeKey('LH','policy-scope')
+    assert [repo.reserve_revision(key,'v1','e1','policy-1') for _ in range(3)]==[True,True,False]
+    assert [repo.reserve_revision(key,'v1','e1','policy-2') for _ in range(3)]==[True,True,False]
+    assert [repo.reserve_attempt(key,'v1','e1','policy-1') for _ in range(3)]==[True,True,True]
+    assert not repo.reserve_attempt(key,'v1','e1','policy-1')
+    assert repo.reserve_attempt(key,'v1','e1','policy-2')
+
+
 def _approved_rental(repo, key, snapshot_id, analysis_id, evidence_version):
     from notice_contracts import RuleSourceSnapshot
     bundle = repo.get_current_bundle(key)

@@ -48,6 +48,8 @@ REVIEWER = """공공임대 최초 신청자격 계약의 독립 검토자입니�
 routes는 경로 간 OR, 각 경로 내부 all은 AND, any는 OR입니다. 모든 conditions를 전부 AND로 읽으면 안 됩니다! 모든 경로가 거짓이면 엔진은 미충족으로 판정합니다. 별도 불가 경로가 없어도 신청 불가입니다.
 특정 경로(예: 파주 거주 우선, 복지 우선, 청약1순위)에만 있는 조건을 전체 공통 자격으로 오해하지 마세요.
 다른 경로가 열려 있다면 특정 우선 경로의 지역·자격 조건이 있다는 사실만으로 반려하지 마세요.
+예비입주자 중복 선정 뒤 기존 지위가 자동 탈락하는 결과는 신청 금지와 다릅니다. 원문이 신청 자체를 금지하지 않으면 불가 조건으로 만들지 마세요. 세대주가 아닌 청년 등 명시된 중복 신청 예외를 확인하세요.
+무주택 검증 대상은 신청자 본인인지 해당 세대 전체인지 공급 유형별 원문 문구와 비교하세요. 본인만 심사하는 청년·단독세대 고령자 경로에 세대 전원 무주택 조건을 붙이면 실제 제한입니다.
 질문은 원문 정의에 맞춘 실제 상태/금액의 자가 입력이며 증빙 진위를 자동 판단하는 기능이 아닙니다. 무주택 상태를 원문 인정 예외까지 포함한 법적 상태로 명시하여 입력받으면, 공고의 모든 소유권 예외를 다시 물리적 자산 자료로 계산하는 별도 기능까지 강제하지 마세요. 반면 단순 물리적 소유를 곧바로 탈락시키면 원문 예외 누락이므로 반려합니다.
 미성년 공통블록은 성년 OR (미성년 AND 세대주 AND 예외별 사실)입니다. minor_source_checks의 실제 실행 결과와 AST를 대조하세요.
 성년19세가 통과하고 18세 예외없음/미등재/세대주아님/외국인부모대리없음이 실패하는 검사를 근거 없이 다시 반려하지 마세요.
@@ -117,7 +119,10 @@ provided_minor가 있으면 그 미성년 블록은 서버가 모든 경로에 �
 미성년 예외의 '해당 없음'은 예외가 아닙니다! 성년 OR (미성년 AND (자녀부양 예외 OR 형제부양 예외 OR 외국인부모 한부모 예외))입니다.
 무주택 질문은 공고의 무주택 판정기준(법률상 인정 예외 포함)에 따른 상태의 자가 신고입니다. 실제 물리적 소유 여부와 구분해 “세대원 중 단 한 명이라도 공고상 유주택자인가요?” 또는 “세대 전원 공고상 무주택인가요?”로 의미를 분명히 하세요. 소유 인정 예외의 상세 확인은 원문 근거를 설명에 보존하세요. “전원이 주택을 소유하나요?”처럼 일부 소유자를 통과시키는 모호한 문장은 금지합니다.
 무주택은 원문이 정한 세대 범위(분리배우자·태아·등재·제외 증빙 포함)를 질문 설명에 명시하고, 배우자 해외거주/미등록 불가 요건도 분리합니다.
+신청자 본인만 심사하는 예외와 세대 전원을 심사하는 기준을 분리하세요. 청년·단독세대 고령자 등 본인 기준 예외가 있는 경로에 세대원 전원 조건을 재사용하지 마세요.
 공급대상·순위별 자격, 지역·기입주·중복신청·불법전대 제한을 포함합니다. 서류 제출 절차·임대료·갱신 할증·선정 배점은 신청자격으로 추가하지 마세요. 동일순위 내 지역 우선/기간/납입횟수 경쟁 기준을 독립 자격 경로로 만들지 마세요. 예: 파주시 우선만으로 청약저축 가입 요건 없이 통과하는 경로는 금지합니다.
+예비입주자 중복 선정 후 기존 지위가 자동 탈락하는 사후 결과를 신청 금지로 바꾸지 마세요. 원문이 같은 유형 중복 신청을 명시적으로 금지한 경우에만 신청 단계의 불가 조건으로 둡니다. 세대주가 아닌 청년 등 예외가 적힌 중복 신청은 예외 경로로 보존합니다.
+소득·자산 기준 완화는 해당 공급대상·순위에만 연결하세요. 맞벌이 가산이 없는 기본 일반공급, 우선공급, 주거약자 경로에 신혼부부 맞벌이 가산 조건을 공통으로 요구하지 마세요. 한부모가족 예외는 원문이 제외하는 가산만 제외하고 기본 소득 기준까지 막지 않습니다.
 conditions는 질문 비교입니다. number 질문의 value는 숫자 또는 "$산식id"입니다. 선택은 = != in만 씁니다.
 산식은 calculations 평면 노드입니다. 각 노드는 id/op/question/value/unit/args/cases/evidence_ids를 가집니다.
 income_tables는 서버가 실제 소득표의 행·열·단위를 원문에서 읽은 자료입니다. 표가 제공되면 금액 셀 수십 개를 재작성하거나 산식으로 재계산하지 말고 반드시 income_table 노드를 사용하세요.
@@ -286,7 +291,7 @@ def process_auto_contract(bundle,documents,repo,*,lease,evidence_version,run,sav
                 feedback=list(dict.fromkeys(feedback+validate_contract(previous,bundle,documents)))
     while True:
         checkpoint()
-        if not repo.reserve_attempt(bundle.key,bundle.version,evidence_version):
+        if not repo.reserve_attempt(bundle.key,bundle.version,evidence_version,POLICY_VERSION):
             mark('held');return {'status':'held','issues':feedback or ['자동 계약 검토 한도에 도달했습니다.']}
         pending=True
         try:
@@ -323,8 +328,8 @@ def process_auto_contract(bundle,documents,repo,*,lease,evidence_version,run,sav
                                              POLICY_VERSION,rules=rules,approval_id=draft['analysis_id'],approval_kind='agent_review')
                 published=repo.publish_rental_rules(decision,snapshot,lease=lease)
                 return {'status':'published' if published else 'superseded','analysis_id':draft['analysis_id'],'issues':[]}
-            if not repo.reserve_revision(bundle.key,bundle.version,evidence_version):
+            if not repo.reserve_revision(bundle.key,bundle.version,evidence_version,POLICY_VERSION):
                 mark('held');return {'status':'held','issues':feedback,'contract_version':SCHEMA_VERSION}
         except Exception:
-            if pending:repo.release_failed_attempt(bundle.key,bundle.version,evidence_version,lease)
+            if pending:repo.release_failed_attempt(bundle.key,bundle.version,evidence_version,lease,POLICY_VERSION)
             raise

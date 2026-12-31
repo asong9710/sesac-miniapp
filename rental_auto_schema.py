@@ -155,6 +155,8 @@ def normalize_source_wire(wire,documents):
     result={**{k:wire[k] for k in ('schema_version','program','unresolved')},'questions':[q for q in wire['questions'] if q['id'] in used],
             'conditions':conditions,'routes':routes,'pages':pages,'calculations':list(active.values())}
     result['source_tables']={n['table_id']:tables[n['table_id']] for n in active.values() if n.get('op')=='income_table'}
+    result['unresolved']=resolve_verified_income_extension_unresolved(
+        result['unresolved'],result['calculations'],result['source_tables'])
     result['runtime_notes']=[]
     for note in wire.get('runtime_notes',[]):
         if note.get('kind')!='income_table_missing_cell' or note.get('table_id') not in result['source_tables']:
@@ -170,6 +172,21 @@ def normalize_source_wire(wire,documents):
                 page['role']='eligibility'
     result=bind_source_contract(result,documents)
     return attach_minor_block(result,block,documents)
+
+
+def resolve_verified_income_extension_unresolved(unresolved,calculations,source_tables):
+    """Clear only model uncertainty that a source-verified income table fully resolves."""
+    import re
+    if not isinstance(unresolved,list) or not unresolved:
+        return unresolved
+    table_ids={node.get('table_id') for node in calculations
+               if node.get('op')=='income_table' and isinstance(node.get('table_id'),str)}
+    supported=any(identity in table_ids and table.get('extension',{}).get('basis')=='rate_scaled'
+                  for identity,table in source_tables.items())
+    extension_only=all(isinstance(issue,str) and re.search(
+        r'(?:\d+인\s*이상.*소득|소득.*\d+인\s*이상).*(?:표|확장|산식)',issue)
+        for issue in unresolved)
+    return [] if supported and extension_only else unresolved
 
 
 SOURCE_ROUTE=obj(id=ID,label=TEXT,conditions=IDS)
