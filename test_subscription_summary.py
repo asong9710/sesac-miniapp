@@ -1,7 +1,7 @@
 """분양 상세 요약 탭: 결론 문장과 한눈에 보기 표가 저장된 자료만으로 맞게 나오는지 검사합니다."""
 from datetime import date
 
-from subscription_summary import compare_groups, overview_table, summary_markup, summary_sentences, with_notice_rules
+from subscription_summary import compare_groups, gap_label, overview_table, question_markup, station_label, summary_markup, summary_sentences, with_notice_rules
 
 TODAY = date(2026, 12, 30)
 
@@ -32,21 +32,50 @@ def sample():
 def test_sentences_split_sizes_by_market_and_name_the_basis():
     facts, contexts = sample()
     found = summary_sentences(facts, contexts, today=TODAY)
-    assert found['lead'] == [
-        '홍은동 주변에서 공원이 가까운 새 아파트를 찾는다면 살펴볼 만해요.',
-        '<b>59㎡</b>는 분양가가 이웃 동네 비슷한 집의 최근 거래 중간값(13억 5,500만 원)보다 3억 5,900만 원 낮아요.',
-        '반대로 <b>84㎡</b>는 분양가가 홍은동 비슷한 집 거래 3건의 중간값(7억 1,000만 원)보다 5억 8,700만 원 높아요.',
-        '같은 단지라도 어떤 크기를 고르느냐에 따라 판단이 갈려요.']
+    html = question_markup(facts, contexts)
+    for text in ('<b>주택형마다 달라요</b>',
+                 '<b>59㎡</b>는 분양가가 이웃 동네 비슷한 집의 최근 거래 중간값(13억 5,500만 원)보다 3억 5,900만 원 낮아요.',
+                 '반대로 <b>84㎡</b>는 분양가가 홍은동 비슷한 집 거래 3건의 중간값(7억 1,000만 원)보다 5억 8,700만 원 높아요.',
+                 '73㎡는 비교할 자료가 부족해요.', '<b>계약할 때 2,000만 원, 나머지는 30일 안에</b>', '계약금은 분양가의 10%예요.'):
+        assert text in html, text
     assert '16세대로 가장 많은 59A를' in found['fit'][1] and '전철역' not in ' '.join(found['fit'])
     assert '홍은동의 기존 아파트' in found['other'][0] and '73㎡는 비교할 거래가 3건도' in found['other'][1]
 
 
 def test_missing_data_is_said_and_never_guessed():
     found = summary_sentences({}, {}, today=TODAY)
-    assert '아직 알 수 없어요' in found['lead'][1] and found['fit'] == [] and found['other'] == [] and found['note'] == ''
-    assert 's-duo' not in summary_markup(found)
+    assert found == {'fit': [], 'other': []} and summary_markup(found) == ''
+    html = question_markup({}, {})
+    assert '아직 알 수 없어요' in html and '계약금은 공고문에서 확인' in html
+    assert '아직 확인하지 못했어요' in html and '제한은 공고문에서 확인' in html
+    assert gap_label({}) == ('unk', '시세 자료 없음') and station_label({}) == '위치 자료 없음'
     table = overview_table({})
     assert table.count('<th') == 8 and table.count('공고문에서 확인') == 8
+
+
+def test_card_gap_names_direction_size_and_missing_data():
+    low = pair('059.98A', 2457800000, 4800000000, 7)
+    assert gap_label({'unit_comparisons': [low]}) == ('lo', '23억 4,220만 낮음')
+    assert gap_label({'unit_comparisons': [low, pair('084.9A', 1, None, 1)]}) == ('lo', '59㎡만 23억 4,220만 낮음')
+    assert gap_label({'unit_comparisons': [low, pair('059.97B', 1, None, 1)]}) == ('lo', '일부 23억 4,220만 낮음')
+    high = pair('084.9A', 900000000, 600000000, 5)
+    assert gap_label({'unit_comparisons': [low, high]}) == ('', '주택형마다 다름')
+    # 이 공급 유형에 물량이 없는 주택형의 비교는 섞지 않습니다.
+    assert gap_label({'unit_comparisons': [low, high]}, {'items': [{'type': '084.9A'}]}) == ('hi', '3억 높음')
+    assert gap_label({'unit_comparisons': [pair('084.9A', 1, None, 2)]}) == ('unk', '비교할 거래 부족')
+
+
+def test_answers_round_large_gaps_and_list_places_and_rules():
+    facts, contexts = sample()
+    contexts['market']['unit_comparisons'] = [pair('059.98A', 2457800000, 4800000000, 7), pair('130.96A', 4807800000, 9600000000, 25)]
+    contexts['location']['places'] = {'전철역': ['구반포역', 205], '학교': ['서울반포초등학교', 317], '편의점': ['GS25', 203]}
+    facts['verified_rules'] = [{'field': 'resale_restriction', 'value': '3년'}]
+    html = question_markup(facts, contexts)
+    for text in ('<b class=lo>비슷한 집 시세보다 약 23억~48억 원 낮아요</b>', '7건뿐인 주택형', '<b>구반포역 205m, 서울반포초등학교 317m</b>',
+                 '편의점 203m', '<b>전매 제한 3년</b>', '재당첨 제한 · 거주 의무: 공고문에서 확인'):
+        assert text in html, text
+    assert station_label(contexts['location']) == '구반포역 205m'
+    assert station_label({'places': {'학교': ['초등학교', 100]}}) == '역 1km 안에 없음'
 
 
 def test_most_units_are_not_recommended_when_priced_above_market():
@@ -116,4 +145,5 @@ def test_notice_text_is_escaped():
     facts['address'] = '<img src=x>'
     contexts['market']['unit_comparisons'][0]['comparison']['districts'] = ['<script>']
     assert '<img' not in overview_table(facts)
-    assert '<script' not in summary_markup(summary_sentences(facts, contexts, today=TODAY))
+    contexts['location']['places']['학교'] = ['<script>', 10]
+    assert '<script' not in summary_markup(summary_sentences(facts, contexts, today=TODAY)) + question_markup(facts, contexts)

@@ -631,93 +631,31 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .op .tag.no{background:var(--bad-bg);color:var(--worse)}
 @media (max-width:820px){.op{grid-template-columns:1fr}}
 
-/* 분양 청약 목록 카드 — 배지 줄에서 분석 상태와 전문가별 자료 상태를 먼저 읽고,
-   아래 한 줄로 결론을 봅니다. 숫자는 펼친 상세에 둡니다. */
-.sub-card{border:1px solid var(--line-strong);border-radius:12px;padding:14px 15px;background:#fff;
-  margin:0 0 2px}
-.sub-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 9px}
-.sub-tag{font-size:12px;font-weight:600;padding:2.5px 8px;border-radius:999px;
-  letter-spacing:-.01em;border:1px solid transparent;white-space:nowrap}
-.sub-tag.ok{background:var(--good-bg);color:var(--good);border-color:#BFE0CC}
-.sub-tag.hold{background:var(--ac-soft);color:var(--ac-text);border-color:var(--ac-line)}
-.sub-tag.no{background:var(--bad-bg);color:var(--worse);border-color:#F5D3DC}
-.sub-tag.grey{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
-.sub-t{margin:0;font-size:16px;font-weight:600;letter-spacing:-.03em;line-height:1.4;
-  color:var(--ink)}
-.sub-m{margin:6px 0 0;font-size:12px;color:var(--ink-2);letter-spacing:-.01em}
-.sub-v{margin:10px 0 0;padding:9px 11px;background:var(--paper);border-radius:8px;
-  font-size:14px;color:var(--ink-2);line-height:1.62;border-left:2.5px solid var(--ac)}
-
-/* 상세 펼치기 — 카드 바로 아래 붙여, 두 덩이가 한 장으로 읽히게 합니다.
-   스트림릿 기본 테두리는 카드와 겹쳐 두 겹으로 보여 위쪽만 없앱니다. */
-[class*="st-key-sub_more_"]{margin:-3px 0 16px}
-[class*="st-key-sub_more_"] details{border:1px solid var(--line-strong);border-top:0;
-  border-radius:0 0 12px 12px;background:var(--paper)}
-[class*="st-key-sub_more_"] summary{padding:9px 15px;color:var(--ac-text)}
-[class*="st-key-sub_more_"] summary:hover{background:var(--ac-soft)}
-[class*="st-key-sub_more_"] summary p{font-size:14px;font-weight:600;letter-spacing:-.02em}
-[class*="st-key-sub_more_"] details[open]{background:#fff}
-[class*="st-key-sub_more_"] details[open] summary{border-bottom:1px solid var(--line)}
-
-/* 카드가 펼치기와 맞붙으므로 아래 모서리를 펴고 사이 여백을 없앱니다. */
-.sub-card{border-radius:12px 12px 0 0;border-bottom:0;padding-bottom:15px}
-.sub-star{display:inline-block;margin-right:7px;color:var(--ac-text);
-  letter-spacing:.06em;font-size:12px;vertical-align:1px}
-
-/* E4 카드 — 왼쪽 달력 칩(접수 시작일·남은 날), 오른쪽 위 별 다섯 칸(점수),
-   아래 이름표 목록(분양가·공급 세대). 두 장씩 한 줄에 놓습니다. */
-.sub-card{position:relative;overflow:hidden;padding:15px 15px 13px}
-.sub-row{display:flex;gap:13px;align-items:flex-start}
-.sub-cal{flex:0 0 54px;text-align:center;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;background:#fff}
+/* 분양 청약 목록 카드 C1 — 왼쪽 달력, 오른쪽 위 별점, 아래 분양가와 시세 차이. 두 장씩 한 줄에 놓습니다. */
+.sub-card{position:relative;background:#fff}
+.sub-t{margin:0;font-size:16px;font-weight:700;letter-spacing:-.035em;line-height:1.4;color:var(--ink)}
+.sub-m{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+.sub-kind{display:inline-block;margin-left:8px;padding:0 6px;border-radius:var(--r-xs);background:var(--neutral-bg);font-size:12px;font-weight:600;color:var(--muted)}
+.sub-row{display:flex;gap:14px;align-items:flex-start}
+.sub-cal{flex:0 0 56px;text-align:center;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;background:#fff}
 .sub-cal small{display:block;background:var(--ink);color:#fff;font-size:12px;font-weight:600;padding:2px 0}
 .sub-cal b{display:block;font-size:20px;font-weight:700;letter-spacing:-.04em;padding:3px 0 0;color:var(--ink)}
-.sub-cal em{display:block;font-style:normal;font-size:12px;color:var(--ac-text);font-weight:700;padding:0 0 4px}
-.sub-cal.live small{background:var(--good)}.sub-cal.live em{color:var(--good)}
+.sub-cal em{display:block;font-style:normal;font-size:12px;color:var(--ac-text);font-weight:700;padding:0 0 4px;white-space:nowrap;letter-spacing:-.04em}
+.sub-cal.hot small{background:var(--u-bad)}.sub-cal.hot em{color:var(--u-bad)}
+.sub-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:auto}
+.sub-foot .c-cells{flex:1 1 auto}.sub-foot .m-go{margin:0;padding:0;white-space:nowrap}
+.c-cells dd.lo,.x-mk .lo,.s-qa .lo{color:var(--good)}.c-cells dd.hi,.x-mk .hi,.s-qa .hi{color:var(--u-warn)}
 .sub-nm{min-width:0;padding-right:118px}
-.sub-nm .sub-t{font-size:16px}
-.sub-nm .sub-m{margin-top:4px;font-size:12px}
-.sub-nm .sub-bar{margin:8px 0 0}
-.sub-nm .sub-bar:empty{display:none}
-/* 별점 — 카드 오른쪽 위에 별 다섯 칸과 판정 글을 오른쪽으로 맞춥니다.
-   다섯 개를 모두 받은 공고는 마지막 별을 크게 그려 한 단계 위로 보이게 합니다. */
-.sub-score{position:absolute;top:13px;right:15px;text-align:right;line-height:1}
-.sub-score .sub-star{margin:0;font-size:20px;letter-spacing:1px;color:var(--ac);white-space:nowrap;vertical-align:0}
-.sub-score .sub-star i{font-style:normal;color:#EDE4C8}
-.sub-score .sub-s5{display:inline-block;font-size:28px;line-height:0;vertical-align:-3px;color:var(--ac);
-  text-shadow:0 1px 0 var(--ac-deep)}
-.sub-score small{display:block;margin-top:5px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
-.sub-score.off .sub-none{display:inline-block;font-size:12px;color:var(--muted);border:1px dashed var(--line-strong);
-  border-radius:999px;padding:3px 9px}
-.sub-score.off small{color:var(--muted);font-weight:400}
 
-/* 상세 보고서(T2) — 요약 · 시세 전문가 · 입지 전문가 · 돈 · 원문 다섯 탭. */
+/* 상세 보고서(T2) — 요약 · 시세 · 입지 · 납부 일정 · 원문 다섯 탭. */
 .op.one{grid-template-columns:1fr;margin:0}
-.rp-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
-.rp-tiles div{background:var(--paper);border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px}
-.rp-tiles small{font-size:12px;color:var(--muted)}
-.rp-tiles b{display:block;font-size:14px;letter-spacing:-.03em;margin-top:2px;color:var(--ink)}
-.rp-col{border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px;background:#fff}
-.rp-col p{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--ink)}
-.rp-col ul{margin:0;padding:0 0 0 16px;font-size:14px;line-height:1.62;color:var(--ink-2)}
-.rp-col li{margin:0 0 4px}
-.rp-col.good{border-top:3px solid var(--good)}
-.rp-col.warn{border-top:3px solid var(--ac)}
-.rp-col.risk{border-top:3px solid #C2410C}
 .rb-box{border:1px solid var(--line-strong);border-radius:12px;padding:13px 15px;background:#fff}
 .rb-h{margin:0 0 10px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;color:var(--ink)}
 .rb-h small{font-size:12px;font-weight:600;color:var(--muted)}
-.rb{display:grid;grid-template-columns:56px 1fr 92px;gap:8px;align-items:center;font-size:12px;margin:0 0 5px}
-.rb span{color:var(--ink-2)}
-.rb p{position:relative;margin:0;height:12px;background:#FAF5E8;border-radius:3px}
-.rb .pr{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:3px}
-.rb .md{position:absolute;top:-3px;bottom:-3px;width:2.5px;background:var(--ink)}
-.rb b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
-.rb-lg{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .pb{position:relative;display:grid;grid-template-columns:1fr 60px;align-items:center;margin:0 0 6px;font-size:12px;height:26px}
 .pb i{position:absolute;left:0;top:0;bottom:0;background:var(--ac-soft);border-right:2.5px solid var(--ac);border-radius:4px}
 .pb span{position:relative;padding-left:8px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pb b{position:relative;text-align:right;color:var(--ink)}
-@media (max-width:760px){.rp-tiles{grid-template-columns:1fr}}
 
 
 /* ══ 공통 디자인 (salpyujip-common-system.html) ══════════════════════
@@ -758,8 +696,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
    공공임대 카드는 따로 시안을 정한 뒤 맞춥니다. */
 .stApp [class*="st-key-subcard_"]{background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-md);overflow:hidden;
   padding:0;gap:0}
-.stApp [class*="st-key-subcard_"] .sub-card{border:0;border-radius:0;margin:0;padding:16px 16px 12px}
-.stApp [class*="st-key-subcard_"] .sub-card .u-result{position:absolute;top:16px;right:16px}
 
 /* 상세 팝업: 결론을 머리로 */
 .u-dh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:0 0 8px}
@@ -767,10 +703,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .u-dlinks{margin:8px 0 0;font-size:12px}.u-dlinks a{color:var(--ac-text);font-weight:600;text-decoration:none}
 .u-ops-h{margin:24px 0 4px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted)}
 /* 상자는 한 종류: 흰 바탕 · 1px 선 · 12px · 왼쪽 색 띠로만 구분 */
-.rp-tiles div{background:#fff;border-radius:var(--r-md);padding:12px 16px}
-.rp-tiles small{font-size:12px}.rp-tiles b{font-size:16px;margin-top:4px}
-.rp-col{border-top:1px solid var(--line)!important;border-left:3px solid var(--line-strong);padding:12px 16px}
-.rp-col.good{border-left-color:var(--good)}.rp-col.warn{border-left-color:var(--ac)}.rp-col.risk{border-left-color:var(--u-bad)}
 .op article{border-radius:var(--r-md)}
 .op header{background:#fff}
 .op footer.src{background:#fff}
@@ -784,7 +716,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .rp-rules{margin:16px 0 0}.rp-rules p{margin:0 0 8px;font-size:14px;font-weight:700}
 .rp-rules dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:14px}
 .rp-rules dt{color:var(--muted)}.rp-rules dd{margin:0;font-weight:600;color:var(--ink)}
-.sub-nm .sub-t{font-size:16px}
 .sub-nm .u-kick{margin:0 0 2px}
 .rp-rules dl{padding:0}.rp-rules dt,.rp-rules dd{padding:0}
 
@@ -863,7 +794,6 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .m-todo{margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:14px;font-weight:600;color:#8A5A12;line-height:1.5}
 .m-go{margin-top:auto;padding-top:12px;font-size:14px;font-weight:700;color:var(--u-ink,#1A1814);text-align:right}
 .m-card.sm .m-t{font-size:14px;font-weight:600;color:var(--ink-2)}.m-why{margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.5}
-.rp-tiles b.unk{color:var(--muted);font-weight:400}
 
 /* ── 공공임대 상세 팝업 요약: 결론 → 돈·일정 → 자격 한눈에 → 다음 할 일 ───── */
 .st-key-q_links{gap:14px!important}.st-key-q_links>div{width:auto!important;flex:0 0 auto!important}.st-key-q_links .u-dlinks{margin:0}
@@ -887,13 +817,16 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 @media (max-width:640px){.q-checks li{grid-template-columns:22px 1fr}.q-checks span,.q-checks em{grid-column:2;text-align:left}}
 
 /* ── 분양 청약 상세 요약: 결론 → 추천·비추천 → 한눈에 보기 표 ───── */
-.s-talk .lead{margin:0;font-size:16px;line-height:1.6;letter-spacing:-.01em;color:var(--ink)}
-.s-talk .lead span,.s-duo p span{display:block;word-break:keep-all;text-wrap:pretty}
-.s-talk .lead span+span{margin-top:8px}.s-duo p span+span{margin-top:6px}
-.s-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:16px 0 0}
-.s-duo>div{border-radius:12px;padding:14px 16px}.s-duo .good{background:#E9F5EE}.s-duo .other{background:#F4F2ED}
-.s-duo h6{margin:0 0 6px;padding:0;font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}.s-duo .good h6{color:#1E5136}
-.s-duo p{margin:0;font-size:14px;line-height:1.7}.s-note{margin:10px 0 0;font-size:14px;color:var(--muted);line-height:1.6}
+.s-duo p span{display:block;word-break:keep-all;text-wrap:pretty}.s-duo p span+span{margin-top:6px}
+.s-qa{margin:0!important}.s-qa>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px;padding:14px 0;border-top:1px solid var(--line)}
+.s-qa>div:first-child{border-top:0;padding-top:4px}
+.s-qa dt{font-size:14px;font-weight:700;color:var(--muted);line-height:1.7}.s-qa dd{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2);word-break:keep-all}
+.s-qa dd>b{display:block;font-size:16px;font-weight:700;letter-spacing:-.03em;line-height:1.5;color:var(--ink)}.s-qa dd>span{display:block}
+.s-qa dd>b.lo{color:var(--good)}.s-qa dd>b.hi{color:var(--u-warn)}.s-qa dd>b.unk{color:var(--muted)}
+.s-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:8px 0 0}
+.s-duo>div{border-radius:12px;padding:14px 16px}.s-duo .good{background:#FFFBEC}.s-duo .other{background:#F6F4EF}
+.s-duo h6{margin:0 0 6px;padding:0;font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.s-duo p{margin:0;font-size:14px;line-height:1.7}
 .s-h{margin:26px 0 10px;padding:0;font-size:16px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
 .s-t{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.55;border-top:2px solid var(--ink)}
 .s-t th,.s-t td{padding:11px 14px;border:0;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;word-break:keep-all}
@@ -924,8 +857,35 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 [data-testid="stDialog"] [role="dialog"]:has(.u-dh) h2:first-of-type:not([class*="u-"]),
 [data-testid="stDialog"] [role="dialog"]:has(.u-dh)>div:first-child{font-size:12px;font-weight:600;color:var(--muted)}
 .u-dtitle{line-height:1.35;word-break:keep-all}
-/* 시세 막대: 넓어진 폭에서 이름 · 막대 · 금액을 한 줄씩 */
-.rb{grid-template-columns:64px 1fr 112px;gap:12px;font-size:14px;margin:0 0 8px}
+.u-kick a{color:var(--ac-text);font-weight:700;text-decoration:none}
+/* 공고 이름 · 탭 · 닫기는 그대로 두고 탭 안의 내용만 움직입니다. 탭이 든 상자들을 세로 줄로 잇고, 마지막 칸만 스크롤합니다. */
+[data-testid="stDialog"]:has(.s-dh):has([role="tablist"]){overflow:hidden}
+[data-testid="stDialog"]:has(.s-dh):has([role="tablist"])>div{max-height:calc(100dvh - 64px)}
+[data-testid="stDialog"]:has(.s-dh) :is([role="dialog"],div):has([role="tablist"]){display:flex;flex-direction:column;flex:0 1 auto;min-height:0;height:auto}
+[data-testid="stDialog"]:has(.s-dh) [role="dialog"]{max-height:inherit}
+[data-testid="stDialog"]:has(.s-dh) [role="tabpanel"]{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+[data-testid="stDialog"]:has(.s-dh) [role="tablist"]{flex:none;gap:0;margin-left:-14px}
+[data-testid="stDialog"]:has(.s-dh) [role="tab"]{padding:0 14px;color:var(--muted)}
+[data-testid="stDialog"]:has(.s-dh) [role="tab"] p{font-weight:600}
+[data-testid="stDialog"]:has(.s-dh) [role="tab"][aria-selected="true"]{color:var(--ink)}
+[data-testid="stDialog"]:has(.s-dh) [role="tab"][aria-selected="true"] p{font-weight:700}
+[data-testid="stDialog"]:has(.s-dh) .react-aria-SelectionIndicator{background:var(--ac)}
+[data-testid="stDialog"]:has(.s-dh) [role="tablist"]::after{height:1px;background:var(--line-strong)}
+[data-testid="stDialog"]:has(.s-dh) [role="tabpanel"] [data-testid="stExpander"] details{border:1px solid #EDEAE3!important;border-radius:var(--r-sm)!important;background:#FAF9F7}
+[data-testid="stDialog"]:has(.s-dh) [role="tabpanel"] [data-testid="stExpander"] summary p{font-weight:600}
+/* "공고 상세"는 화면 읽기 프로그램에만 남깁니다. 제목은 공고 이름입니다. */
+[data-testid="stDialog"] [role="dialog"]:has(.s-dh)>h2{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+[data-testid="stDialog"] [role="dialog"]:has(.s-dh)>div{padding-top:20px}
+.s-dh{padding-right:44px;margin:0}
+@media (max-width:640px){
+ [data-testid="stDialog"]:has(.s-dh){padding:0}
+ [data-testid="stDialog"]>div:has(.s-dh){width:100%;max-width:100%;min-height:100dvh;border-radius:0;margin:0}
+ [data-testid="stDialog"]:has(.s-dh):has([role="tablist"])>div{max-height:100dvh;height:100dvh}
+ [data-testid="stDialog"]:has(.s-dh) [role="dialog"]{min-height:100dvh!important}
+ .u-tb td:first-child,.u-tb .n{white-space:nowrap}.u-tb th,.u-tb td{padding:10px 4px}
+ [data-testid="stDialog"]:has(.s-dh) [role="tabpanel"]{padding-bottom:24px}
+ [data-testid="stDialog"] [role="dialog"]:has(.s-dh)>div{padding:16px 16px 0}
+}
 /* 입지: 이름 · 얇은 막대 · 거리를 따로 둡니다. 글자와 막대 끝이 겹치지 않습니다. */
 .pb{grid-template-columns:minmax(0,260px) 1fr 64px;gap:12px;height:auto;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .rb-h+.pb{border-top:0}
@@ -933,12 +893,15 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .pb p{margin:0;height:4px;border-radius:2px;background:var(--neutral-bg)}
 .pb i{position:static;display:block;height:4px;border:0;border-radius:2px;background:var(--ac)}
 .pb b{font-variant-numeric:tabular-nums}
-/* 그래프 아래 핵심 세 줄 */
-.x-brief{margin:8px 0 0}.x-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;font-weight:700;color:var(--ink)}
-.x-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill)}
-.x-tag.ok{background:var(--good-bg);color:var(--good)}.x-tag.part{background:var(--ac-soft);color:var(--ac-text)}.x-tag.no{background:var(--bad-bg);color:var(--worse)}
-.x-brief dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:14px;line-height:1.65}
-.x-brief dt{color:var(--muted);font-weight:600}.x-brief dd{margin:0;color:var(--ink);word-break:keep-all}
+/* 시세 탭: 면적별 표 */
+.x-lead{margin:4px 0 8px;font-size:16px;font-weight:700;letter-spacing:-.03em}.x-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.x-mk{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.x-mk th,.x-mk td{border:0;border-bottom:1px solid var(--line);padding:10px 0;text-align:right;color:var(--ink)}
+.x-mk thead th{border-bottom:1.5px solid var(--ink);font-size:12px;font-weight:600;color:var(--muted)}
+.x-mk th:first-child{text-align:left;font-weight:700}.x-mk td:last-child{font-weight:700}.x-mk td.unk{font-weight:400;color:var(--muted)}
+.x-mk small{margin-left:6px;font-size:12px;font-weight:400;color:var(--muted)}
+/* 입지 그래프 아래 핵심 세 줄 */
+.x-brief{margin:8px 0 0}.x-brief p{margin:0 0 6px;font-size:14px;line-height:1.65;color:var(--ink);word-break:keep-all}.x-brief .lim{color:var(--muted)}
 /* 원문 탭: 공고문 표 */
 .x-scroll{overflow-x:auto;margin:0 0 8px}
 .x-src{border-collapse:collapse;font-size:12px;white-space:nowrap}
@@ -950,15 +913,16 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
 .c-cells div{min-width:0}.c-cells dt{font-size:12px;color:var(--muted)}
 .c-cells dd{margin:2px 0 0;font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 /* 칸 너비를 고정해 위아래 카드의 값이 같은 줄에 섭니다. */
-.m-card .c-cells div{flex:0 0 128px}.sub-card .c-cells div{flex:0 1 auto;min-width:176px}
+.m-card .c-cells div{flex:0 0 128px}.sub-card .c-cells div{flex:0 1 auto}
 .c-cells dd.unk{font-weight:400;color:var(--muted)}
 .u-h3 small{margin-left:12px;font-size:12px;font-weight:400;letter-spacing:0;color:var(--muted)}
 /* 분양 청약 카드도 카드 전체가 단추입니다. */
 .stApp [class*="st-key-subcard_"]{position:relative;height:100%}
+[data-testid="stColumn"]:has(>[data-testid="stVerticalBlock"]>[data-testid="stLayoutWrapper"]>[class*="st-key-subcard_"])>div,[data-testid="stLayoutWrapper"]:has(>[class*="st-key-subcard_"]){height:100%}
 .stApp [class*="st-key-subcard_"]:hover{border-color:var(--ink)}
-.stApp [class*="st-key-subcard_"] .sub-card{display:flex;flex-direction:column;padding:18px 20px}
-.stApp [class*="st-key-subcard_"] .sub-card .u-result{top:18px;right:20px}
-.sub-card .c-cells{padding-top:12px;border-top:1px dashed var(--line)}
+.stApp [class*="st-key-subcard_"] .sub-card{display:flex;flex-direction:column;height:100%;padding:18px 20px}
+.stApp [class*="st-key-subcard_"] .sub-card .u-result{position:absolute;top:18px;right:20px}
+.sub-foot{border-top:1px solid var(--line)}.sub-row{margin-bottom:14px}
 .stApp [class*="st-key-sub_open_"]{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:2}
 .stApp [class*="st-key-sub_open_"] *{height:100%;width:100%}
 .stApp [class*="st-key-sub_open_"] button{opacity:0;cursor:pointer;min-height:0;padding:0}
@@ -977,12 +941,12 @@ span.icon{display:inline-block;flex:0 0 auto;vertical-align:-2px;background-colo
  /* 별점을 이름 아래로 내려 이름이 좁게 꺾이지 않게 합니다. */
  .stApp [class*="st-key-subcard_"] .sub-card .u-result{position:static;order:1;display:flex;align-items:center;gap:8px;margin:12px 0 0;text-align:left}
  .sub-card .u-result small{margin:0}
- .sub-card .c-cells{order:2}.sub-card .m-go{order:3}
+ .sub-foot{order:2}.sub-row{margin-bottom:0}.sub-foot{margin-top:12px}
  .sub-nm{padding-right:0}.sub-t,.sub-m,.m-t,.u-dtitle{word-break:keep-all}
  .u-dh{flex-direction:column;gap:8px}.u-dh .u-result{display:flex;align-items:center;gap:8px;text-align:left}.u-dh .u-result small{margin:0}
- .rb{grid-template-columns:48px 1fr 96px;gap:8px;font-size:12px}
  .pb{grid-template-columns:minmax(0,1fr) 56px;gap:4px 8px}.pb p{grid-column:1/-1;grid-row:2}
- .x-brief dl{grid-template-columns:1fr;gap:2px}.x-brief dd{margin:0 0 8px}
+ .s-qa>div{grid-template-columns:1fr}
+ .x-mk{font-size:12px}.x-mk small{display:block;margin:0}
 }
 @media (max-width:640px){
  .u-h3{white-space:nowrap;line-height:1.3!important}
