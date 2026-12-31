@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import dataclass
 from hashlib import sha256
 from html.parser import HTMLParser
 import re
@@ -373,8 +374,34 @@ def _drop_hwpx_twins(main, contents):
     return [item for item in main if item[1] not in others]
 
 
-def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[str, str, bytes]]:
-    """공식 상세에 연결된 파일을 모은다. LH 함수 링크와 SH/GH 직접 링크를 지원한다."""
+@dataclass(frozen=True)
+class SavedFile:
+    """저장소에 이미 있어 내려받지 않은 첨부입니다."""
+    sha256: str
+    media_type: str
+
+
+def saved_lh_files(key, repo) -> dict:
+    """지난번에 저장한 LH 첨부를 (주소, 이름, 크기)로 찾을 수 있게 모읍니다."""
+    saved, seen = {}, {}
+    for item in repo.all_attachments(key):
+        if urlparse(item.source_url).hostname == 'apply.lh.or.kr':
+            if item.sha256 not in seen:
+                seen[item.sha256] = repo.saved_size(item.sha256)
+            if not seen[item.sha256]:
+                continue
+            place = (item.source_url, item.title, seen[item.sha256])
+            if place in saved and saved[place].sha256 != item.sha256:
+                saved[place] = None  # 내용이 다른데 셋이 모두 같으면 구분할 수 없어 다시 받습니다.
+            else:
+                saved[place] = SavedFile(item.sha256, item.media_type)
+    return saved
+
+
+def official_attachments(notice: dict, supplied_attachments=None, saved=None) -> list[tuple[str, str, bytes | SavedFile]]:
+    """공식 상세에 연결된 파일을 모은다. LH 함수 링크와 SH/GH 직접 링크를 지원한다.
+
+    saved 에 주소·이름·크기가 모두 같은 파일이 있으면 내려받지 않고 SavedFile 로 돌려준다."""
     candidates = _applyhome_attachment_candidates(notice) if notice.get('house_manage_no') else []
     page_url = notice.get('notice_url') or notice.get('homepage') or ''
     if notice.get('house_manage_no') and not candidates:
@@ -392,8 +419,11 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
                 if not re.search(r'pdf|xlsx|hwpx|hwp|공고|가격|옵션|목록', title + href, re.I):
                     continue
                 lh = re.search(r"fileDownLoad\s*\(\s*['\"]([A-Za-z0-9_-]+)", href)
-                if lh and urlparse(page_url).hostname == 'apply.lh.or.kr':
+                on_lh = urlparse(page_url).hostname == 'apply.lh.or.kr'
+                if lh and on_lh:
                     url = 'https://apply.lh.or.kr/lhapply/lhFile.do?fileid=' + lh.group(1)
+                elif on_lh and 'lhFile.do' not in href:
+                    continue  # 메뉴와 안내 페이지입니다. 첨부가 아니어서 받아도 모두 버렸습니다.
                 else:
                     url = urljoin(response.url, href)
                 if urlparse(url).scheme in ('https', 'http'):
@@ -410,6 +440,15 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
         try:
             response = send(requests.get, url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'}, stream=True)
             response.raise_for_status()
+            length = str(getattr(response, 'headers', {}).get('Content-Length') or '')
+            if length.isdigit() and int(length) > MAX_NOTICE_BYTES:
+                response.close()
+                continue  # 받아도 버릴 크기라 내려받지 않습니다.
+            same = (saved or {}).get((url, title, int(length))) if length.isdigit() else None
+            if same:
+                response.close()
+                found.append((title, url, same))
+                continue
             parts, size = [], 0
             for chunk in response.iter_content(65536):
                 size += len(chunk)
@@ -445,19 +484,36 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
                         return observed
                 except (TypeError, ValueError):
                     pass
-        files = (official_attachments(notice, supplied_attachments=supplied_attachments)
-                 if supplied_attachments else official_attachments(notice))
+        options = {}
+        if supplied_attachments:
+            options['supplied_attachments'] = supplied_attachments
+        saved = saved_lh_files(key, repo) if observed else {}
+        if saved:
+            options['saved'] = saved
+        files = official_attachments(notice, **options)
         key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
         attachments = []
         main = []
         contents = {}
         for title, url, data in files:
             role = attachment_role(title)
+            if isinstance(data, SavedFile):
+                attachments.append(Attachment(data.sha256, data.sha256, role, url, data.media_type, title))
+                continue
             digest = repo.save_bytes(data)
             media = 'application/pdf' if data.lstrip().startswith(b'%PDF-') else ('application/hwpx' if 'hwpx' in (title + url).lower() else 'application/xlsx')
-            item = Attachment(digest, digest, role, url, media, title)
-            attachments.append(item)
-            if role in ('notice', 'correction'):
+            attachments.append(Attachment(digest, digest, role, url, media, title))
+        version = fingerprint(sorted((a.sha256, a.role, a.source_url) for a in attachments))
+        title_now = notice.get('name') or notice.get('title')
+        # 파일이 하나도 안 바뀌었고 받지 않은 파일이 있으면, 같은 파일로 이미 정한 본문을 그대로 씁니다.
+        settled = (observed.metadata.get('main_sha256') if saved and observed.version == version
+                   and observed.status == 'fetched' and any(isinstance(data, SavedFile) for _, _, data in files)
+                   and (observed.facts.get('name') or observed.facts.get('title')) == title_now else None)
+        for item, (title, url, data) in zip(attachments, files):
+            role, digest, media = item.role, item.sha256, item.media_type
+            if role in ('notice', 'correction') and not settled:
+                if isinstance(data, SavedFile):
+                    data = repo.read_bytes(digest)
                 if media == 'application/pdf':
                     score = _notice_pdf_match_score(data, title, {**notice, 'name': notice.get('name') or notice.get('title')})
                 else:
@@ -467,10 +523,9 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
                     score = 100 if expected and expected in body else 0
                 main.append((score, digest))
                 contents[digest] = (role, media, data)
-        main = _drop_hwpx_twins(sorted(set(main), reverse=True), contents)
+        main = [(100, settled)] if settled else _drop_hwpx_twins(sorted(set(main), reverse=True), contents)
         status = 'fetched' if main and main[0][0] >= 30 and (len(main) == 1 or main[0][0] > main[1][0]) else 'needs_source'
         # 내용이 다른 여러 본문이 동점이면 회차/정정 관계를 확인하기 전까지 결론을 만들지 않는다.
-        version = fingerprint(sorted((a.sha256, a.role, a.source_url) for a in attachments))
         bundle = NoticeBundle(key, version, attachments, status=status, facts=notice,
                               metadata={'main_sha256': main[0][1] if status == 'fetched' else None,
                                         'source_status': '공식 원문 확보' if status == 'fetched' else '본문 식별 또는 공식 첨부 확인 필요',

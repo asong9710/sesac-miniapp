@@ -158,3 +158,112 @@ def test_postgres_reconnects_before_new_transaction_after_idle_disconnect(monkey
     with repo.transaction():
         assert repo.execute('UPDATE example SET value=?',(1,)) == 'ok'
     assert events == ['SELECT 1','close','begin','UPDATE example SET value=%s','commit']
+
+
+def test_saved_file_is_not_sent_or_read_again(tmp_path, monkeypatch):
+    from notice_repository import NoticeRepository
+    repo = NoticeRepository(tmp_path / 'x.db')
+    data = b'%PDF-' + bytes(range(256)) * 40
+    digest = repo.save_bytes(data)
+    sizes, execute = [], repo.execute
+
+    def watched(sql, args=()):
+        sizes.append((sql, sum(len(str(a)) for a in args)))
+        return execute(sql, args)
+    monkeypatch.setattr(repo, 'execute', watched)
+    assert repo.save_bytes(data) == digest
+    assert len(sizes) == 1 and 'length(payload)' in sizes[0][0] and sizes[0][1] == len(digest)
+    assert repo.read_bytes(digest) == data
+
+
+def test_damaged_saved_file_is_still_reported(tmp_path):
+    import pytest
+    from notice_repository import NoticeRepository
+    repo = NoticeRepository(tmp_path / 'x.db')
+    digest = repo.save_bytes(b'%PDF-original')
+    repo.db.execute("UPDATE housing_records SET payload='{}' WHERE id=?", (digest,))
+    repo.db.commit()
+    with pytest.raises(ValueError):
+        repo.save_bytes(b'%PDF-original')
+
+
+def test_saved_size_is_exact_without_reading_the_file(tmp_path):
+    from notice_repository import NoticeRepository
+    repo = NoticeRepository(tmp_path / 'x.db')
+    for size in (1, 2, 3, 4, 999, 1000, 1001):
+        assert repo.saved_size(repo.save_bytes(b'x' * size)) == size
+    assert repo.saved_size('없음') is None
+
+
+def test_analysis_history_reads_only_this_notice_and_not_the_body(tmp_path, monkeypatch):
+    repo, keys = repository(tmp_path), [NoticeKey('LH', '1'), NoticeKey('LH', '11'), NoticeKey('SH', '1')]
+    for key in keys:
+        repo.save_bundle(NoticeBundle(key, 'v', []))
+        for name in ('a', 'b'):
+            draft = {'analysis_id': f'{key.provider}{key.source_id}{name}', 'key': asdict(key), 'bundle_version': 'v',
+                     'evidence_version': name, 'policy_version': '1', 'body': '본문\x00' * 1000}
+            repo.save_record('analysis', draft['analysis_id'], draft)
+    repo.save_record('review', 'LH1b', {'approved': True})
+    seen, execute = [], repo.execute
+
+    def watched(sql, args=()):
+        if "kind='analysis'" not in sql:
+            return execute(sql, args)
+        rows = execute(sql, args).fetchall()
+        seen.extend(len(str(value)) for row in rows for value in tuple(row))
+
+        class Rows:
+            def fetchall(self): return rows
+        return Rows()
+    monkeypatch.setattr(repo, 'execute', watched)
+    history = repo.analysis_history(keys[0])
+    assert [(h['analysis_id'], h['bundle_version'], h['evidence_version'], h['review']) for h in history] == [
+        ('LH1a', 'v', 'a', None), ('LH1b', 'v', 'b', {'approved': True})]
+    assert sum(seen) < 1000
+
+
+def postgres_double(monkeypatch, stored):
+    """Postgres 처럼 보이는 가짜 연결. 실제로 보낸 조회만 셉니다."""
+    import notice_repository
+    from types import SimpleNamespace
+    asked = []
+
+    def run(sql, args=()):
+        asked.append(args)
+        text = stored.get(tuple(args))
+        return SimpleNamespace(fetchone=lambda: {'payload': text} if text else None)
+    monkeypatch.setattr(notice_repository, '_remembered', notice_repository._Remembered(1000))
+    repo = object.__new__(notice_repository.NoticeRepository)
+    repo.pg, repo._dsn, repo._in_transaction, repo.execute = True, 'db', False, run
+    return repo, asked
+
+
+def test_published_analysis_is_received_once(monkeypatch):
+    repo, asked = postgres_double(monkeypatch, {('analysis', 'a'): '{"rating": 3}', ('source', 's'): '{"base64": ""}'})
+    first = repo.get_record('analysis', 'a')
+    first['rating'] = 5                                   # 부른 쪽이 고쳐도
+    assert repo.get_record('analysis', 'a') == {'rating': 3} and len(asked) == 1
+    repo.get_record('source', 's'), repo.get_record('source', 's')
+    assert len(asked) == 3                                # 큰 원본 파일은 기억하지 않음
+
+
+def test_missing_or_unconfirmed_record_is_asked_again(monkeypatch):
+    stored = {}
+    repo, asked = postgres_double(monkeypatch, stored)
+    assert repo.get_record('review', 'a') is None
+    stored[('review', 'a')] = '{"approved": true}'
+    repo._in_transaction = True
+    repo.get_record('review', 'a')
+    repo._in_transaction = False
+    assert repo.get_record('review', 'a') == {'approved': True} and len(asked) == 3
+
+
+def test_remembered_records_stay_within_the_limit():
+    from notice_repository import _Remembered
+    memory = _Remembered(10)
+    memory.put('a', 'x' * 4), memory.put('b', 'x' * 4)
+    memory.get('a')
+    memory.put('c', 'x' * 4)
+    assert memory.get('b') is None and memory.get('a') and memory.get('c') and memory.size == 8
+    memory.put('d', 'x' * 11)
+    assert memory.size == 0 and not memory.items
