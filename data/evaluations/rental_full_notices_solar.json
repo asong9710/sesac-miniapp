@@ -1,0 +1,547 @@
+{
+  "documents": [
+    {
+      "title": "서울지역본부 일반 매입임대주택 예비입주자 모집 공고",
+      "outcome": {
+        "status": "published",
+        "cache_hit": true
+      },
+      "source_state": "ready",
+      "rule_count": 34,
+      "calls": [],
+      "rules_verified": true,
+      "validation_issues": [],
+      "verified_rule_count": 34,
+      "approval_stored": true,
+      "stored_approval": {
+        "analysis_id": "38d03106998040a799bbdd0d1925877d",
+        "approved": true,
+        "bundle_version": "0d319e5a1889befe2ca9fa326363a50e1fd6458d7e230e1003f70aef62bd6427",
+        "evidence_version": "0fb2514b68f5882292c9db08511118149244816eaa7178378471bf8436a9edbb",
+        "issues": [],
+        "key": {
+          "provider": "공공임대",
+          "source_id": "de631baf924f"
+        },
+        "policy_version": "rental-12",
+        "usage": {
+          "completion_tokens": 11,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens": 16527,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0
+          },
+          "total_tokens": 16538
+        }
+      },
+      "approval_usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "prompt_tokens": 16527,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 16538
+      },
+      "snapshot_matches_publication": true,
+      "repeat_cache_hit": true,
+      "profile_checks": [
+        {
+          "name": "일반 2순위 기준 충족",
+          "expected_route": "2순위 일반",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "소득 초과",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "기본 자산 초과",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "1자녀 자산 완화",
+          "expected_route": "2순위 일반",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "자동차 완화 한도 초과",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "자녀 구분 미입력",
+          "expected_route": "2순위 일반",
+          "expected": "unknown",
+          "actual": [
+            "unknown"
+          ],
+          "missing_inputs": [
+            [
+              "기준일 이후 출생자녀 자산 완화 구분 확인 필요"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "세대 무주택 미입력",
+          "expected_route": "2순위 일반",
+          "expected": "unknown",
+          "actual": [
+            "unknown"
+          ],
+          "missing_inputs": [
+            [
+              "homeless"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "본인 주택 보유",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "모집 외 자치구",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "신청 자치구 불일치",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "기입주자 제외",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "공고일 19세 경계",
+          "expected_route": "2순위 일반",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "공고일 미성년 예외 확인",
+          "expected_route": "2순위 일반",
+          "expected": "unknown",
+          "actual": [
+            "unknown"
+          ],
+          "missing_inputs": [
+            [
+              "age"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "공고일 미성년 예외 없음",
+          "expected_route": "2순위 일반",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "장애인 70% 초과",
+          "expected_route": "1순위 장애인",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "장애인 100% 기준 충족",
+          "expected_route": "2순위 장애인",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "복지 1순위에 소득 자산 기준 혼입 금지",
+          "expected_route": "1순위 복지",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "주거지원 증빙 미입력",
+          "expected_route": "1순위 주거지원",
+          "expected": "unknown",
+          "actual": [
+            "unknown"
+          ],
+          "missing_inputs": [
+            [
+              "priority_eligible"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "주거지원 증빙 확인",
+          "expected_route": "1순위 주거지원",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "저소득 고령자 연령 미달",
+          "expected_route": "1순위 저소득 고령자",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "저소득 고령자 기준 충족",
+          "expected_route": "1순위 저소득 고령자",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "title": "2026년 신혼·신생아 전세임대Ⅱ 입주자 수시모집",
+      "outcome": {
+        "status": "published",
+        "cache_hit": true
+      },
+      "source_state": "ready",
+      "rule_count": 20,
+      "calls": [],
+      "rules_verified": true,
+      "validation_issues": [],
+      "verified_rule_count": 20,
+      "approval_stored": true,
+      "stored_approval": {
+        "analysis_id": "da5c6b5b62ac40f9a98f4daf5ca8d39a",
+        "approved": true,
+        "bundle_version": "4184eda562d9926f7e48fe826ea34119013efa8914762e42c7e9fd7876c6b786",
+        "evidence_version": "585fdf8231cf48ed69f2fb2962289b0c6782da412160d7b16850bc15643b52e3",
+        "issues": [],
+        "key": {
+          "provider": "공공임대",
+          "source_id": "a4c7c51976ed"
+        },
+        "policy_version": "rental-12",
+        "usage": {
+          "completion_tokens": 11,
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "prompt_tokens": 8761,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0
+          },
+          "total_tokens": 8772
+        }
+      },
+      "approval_usage": {
+        "completion_tokens": 11,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": 0,
+          "audio_tokens": 0,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": 0
+        },
+        "prompt_tokens": 8761,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0
+        },
+        "total_tokens": 8772
+      },
+      "snapshot_matches_publication": true,
+      "repeat_cache_hit": true,
+      "profile_checks": [
+        {
+          "name": "유자녀 신혼 2순위",
+          "expected_route": "2순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "일반 소득 한도 초과",
+          "expected_route": "2순위",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "맞벌이 200% 기준 적용",
+          "expected_route": "2순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "1자녀 자산 한도 초과",
+          "expected_route": "2순위",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "2자녀 자산 완화",
+          "expected_route": "2순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "신생아 1순위",
+          "expected_route": "1순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "무자녀 신혼 3순위",
+          "expected_route": "3순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "혼인기간 무관 유자녀 4순위",
+          "expected_route": "4순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "보호대상 한부모 1순위",
+          "expected_route": "1순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "일반 한부모 2순위",
+          "expected_route": "2순위",
+          "expected": "satisfied",
+          "actual": [
+            "satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        },
+        {
+          "name": "세대 무주택 미확인",
+          "expected_route": "2순위",
+          "expected": "unknown",
+          "actual": [
+            "unknown"
+          ],
+          "missing_inputs": [
+            [
+              "homeless"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "자산 적용 자녀 미입력",
+          "expected_route": "2순위",
+          "expected": "unknown",
+          "actual": [
+            "unknown"
+          ],
+          "missing_inputs": [
+            [
+              "기준일 이후 출생자녀 자산 완화 구분 확인 필요"
+            ]
+          ],
+          "passed": true
+        },
+        {
+          "name": "공급 대상 아님",
+          "expected_route": "공통",
+          "expected": "not_satisfied",
+          "actual": [
+            "not_satisfied"
+          ],
+          "missing_inputs": [
+            []
+          ],
+          "passed": true
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "notice_id": "2026000636:2026000636",
+  "source_sha256": "aa199355a7d5b86469a549a755cf58d15201fd7d0d06994cced9cdd2f3e3c348",
+  "reviewed_pdf_pages": [
+    7,
+    8,
+    9
+  ],
+  "schedule": [
+    "계약금",
+    "중도금 1",
+    "중도금 2",
+    "중도금 3",
+    "중도금 4",
+    "중도금 5",
+    "중도금 6",
+    "잔금"
+  ],
+  "middle_due": "2027-02-27",
+  "rows": [
+    {
+      "unit": "59A",
+      "floor": "5~9층",
+      "page": 7,
+      "line": 3,
+      "price": 466000000,
+      "payment": 46600000
+    },
+    {
+      "unit": "59A",
+      "floor": "15~21층",
+      "page": 7,
+      "price": 480000000,
+      "payment": 48000000,
+      "line": 4
+    },
+    {
+      "unit": "59A",
+      "floor": "22층이상",
+      "page": 7,
+      "price": 494000000,
+      "payment": 49400000,
+      "line": 5
+    },
+    {
+      "unit": "59A",
+      "floor": "4층",
+      "page": 7,
+      "price": 452000000,
+      "payment": 45200000,
+      "line": 6
+    },
+    {
+      "unit": "84B",
+      "floor": "2층",
+      "page": 9,
+      "price": 591000000,
+      "payment": 59100000,
+      "line": 4
+    },
+    {
+      "unit": "84B",
+      "floor": "5~9층",
+      "page": 9,
+      "price": 622000000,
+      "payment": 62200000,
+      "line": 5
+    },
+    {
+      "unit": "84B",
+      "floor": "10~14층",
+      "page": 9,
+      "price": 628000000,
+      "payment": 62800000,
+      "line": 6
+    },
+    {
+      "unit": "84B",
+      "floor": "15~21층",
+      "page": 9,
+      "price": 641000000,
+      "payment": 64100000,
+      "line": 7
+    },
+    {
+      "unit": "84B",
+      "floor": "22층이상",
+      "page": 9,
+      "price": 660000000,
+      "payment": 66000000,
+      "line": 8
+    },
+    {
+      "unit": "84C",
+      "floor": "5~9층",
+      "page": 9,
+      "price": 627000000,
+      "payment": 62700000,
+      "line": 9
+    },
+    {
+      "unit": "59A",
+      "floor": "5~9층",
+      "page": 8,
+      "line": 2,
+      "price": 457000000,
+      "payment": 45700000
+    },
+    {
+      "unit": "59A",
+      "floor": "22층이상",
+      "page": 8,
+      "line": 3,
+      "price": 484000000,
+      "payment": 48400000
+    },
+    {
+      "unit": "59B",
+      "floor": "10~14층",
+      "page": 8,
+      "line": 4,
+      "price": 470000000,
+      "payment": 47000000
+    },
+    {
+      "unit": "59B",
+      "floor": "22층이상",
+      "page": 8,
+      "line": 5,
+      "price": 493000000,
+      "payment": 49300000
+    },
+    {
+      "unit": "59B",
+      "floor": "2층",
+      "page": 8,
+      "line": 6,
+      "price": 433000000,
+      "payment": 43300000
+    },
+    {
+      "unit": "59B",
+      "floor": "10~14층",
+      "page": 8,
+      "line": 7,
+      "price": 460000000,
+      "payment": 46000000
+    },
+    {
+      "unit": "59B",
+      "floor": "15~21층",
+      "page": 8,
+      "line": 8,
+      "price": 470000000,
+      "payment": 47000000
+    },
+    {
+      "unit": "71A",
+      "floor": "3층",
+      "page": 8,
+      "line": 9,
+      "price": 531000000,
+      "payment": 53100000
+    },
+    {
+      "unit": "71B",
+      "floor": "2층",
+      "page": 8,
+      "line": 10,
+      "price": 524000000,
+      "payment": 52400000
+    },
+    {
+      "unit": "71B",
+      "floor": "3층",
+      "page": 8,
+      "line": 11,
+      "price": 541000000,
+      "payment": 54100000
+    },
+    {
+      "unit": "71B",
+      "floor": "5~9층",
+      "page": 8,
+      "line": 12,
+      "price": 552000000,
+      "payment": 55200000
+    },
+    {
+      "unit": "71B",
+      "floor": "10~14층",
+      "page": 8,
+      "line": 13,
+      "price": 557000000,
+      "payment": 55700000
+    },
+    {
+      "unit": "71B",
+      "floor": "15~21층",
+      "page": 8,
+      "line": 14,
+      "price": 568000000,
+      "payment": 56800000
+    },
+    {
+      "unit": "71B",
+      "floor": "22층이상",
+      "page": 8,
+      "line": 15,
+      "price": 585000000,
+      "payment": 58500000
+    },
+    {
+      "unit": "71B",
+      "floor": "5~9층",
+      "page": 8,
+      "line": 16,
+      "price": 541000000,
+      "payment": 54100000
+    },
+    {
+      "unit": "71B",
+      "floor": "10~14층",
+      "page": 8,
+      "line": 17,
+      "price": 546000000,
+      "payment": 54600000
+    },
+    {
+      "unit": "71B",
+      "floor": "15~21층",
+      "page": 8,
+      "line": 18,
+      "price": 557000000,
+      "payment": 55700000
+    },
+    {
+      "unit": "71B",
+      "floor": "22층이상",
+      "page": 8,
+      "line": 19,
+      "price": 573000000,
+      "payment": 57300000
+    },
+    {
+      "unit": "71C",
+      "floor": "15~21층",
+      "page": 8,
+      "line": 20,
+      "price": 570000000,
+      "payment": 57000000
+    },
+    {
+      "unit": "71C",
+      "floor": "22층이상",
+      "page": 8,
+      "line": 21,
+      "price": 586000000,
+      "payment": 58600000
+    },
+    {
+      "unit": "71D",
+      "floor": "22층이상",
+      "page": 8,
+      "line": 22,
+      "price": 578000000,
+      "payment": 57800000
+    },
+    {
+      "unit": "71D",
+      "floor": "5~9층",
+      "page": 8,
+      "line": 23,
+      "price": 534000000,
+      "payment": 53400000
+    },
+    {
+      "unit": "71D",
+      "floor": "22층이상",
+      "page": 8,
+      "line": 24,
+      "price": 566000000,
+      "payment": 56600000
+    },
+    {
+      "unit": "84A",
+      "floor": "5~9층",
+      "page": 8,
+      "line": 25,
+      "price": 623000000,
+      "payment": 62300000
+    }
+  ],
+  "review_note": "표의 24개 8쪽 행은 원문 표 이미지와 셀을 대조했다. 동일 주택형·층이 동별 라인에 따라 중복될 수 있어 page와 line을 고유 행 키로 사용한다."
+}

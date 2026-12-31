@@ -3,8 +3,32 @@
 headless = true
 
 [theme]
+# 살펴집 시안 — 순노랑에 먹 글자.
+# 노랑 위에는 흰 글자가 안 올라가므로(대비 1.60) primaryColor 에는 짙은 노랑을 쓰고,
+# 큰 버튼의 노랑 칠과 먹 글자는 style.css 가 맡는다.
 base = "light"
-primaryColor = "#007366"
-backgroundColor = "#f4f8f5"
-secondaryBackgroundColor = "#edf3f0"
-textColor = "#123e42"
+primaryColor = "#8F6200"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1A1814"
+linkColor = "#8F6200"
+# 입력칸 테두리 — 시안의 .control 과 같게 또렷이(흰 바탕 대비 3.25)
+borderColor = "#948E83"
+showWidgetBorder = true
+
+# 의미색도 시안에 맞춘다. 확인 못 함은 노랑과 부딪히지 않게 중립 회색을 쓴다.
+greenColor = "#0C7B40"
+greenBackgroundColor = "#E8F3EC"
+greenTextColor = "#0C7B40"
+redColor = "#C01030"
+redBackgroundColor = "#FDF0F3"
+redTextColor = "#A60C28"
+yellowColor = "#FFC400"
+yellowBackgroundColor = "#FFF6D6"
+yellowTextColor = "#8F6200"
+orangeColor = "#C8641A"
+orangeBackgroundColor = "#FBEEE4"
+orangeTextColor = "#8A3E12"
+grayColor = "#948E83"
+grayBackgroundColor = "#F6F1E3"
+grayTextColor = "#706D67"

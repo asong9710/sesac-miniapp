@@ -1,0 +1,46 @@
+{
+  "de631baf924f": {
+    "base": {"spouse_registration":"배우자 없음","birth":"1990-01-01","home":"무주택","family_home":"모두 무주택","household":3,"household_known":true,"household_monthly":400,"household_assets":20000,"household_car":1000,"recent_children":"없음","registered_district":"성북구","general_prior_resident":"아니요","general_priority":"해당 없음","general_disability":"아니요","marriage":"미혼","wedding":"아니요"},
+    "cases": [
+      {"name":"일반 2순위 기준 충족","changes":{},"route":"2순위 일반","expected":"satisfied"},
+      {"name":"소득 초과","changes":{"household_monthly":500},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"기본 자산 초과","changes":{"household_assets":26000},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"1자녀 자산 완화","changes":{"household_assets":26000,"recent_children":"1명"},"route":"2순위 일반","expected":"satisfied"},
+      {"name":"자동차 완화 한도 초과","changes":{"household_car":5000,"recent_children":"1명"},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"자녀 구분 미입력","changes":{"recent_children":null},"route":"2순위 일반","expected":"unknown"},
+      {"name":"세대 무주택 미입력","changes":{"family_home":null},"route":"2순위 일반","expected":"unknown"},
+      {"name":"본인 주택 보유","changes":{"home":"주택 보유"},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"모집 외 자치구","changes":{"registered_district":"마포구"},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"신청 자치구 불일치","changes":{"application_district":"서초구"},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"기입주자 제외","changes":{"general_prior_resident":"예"},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"공고일 19세 경계","changes":{"birth":"2007-11-24"},"route":"2순위 일반","expected":"satisfied"},
+      {"name":"공고일 미성년 예외 확인","changes":{"birth":"2007-12-01"},"route":"2순위 일반","expected":"unknown"},
+      {"name":"공고일 미성년 예외 없음","changes":{"birth":"2007-12-01","minor_exception":"해당 없음"},"route":"2순위 일반","expected":"not_satisfied"},
+      {"name":"장애인 70% 초과","changes":{"general_disability":"예","household_monthly":700},"route":"1순위 장애인","expected":"not_satisfied"},
+      {"name":"장애인 100% 기준 충족","changes":{"general_disability":"예","household_monthly":700},"route":"2순위 장애인","expected":"satisfied"},
+      {"name":"복지 1순위에 소득 자산 기준 혼입 금지","changes":{"general_priority":"생계·의료급여 수급","household_monthly":10000,"household_assets":100000,"household_car":100000},"route":"1순위 복지","expected":"satisfied"},
+      {"name":"주거지원 증빙 미입력","changes":{"general_priority":"주거지원 시급가구"},"route":"1순위 주거지원","expected":"unknown"},
+      {"name":"주거지원 증빙 확인","changes":{"general_priority":"주거지원 시급가구","housing_urgent_proof":true},"route":"1순위 주거지원","expected":"satisfied"},
+      {"name":"저소득 고령자 연령 미달","changes":{"general_priority":"저소득 고령자","low_income_senior_proof":true},"route":"1순위 저소득 고령자","expected":"not_satisfied"},
+      {"name":"저소득 고령자 기준 충족","changes":{"general_priority":"저소득 고령자","low_income_senior_proof":true,"birth":"1950-01-01"},"route":"1순위 저소득 고령자","expected":"satisfied"}
+    ]
+  },
+  "a4c7c51976ed": {
+    "base": {"spouse_registration":"국내 거주 내국인","birth":"1990-01-01","home":"무주택","family_home":"모두 무주택","household":3,"household_known":true,"household_monthly":1000,"household_assets":35000,"recent_children":"없음","both_earn":"아니요","marriage":"기혼","marriage_7years":"예","wedding":"아니요","children":"1명","child_under6":"아니요","newborn":"아니요","general_priority":"해당 없음","application_date":"2026-12-30"},
+    "cases": [
+      {"name":"유자녀 신혼 2순위","changes":{},"route":"2순위","expected":"satisfied"},
+      {"name":"일반 소득 한도 초과","changes":{"household_monthly":1200},"route":"2순위","expected":"not_satisfied"},
+      {"name":"맞벌이 200% 기준 적용","changes":{"household_monthly":1200,"both_earn":"예"},"route":"2순위","expected":"satisfied"},
+      {"name":"1자녀 자산 한도 초과","changes":{"household_assets":40000,"recent_children":"1명"},"route":"2순위","expected":"not_satisfied"},
+      {"name":"2자녀 자산 완화","changes":{"household_assets":40000,"recent_children":"2명 이상"},"route":"2순위","expected":"satisfied"},
+      {"name":"신생아 1순위","changes":{"newborn":"예"},"route":"1순위","expected":"satisfied"},
+      {"name":"무자녀 신혼 3순위","changes":{"children":"없음"},"route":"3순위","expected":"satisfied"},
+      {"name":"혼인기간 무관 유자녀 4순위","changes":{"marriage_7years":"아니요","child_under6":"예"},"route":"4순위","expected":"satisfied"},
+      {"name":"보호대상 한부모 1순위","changes":{"general_priority":"지원대상 한부모가족"},"route":"1순위","expected":"satisfied"},
+      {"name":"일반 한부모 2순위","changes":{"marriage":"미혼","wedding":"아니요","single_parent":"예","child_under6":"예"},"route":"2순위","expected":"satisfied"},
+      {"name":"세대 무주택 미확인","changes":{"family_home":null},"route":"2순위","expected":"unknown"},
+      {"name":"자산 적용 자녀 미입력","changes":{"recent_children":null},"route":"2순위","expected":"unknown"},
+      {"name":"공급 대상 아님","changes":{"marriage":"미혼","wedding":"아니요","children":"없음"},"route":"공통","expected":"not_satisfied"}
+    ]
+  }
+}

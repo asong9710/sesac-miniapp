@@ -1,0 +1,16 @@
+{
+  "schema": "qa_rental_jobs_6359447ae395",
+  "actual_postgresql": true,
+  "one_atomic_owner": true,
+  "source_cache_records": 9,
+  "duplicate_status": "in_progress",
+  "actual_solar_status": "published",
+  "solar_calls": 1,
+  "tokens": 9487,
+  "cached_without_model": true,
+  "expired_owner_blocked": true,
+  "saved_approval_preserved": true,
+  "same_source_recovery_without_model": true,
+  "late_source_state_write_blocked": true,
+  "passed": true
+}

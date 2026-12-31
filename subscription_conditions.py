@@ -94,6 +94,15 @@ def build_subscription_facts(notice: dict, models: list[dict], rules=None) -> di
             "price_evidence_id":price_evidence_id,
         })
     verified_rules = [r for r in (rules.rules if rules else []) if r.state == "verified"]
+    # 단지 주요정보 상자에서 읽어 검증까지 통과한 항목은 그 값만 씁니다. 모델이 같은
+    # 항목을 달리 읽으면 두 값이 함께 남습니다(진위역 서희스타힐스: 전매제한 "없음" ↔
+    # 상자 "6개월"). 상자 쪽이 검증에서 떨어지면 모델 값을 그대로 둡니다. 추출 단계에서
+    # 미리 빼면, 상자가 떨어진 공고는 그 항목이 통째로 비어 버립니다(디에이치 반포124).
+    def _boxed(rule):
+        return any(getattr(rules.evidence.get(eid), "table_id", None) == "applyhome-summary-box"
+                   for eid in rule.evidence_ids)
+    boxed = {r.field for r in verified_rules if _boxed(r)}
+    verified_rules = [r for r in verified_rules if r.field not in boxed or _boxed(r)]
     present = {r.field for r in verified_rules if r.value is not None or r.field == "eligibility"}
     required = {"resale_restriction", "residence_obligation", "rewinning_restriction"}
     missing = sorted(required - present)
@@ -182,10 +191,16 @@ def build_subscription_facts(notice: dict, models: list[dict], rules=None) -> di
 def build_unit_plans(rules, housing_types=None, contract_period=None, move_in_window=None):
     from collections import defaultdict
     from datetime import date
+    # 주택형을 안 적었거나 "전체"라고 적은 규칙도 버리지 않고 한 묶음으로 모읍니다.
+    # 주택형 열이 없는 공고는 모델이 범위를 비워 보내는데, 그걸 버리면 납부표를 다
+    # 읽고도 계획이 0개가 됩니다. 대신 회차가 하나도 없는 묶음은 아래에서 뺍니다.
+    generic = {"", "전체", "공통", "일반", "해당주택형/호수", "확인필요", "확인못함"}
     groups = defaultdict(list)
     for rule in rules:
-        if rule.unit_scope and rule.field in {"price", "payment_amount", "mandatory_option"}:
-            groups[(rule.route, rule.unit_scope)].append(rule)
+        if rule.field not in {"price", "payment_amount", "mandatory_option"}:
+            continue
+        scope = re.sub(r"\s+", "", rule.unit_scope or "")
+        groups[(rule.route, "전체" if scope in generic else rule.unit_scope)].append(rule)
     result = []
     for (route, scope), items in groups.items():
         prices = {r.value for r in items if r.field == "price" and type(r.value) is int and r.unit == "원"}
@@ -250,6 +265,11 @@ def build_unit_plans(rules, housing_types=None, contract_period=None, move_in_wi
             price=None
         if price is None or not payments or sum(p["amount_won"] for p in payments) != price:
             missing.append("가격·납부금 합계 대조")
+        # 회차가 없는 "전체" 묶음은 주택형 계획이 아닙니다. 총 분양대금 같은 총액이
+        # 여기로 들어오는데, 총액에는 회차가 붙을 수 없어 합계 대조에서 떨어지고
+        # 주택형 하나만 막혀도 공고 전체가 막히므로 그 한 줄이 공고를 비공개로 만듭니다.
+        if scope == "전체" and not payments:
+            continue
         amount_missing=[item for item in missing if item!='납부일 확인']
         result.append({"route": route, "unit_scope": scope, "price_won": price,
                        "payments": payments, "costs": costs,

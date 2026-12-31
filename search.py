@@ -13,7 +13,8 @@ STATES = ["접수 중", "접수 예정", "일정 확인", "마감"]
 UNKNOWN = "확인 필요"
 PASS, REVIEW, FAIL = "신청 가능성 있음", "추가 입력 필요", "조건 미충족"
 MANUAL = "자동 판단 불가"
-STATUSES = [PASS, REVIEW, MANUAL, FAIL]
+NOT_TARGET = "대상 아님"
+STATUSES = [PASS, REVIEW, MANUAL, FAIL, NOT_TARGET]
 
 
 def today():
@@ -64,9 +65,21 @@ def numeric(value, *, allow_zero=False):
 def money(value):
     if value is None:
         return UNKNOWN
-    if value == 0:
+    amount = max(0, int(round(value)))
+    if amount == 0:
         return "0원"
-    return f"{value / 10000:,.4f}".rstrip("0").rstrip(".") + "만 원"
+    eok, rest = divmod(amount, 100_000_000)
+    man, won = divmod(rest, 10_000)
+    parts=[]
+    if eok:
+        parts.append(f"{eok:,}억")
+    if man:
+        parts.append(f"{man:,}만")
+    if won:
+        parts.append(f"{won:,}원")
+    if not won:
+        parts[-1] += " 원"
+    return " ".join(parts)
 
 
 def area_label(row):
@@ -84,7 +97,10 @@ def options(notice, now):
         address = raw["address"] if raw["address"] != UNKNOWN else raw["local_government"]
         if address == UNKNOWN:
             address = notice["region"]
-        base = dict(raw, start=start, end=end, state=phase(start, end, now), place=address,
+        base = dict(raw, title=notice.get("title", ""), supply_target=notice.get("supply_target"),
+                    apply_method=notice.get("apply_method"), winner_date=notice.get("winner_date"),
+                    commute_minutes=notice.get("commute_minutes"),
+                    start=start, end=end, state=phase(start, end, now), place=address,
                     area=numeric(raw["exclusive_area"]), row_id=index)
         pairs = []
         for prefix, group, basic, converted in [
@@ -174,6 +190,8 @@ def matches(notice, filters, now, order, rank=None, review=None):
             continue
         if row["ranks"] and set(row["ranks"]).issubset(review.get("excluded", ())):
             continue
+        # 그 호가 노리는 계층에서 이미 막힌 공고는 추천에 올리지 않습니다.
+        # 대상 아님은 여기서 거르지 않고, 카드에 그대로 두어 왜 아닌지 보여 줍니다.
         if "targets" in review and row_review(row, review)["status"] == FAIL:
             continue
         if (review.get("priority") == "해당 없음" and row["plan"].startswith("수급자")):
@@ -220,7 +238,11 @@ def matches(notice, filters, now, order, rank=None, review=None):
                 break
         else:
             # 가격·면적·입주 시기를 알 수 없는 주택도 빼지 않고 확인할 항목으로 남깁니다.
-            selected.append(dict(row, missing=missing))
+            selected.append(dict(row, missing=missing,
+                deposit_unknown_reason=("공식 임대조건에서 보증금 값을 확인하지 못했습니다." if row.get("deposit") is None else None),
+                monthly_rent_unknown_reason=("공식 임대조건에서 월 임대료 값을 확인하지 못했습니다." if row.get("rent") is None else None),
+                area_unknown_reason=("공식 모집 자료에서 전용면적 값을 확인하지 못했습니다." if row.get("area") is None else None),
+                commute_unknown_reason=("단지 좌표 또는 출근 위치를 연결하지 못했습니다." if row.get("commute_minutes") is None else None)))
     return sorted(selected, key=lambda r: sort_key(r, order))
 
 

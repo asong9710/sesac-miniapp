@@ -32,6 +32,18 @@ def supply_selection(rows, kind):
             'complete': bool(rows) and not unknown, 'kind': kind}
 
 
+def route_selection(rows, route, routes):
+    """카드의 접수 일정에 맞는 물량입니다.
+
+    신혼희망타운은 전부 특별공급으로 집계되면서 접수 일정은 1·2순위로만 나옵니다. 일반공급이
+    0세대로 확인되고 특별공급 접수 일정이 따로 없을 때만, 그 일정에 특별공급 물량을 보여 줍니다."""
+    selection = supply_selection(rows, route['kind'])
+    if (route['kind'] == 'general' and selection['complete'] and not selection['items']
+            and not any(item.get('kind') == 'special' for item in routes)):
+        return supply_selection(rows, 'special')
+    return selection
+
+
 def _type_key(value):
     match = re.match(r'^\s*0*(\d+(?:\.\d+)?)([A-Za-z]?)', str(value or ''))
     if not match:

@@ -42,6 +42,32 @@ def report_has_supply_conflict(report):
     return False
 
 
+def correct_supply_split(report):
+    """일반·특별공급 전체 물량을 잘못 나눈 숫자를 청약홈 합계로 바로잡습니다.
+
+    한 문장의 두 수를 더해 총 세대수가 될 때만 고칩니다. 그때만 공고 전체를 둘로 나눈 말이
+    확실합니다. 이주대책 31세대를 특별공급 전체로 적고, 숫자를 알려 줘도 되풀이한 공고가
+    있었습니다(구리갈매역세권 S-1블록). 그 밖의 불일치는 그대로 두어 검토에서 반려됩니다."""
+    totals=(report.get('facts') or {}).get('supply_totals') or {}
+    general,special=totals.get('general'),totals.get('special')
+    if type(general) is not int or type(special) is not int:
+        return report
+    split=re.compile(r'(일반\s*(?:분양|공급)\s*)(\d[\d,]*)(\s*세대[^.\d]{0,12}특별\s*공급\s*)(\d[\d,]*)(?=\s*세대)')
+    def fix(match):
+        first,second=(int(match.group(n).replace(',','')) for n in (2,4))
+        if first+second!=general+special or second==special:
+            return match.group(0)
+        return f'{match.group(1)}{general:,}{match.group(3)}{special:,}'
+    fixed=dict(report)
+    for field in ('summary','life','investment','branches','recommended_for','caution_for','strengths','risks'):
+        value=report.get(field)
+        if isinstance(value,str):
+            fixed[field]=split.sub(fix,value)
+        elif isinstance(value,list):
+            fixed[field]=[split.sub(fix,item) if isinstance(item,str) else item for item in value]
+    return fixed
+
+
 def report_has_detailed_unit_counts(report):
     """추천 대상에서 주택형별 세대수를 나열하는 표현은 표로 옮긴다."""
     return any(re.search(r'\d+(?:\s*[·,/・]\s*\d+)+\s*세대',str(item))
@@ -111,7 +137,9 @@ def code_issues(draft):
     if report_has_detailed_unit_counts(draft):
         issues.append('추천 대상에서 주택형별 세대수를 나열하지 말고 생활 방식과 자금 조건으로 설명하세요.')
     if report_has_supply_conflict(draft):
-        issues.append('특별공급 전체 세대수가 청약홈 주택형별 합계와 다릅니다. 세부 유형의 공급량과 구분하세요.')
+        total=sum(row['special_units'] for row in facts['housing_types'])
+        issues.append('특별공급 전체 세대수가 청약홈 주택형별 합계와 다릅니다. 세부 유형의 공급량과 구분하세요. '
+                      f'→ 청약홈에서 확인한 특별공급 합계는 {total}세대입니다. 전체 물량을 적을 때는 이 숫자를 그대로 쓰세요.')
     if report_has_merged_numbers(draft):
         issues.append('면적 또는 가격 범위의 숫자 구분이 불명확하여 원문 확인이 필요합니다.')
     if report_has_balcony_conflict(draft):

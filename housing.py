@@ -909,7 +909,13 @@ def load_notice(notice):
     kind = next((v for v in ("행복주택","국민임대") if v in compact(kind) or v in compact(title)), kind)
     if kind in {"행복주택", "국민임대"}:
         # 주택형·금액 표의 좌표 분석은 기존 PDF 기능을 유지합니다.
-        data, link = _fetch_notice_pdf(notice)
+        prefetched=notice.get('_prefetched_pdf_bytes')
+        if '_prefetched_pdf_bytes' in notice and prefetched is None:
+            data,link=None,stored[1] if stored else ''
+        elif isinstance(prefetched,bytes) and stored and sha256(prefetched).hexdigest()==stored[2]:
+            data,link=prefetched,stored[1]
+        else:
+            data, link = _fetch_notice_pdf(notice)
         raw_pages = _notice_pages(data)
         try:
             terms = pdf_housing_types(data, kind) if data else []

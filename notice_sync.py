@@ -40,7 +40,7 @@ def listing_hash(notice):
 
 
 def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None, load_listing=None,
-         pause=PAUSE_SECONDS, force=False, on_fetched=None):
+         pause=PAUSE_SECONDS, force=False, on_fetched=None, recheck_documents=False):
     """동기화. 오늘 이미 했거나 다른 곳이 돌리는 중이면 None, 돌렸으면 결과 dict.
 
     저장소에 공고 목록 칸(save_listing)이 있으면 검색 화면이 읽을 공고·주택별 행·원문도 넣습니다.
@@ -70,13 +70,15 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
         result.update(listed=0, unchanged=0, removed=0)
     try:
         notices, issues = fetch_notices(list(REGIONS))
+        result['source_complete']=not bool(issues)
+        result['source_issue_count']=len(issues)
         notices = [n for n in notices if recent(n, today)]
         result["notices"] = len(notices)
         saved = store.listing_hashes() if listings else {}
         for notice in notices:
             key = listing_hash(notice)
             old = saved.get(notice["notice_id"])
-            if old and old[0] == key and seoul_day(old[1]) == today:
+            if not recheck_documents and old and old[0] == key and seoul_day(old[1]) == today:
                 result["unchanged"] += 1
                 continue
             try:
@@ -96,10 +98,11 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
                     result["no_pdf"] += 1
                 if listings:
                     listing_notice = dict(notice)
-                    if data:
-                        listing_notice['_prefetched_document'] = (pages, link, sha256(data).hexdigest())
+                    listing_notice['_prefetched_document'] = (pages or [], link, sha256(data).hexdigest() if data else None)
+                    listing_notice['_prefetched_pdf_bytes']=data
                     loaded = load_listing(listing_notice)
                     loaded.pop('_prefetched_document', None)
+                    loaded.pop('_prefetched_pdf_bytes',None)
                     stored_pages = loaded.pop("pages", None) or pages
                     if data and not loaded.get("pdf_sha256"):
                         loaded.update(pdf=loaded.get("pdf") or link, pdf_sha256=sha256(data).hexdigest())
@@ -117,7 +120,7 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
         result["error"] = type(problem).__name__
         store.finish_sync(SYNC_NAME, today, result, done=False)
         raise
-    store.finish_sync(SYNC_NAME, today, result)
+    store.finish_sync(SYNC_NAME, today, result, done=not result['failed'] and result['source_complete'])
     return result
 
 
@@ -203,9 +206,11 @@ def _sync_log_summary(result):
         safe_items.append(safe)
     return {
         'ok': result.get('ok'),
-        'rental': {**{key: rental[key] for key in ('ok', 'count', 'failed', 'statuses', 'error') if key in rental},
-                   'sync': {key: rental_sync[key] for key in ('status', 'notices', 'added', 'kept', 'no_pdf', 'failed', 'listed', 'unchanged', 'error') if key in rental_sync}},
-        'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error', 'error_info') if key in subscription},
+        'publication_complete': result.get('publication_complete'),
+        'rental': {**{key: rental[key] for key in ('ok', 'count', 'failed', 'statuses', 'error','status_counts','published','held','needs_review','needs_source','in_progress','superseded','publication_complete') if key in rental},
+                   'results':rental.get('results',[]),
+                   'sync': {key: rental_sync[key] for key in ('status', 'notices', 'added', 'kept', 'no_pdf', 'failed', 'listed', 'unchanged', 'error','source_complete','source_issue_count') if key in rental_sync}},
+        'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error', 'error_info','status_counts','publication_complete') if key in subscription},
                          'results': safe_items},
     }
 
@@ -213,6 +218,7 @@ def _sync_log_summary(result):
 def run_scheduled_sync(store, repo, as_of=None):
     """기존 예약 진입점에서 임대와 청약을 독립적으로 시도하고 실패를 합친다."""
     from notice_processing import process_notice
+    from collections import Counter
     from subscription_pipeline import sync_subscription_notices
     results = {'rental': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []},
                'subscription': {'ok': False, 'count': 0, 'failed': 0, 'statuses': []}}
@@ -223,6 +229,10 @@ def run_scheduled_sync(store, repo, as_of=None):
                                        statuses=[r.get('status', 'unknown') for r in subscription.get('results', [])],
                                        failed=sum(r.get('status') == 'failed' or (r.get('special_analysis') or {}).get('status') == 'failed' for r in subscription.get('results', [])))
         results['subscription']['ok'] = results['subscription']['failed'] == 0
+        results['subscription']['status_counts']=dict(Counter(results['subscription']['statuses']))
+        results['subscription']['publication_complete']=(results['subscription']['ok'] and all(
+            r.get('status')=='published' and (r.get('special_analysis') or {}).get('status','published')=='published'
+            for r in subscription.get('results',[])))
     except Exception as exc:
         results['subscription']['error'] = type(exc).__name__
         results['subscription']['error_info'] = _safe_error_diagnostic(exc)
@@ -236,8 +246,11 @@ def run_scheduled_sync(store, repo, as_of=None):
                 title='모집공고문', source_url=link,
                 media_type='application/pdf' if data.lstrip().startswith(b'%PDF-') else 'application/octet-stream',
                 data=data)]
-        synced = sync(store, force=True, on_fetched=remember_download)
-        results['rental']['sync'] = synced or {'status': 'already_running'}
+        # 메타데이터가 같아도 같은 URL의 공고문만 정정될 수 있다. 예약 실행은
+        # 본문을 한 번 확인하고 받은 바이트를 뒤의 파이프라인에 그대로 전달한다.
+        synced = sync(store, force=True, on_fetched=remember_download,recheck_documents=True)
+        results['rental']['sync'] = synced if synced is not None else {'status': 'already_running'}
+        rental_items=[]
         listings = store.load_listings()
         for notice in listings:
             try:
@@ -245,16 +258,30 @@ def run_scheduled_sync(store, repo, as_of=None):
                 outcome = process_notice(notice, repo, product='rental',
                                          **({'supplied_attachments': attachments} if attachments else {}))
                 results['rental']['statuses'].append(outcome.get('status', 'unknown'))
+                rental_items.append({'provider':notice.get('provider',''),'notice_id':notice['notice_id'],
+                                     **{k:outcome[k] for k in ('status','cache_hit','stage','error_type') if k in outcome}})
+                if outcome.get('status')=='failed':results['rental']['failed']+=1
             except Exception as exc:
                 results['rental']['failed'] += 1
-                results['rental']['statuses'].append(type(exc).__name__)
+                results['rental']['statuses'].append('failed')
+                rental_items.append({'provider':notice.get('provider',''),'notice_id':notice.get('notice_id',''),
+                                     'status':'failed','error_type':type(exc).__name__})
+        results['rental']['results']=rental_items
+        counts=dict(Counter(results['rental']['statuses']))
+        results['rental']['status_counts']=counts
+        for status in ('published','held','needs_review','needs_source','in_progress','superseded'):
+            results['rental'][status]=counts.get(status,0)
         results['rental']['count'] = len(listings)
         results['rental']['ok'] = (results['rental']['failed'] == 0 and not (synced or {}).get('error')
-                                    and not (synced or {}).get('failed'))
+                                    and not (synced or {}).get('failed') and (synced or {}).get('source_complete',True))
+        results['rental']['publication_complete']=(results['rental']['ok']
+            and all(status=='published' for status in results['rental']['statuses']))
     except Exception as exc:
         results['rental']['error'] = type(exc).__name__
     print(f"공공임대 공고 동기화 완료: {_sync_log_summary(results)['rental']}", flush=True)
     results['ok'] = results['rental']['ok'] and results['subscription']['ok']
+    results['publication_complete']=all(product.get('publication_complete',False) for product in
+                                         (results['rental'],results['subscription']))
     return results
 
 

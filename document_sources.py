@@ -13,7 +13,7 @@ from notice_index import extract_document
 
 SOURCE_TIMEOUT = 20
 MAX_NOTICE_BYTES = 30 * 1024 * 1024
-DOCUMENT_PROCESSOR_VERSION = '10'
+DOCUMENT_PROCESSOR_VERSION = '16'
 APPLYHOME_LIST_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancListView.do"
 APPLYHOME_DETAIL_URL = "https://www.applyhome.co.kr/ai/aia/selectAPTLttotPblancDetail.do"
 EXCLUDED_ATTACHMENT = re.compile(r"Q\s*&?\s*A|FAQ|질의|문답|팸플릿|팜플렛|리플렛|홍보|별첨|양식|서식|위임장|신청서|체크리스트", re.I)
@@ -58,6 +58,20 @@ def cached_document_matches(source: dict | None, document: dict | None) -> bool:
     return isinstance(data, bytes) and document.get("sha256") == sha256(data).hexdigest()
 
 
+class SourceUnavailable(requests.RequestException):
+    """공식 사이트에 잠시 닿지 못했습니다. 공고문이 없다는 뜻이 아닙니다."""
+
+
+def _raise_if_unavailable(exc):
+    """시간 초과·연결 끊김·서버 오류면 올리고, 없는 주소(4xx) 같은 확정된 답은 그대로 둡니다.
+
+    둘을 섞으면 사이트가 잠깐 멈춘 것만으로 이미 공개된 분석이 내려갑니다."""
+    status = getattr(getattr(exc, 'response', None), 'status_code', None)
+    if (isinstance(exc, (requests.Timeout, requests.ConnectionError, requests.exceptions.ChunkedEncodingError))
+            or (isinstance(status, int) and status >= 500)):
+        raise SourceUnavailable('공식 사이트가 응답하지 않습니다.') from exc
+
+
 def _applyhome_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
     """청약홈 상세 팝업의 첨부 링크를 공고 식별자로 조회합니다."""
     house_id = str(notice.get("house_manage_no") or "").strip()
@@ -87,7 +101,61 @@ def _applyhome_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
             if _is_pdf_url(target) and re.search(r"모집\s*공고|공고문|입주자\s*모집", label):
                 found.append((label, target))
         return list(dict.fromkeys(found))
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        _raise_if_unavailable(exc)
+        return []
+
+
+LH_LIST_URL = "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancList.do?mi=1027"
+LH_DETAIL_URL = "https://apply.lh.or.kr/lhapply/apply/wt/wrtanc/selectWrtancInfo.do"
+LH_FILE_URL = "https://apply.lh.or.kr/lhapply/lhFile.do?fileid="
+
+
+def _sale_title(value) -> str:
+    """청약홈과 LH 가 같은 공고를 조금씩 달리 적는 부분만 지워 견줍니다."""
+    text = re.sub(r"\[[^\]]*공고[^\]]*\]|\(?본청약\)?|입주자\s*모집\s*공고", "", str(value or ""))
+    return _normalized_title(re.sub(r"(?<=[가-힣])지구(?=\s)", "", text))
+
+
+def _lh_attachment_candidates(notice: dict) -> list[tuple[str, str]]:
+    """LH 공공분양은 청약홈에 공고문이 없어 LH 청약플러스에서 이름이 같은 공고를 찾습니다.
+
+    이름이 정확히 같은 공고만 씁니다. 정정공고가 있으면 가장 나중에 올라온 것을 고릅니다."""
+    if urlparse(str(notice.get("homepage") or "")).hostname != "apply.lh.or.kr":
+        return []
+    name = str(notice.get("name") or "")
+    words = re.sub(r"(?<=[가-힣])지구$", "", name.split()[0]) if name.split() else ""
+    if len(words) < 2:
+        return []
+    headers = {"User-Agent": "Mozilla/5.0"}
+    try:
+        response = requests.post(LH_LIST_URL, data={"panNm": words}, timeout=SOURCE_TIMEOUT, headers=headers)
+        response.raise_for_status()
+        matches = []
+        for tag, body in re.findall(r"<a\b([^>]*\bwrtancInfoBtn\b[^>]*)>(.*?)</a>", response.text, re.S):
+            ids = dict(re.findall(r'data-(id[1-4])="(\d+)"', tag))
+            body = re.sub(r"<!--.*?-->|<em\b.*?</em>|<[^>]+>", " ", body, flags=re.S)
+            if len(ids) == 4 and _sale_title(body) == _sale_title(name):
+                matches.append(ids)
+        if not matches:
+            return []
+        latest = max(matches, key=lambda ids: int(ids["id1"]))
+        detail = requests.get(LH_DETAIL_URL, params={
+            "panId": latest["id1"], "ccrCnntSysDsCd": latest["id2"], "uppAisTpCd": latest["id3"],
+            "aisTpCd": latest["id4"], "mi": "1027"}, timeout=SOURCE_TIMEOUT, headers=headers)
+        detail.raise_for_status()
+        found = []
+        parser = _AttachmentLinks()
+        parser.feed(detail.text)
+        for link in parser.links:
+            file_id = re.search(r"fileDownLoad\s*\(\s*['\"](\d+)", link["href"])
+            label = link["text"]
+            if (file_id and label.lower().endswith(".pdf") and re.search(r"공고문|모집\s*공고", label)
+                    and not EXCLUDED_ATTACHMENT.search(label)):
+                found.append((label, LH_FILE_URL + file_id.group(1)))
+        return list(dict.fromkeys(found))
+    except requests.RequestException as exc:
+        _raise_if_unavailable(exc)
         return []
 
 
@@ -205,10 +273,30 @@ def parse_pdf(data: bytes, notice_id: str, source_url: str = "", columns: int = 
         carry=None
         for page_number,(parsed_page, pdf_page) in enumerate(zip(document.get('pages', []), table_pdf.pages),start=1):
             page_text = parsed_page.get('layout_text', '')
+            # 1쪽 "단지 주요정보" 상자입니다. 글자 위치로 읽으면 가운데 맞춤 때문에 값이
+            # 옆 칸으로 밀립니다. 테두리로 자르면 칸 번호가 그대로 맞습니다.
+            if re.search(r'단지\s*주요정보|전매\s*제한|재당첨\s*제한', page_text):
+                parsed_page['summary_tables'] = [
+                    table.extract() for table in pdf_page.find_tables(
+                        {'vertical_strategy': 'lines', 'horizontal_strategy': 'lines'})]
             if re.search(r'공급\s*금액.*납부\s*일정|계약금.*중도금.*잔금', page_text, re.S):
-                parsed_page['layout_tables'] = pdf_page.extract_tables({
-                    'vertical_strategy': 'text', 'horizontal_strategy': 'lines',
-                    'min_words_vertical': 2})
+                settings = {'vertical_strategy': 'text', 'horizontal_strategy': 'lines',
+                            'min_words_vertical': 2}
+                found = pdf_page.find_tables(settings)
+                parsed_page['layout_tables'] = [table.extract() for table in found]
+                # 표마다 그 위의 ■ 제목을 함께 적어, 분양대금 표와 발코니·옵션 표를 가릅니다.
+                parsed_page['layout_row_titles'] = [table_row_headings(pdf_page, table) for table in found]
+
+            # 선으로도 뽑습니다. 열을 글자로 잡으면 129,069,809 가 "1 129" + ",069,809" 로
+            # 쪼개지는데, 테두리를 따라 자르면 칸이 온전합니다. 공급금액 표는 여러 쪽에
+            # 걸치고 이어지는 쪽에는 설명 글이 없으므로, 표 머리글만 보고도 엽니다.
+            if (re.search(r'공급\s*금액.*납부\s*일정|계약금.*중도금.*잔금', page_text, re.S)
+                    or (re.search(r'약식\s*표기', page_text)
+                        and re.search(r'분양\s*가격|공급\s*금액|분양\s*대금', page_text))):
+                ruled = pdf_page.find_tables({'vertical_strategy': 'lines',
+                                              'horizontal_strategy': 'lines'})
+                parsed_page['supply_tables'] = [table.extract() for table in ruled]
+                parsed_page['supply_row_titles'] = [table_row_headings(pdf_page, table) for table in ruled]
             if (re.search(r'공급\s*금액\s*표',page_text) and
                     re.search(r'계약금',page_text) and re.search(r'잔금',page_text)):
                 # 점선 표는 짧은 선 조각까지 연결해야 병합된 주택형 셀을 보존한다.
@@ -239,6 +327,10 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
     """공식 상세에 연결된 파일을 모은다. LH 함수 링크와 SH/GH 직접 링크를 지원한다."""
     candidates = _applyhome_attachment_candidates(notice) if notice.get('house_manage_no') else []
     page_url = notice.get('notice_url') or notice.get('homepage') or ''
+    if notice.get('house_manage_no') and not candidates:
+        candidates = _lh_attachment_candidates(notice)
+        if candidates:
+            page_url = ''  # 공고를 찾았으면 LH 첫 화면의 다른 링크는 훑지 않습니다.
     if page_url:
         try:
             response = requests.get(page_url, timeout=SOURCE_TIMEOUT, headers={'User-Agent': 'Mozilla/5.0'})
@@ -256,8 +348,9 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
                     url = urljoin(response.url, href)
                 if urlparse(url).scheme in ('https', 'http'):
                     candidates.append((title, url))
-        except requests.RequestException:
-            pass
+        except requests.RequestException as exc:
+            if not candidates and not supplied_attachments:
+                _raise_if_unavailable(exc)
     supplied = list(supplied_attachments or [])
     supplied_urls = {item.source_url for item in supplied}
     found = [(item.title, item.source_url, item.data) for item in supplied]
@@ -277,7 +370,8 @@ def official_attachments(notice: dict, supplied_attachments=None) -> list[tuple[
             data = b''.join(parts)
             if size <= MAX_NOTICE_BYTES and (data.lstrip().startswith(b'%PDF-') or data.startswith(b'PK')):
                 found.append((title, url, data))
-        except requests.RequestException:
+        except requests.RequestException as exc:
+            _raise_if_unavailable(exc)  # 첨부 하나만 빠져도 다른 공고 버전으로 저장됩니다.
             continue
     return found
 
@@ -291,7 +385,7 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
         key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
         observed = repo.get_current_bundle(key)
         notice_fingerprint = fingerprint(notice)
-        if (observed and observed.status == 'fetched' and cache_ttl_seconds > 0
+        if (not supplied_attachments and observed and observed.status == 'fetched' and cache_ttl_seconds > 0
                 and observed.metadata.get('document_processor_version') == DOCUMENT_PROCESSOR_VERSION):
             cached_at = observed.metadata.get('checked_at')
             if (observed.metadata.get('notice_fingerprint') == notice_fingerprint and cached_at):
@@ -312,7 +406,7 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
             media = 'application/pdf' if data.lstrip().startswith(b'%PDF-') else ('application/hwpx' if 'hwpx' in (title + url).lower() else 'application/xlsx')
             item = Attachment(digest, digest, role, url, media, title)
             attachments.append(item)
-            if role == 'notice':
+            if role in ('notice', 'correction'):
                 if media == 'application/pdf':
                     score = _notice_pdf_match_score(data, title, {**notice, 'name': notice.get('name') or notice.get('title')})
                 else:
@@ -383,6 +477,23 @@ def parse_attachment(data: bytes, notice_id: str, media_type: str, source_url: s
         return {'sha256': sha256(data).hexdigest(), 'pages': [], 'chunks': [], 'ocr_status': 'unsupported_format', 'page_count': 0}
     return {'sha256': sha256(data).hexdigest(), 'source_url': source_url, 'pages': pages, 'page_count': len(pages),
             'ocr_status': 'text_available', 'chunks': [{'text': p['text'], 'sources': [{'pdf_page': p['pdf_page']}]} for p in pages]}
+
+
+def table_row_headings(pdf_page, table):
+    """표의 줄마다 그 위에 가장 가까운 ■ 제목을 돌려줍니다.
+
+    열을 글자로 잡으면 쪽 하나가 표 하나로 잡혀, 분양대금 표와 발코니 확장 대금
+    표가 한 표에 섞입니다. 표째로는 가를 수 없으므로 줄 단위로 제목을 답니다."""
+    try:
+        heads = sorted((line['bottom'], line['text'].strip())
+                       for line in pdf_page.extract_text_lines() if '■' in line.get('text', ''))
+    except Exception:
+        return []
+    titles = []
+    for row in table.rows:
+        above = [text for bottom, text in heads if bottom <= row.bbox[1] + 2]
+        titles.append(above[-1] if above else '')
+    return titles
 
 
 def prepare_documents(bundle, repo):

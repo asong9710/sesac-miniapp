@@ -1,4 +1,5 @@
 """공고 상태별 요약 일치율과 상세·판단 근거의 조건 표시를 검사합니다."""
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase, mock
@@ -35,8 +36,6 @@ class MatchPresentationTests(TestCase):
         verdict = self.scope["verdict_markup"](review(FAIL, [OK]*8+[NO]), self.row)
         self.assertIn("신청 자격", verdict)
         self.assertIn("조건 미충족", verdict)
-        self.assertIn('class="ev-ring"', verdict)
-        self.assertIn('aria-label="조건 일치 91%"', verdict)
         self.assertIn("소득 기준 50% 원문 확인", verdict)
 
     def test_unverified_eligibility_stays_unverified_when_preferences_all_match(self):
@@ -44,13 +43,12 @@ class MatchPresentationTests(TestCase):
         self.assertIn("원문 확인 필요", html)
         self.assertIn("희망 조건", html)
         self.assertIn("2/2", html)
-        self.assertIn('aria-label="조건 일치 100%"', html)
-        self.assertIn('class="ev-ring"', html)
         self.assertIn("당첨 확률", html)
 
-    def test_dialog_ring_counts_unknown_qualification_and_preference_items(self):
-        html = self.scope["verdict_markup"](review(REVIEW, [OK, OK, CHECK]), dict(self.row, missing=["월세"]))
-        self.assertIn('aria-label="조건 일치 60%"', html)
+    def test_match_percent_counts_unknown_qualification_and_preference_items(self):
+        checked, row = review(REVIEW, [OK, OK, CHECK]), dict(self.row, missing=["월세"])
+        self.assertEqual(self.scope["match_percent"](checked, row)[0], 60)
+        html = self.scope["verdict_markup"](checked, row)
         self.assertIn("추가 입력 필요", html)
 
     def test_preference_order_ignores_how_many_eligibility_checks_were_available(self):
@@ -102,37 +100,81 @@ class MatchPresentationTests(TestCase):
         app = card_app("single")
         self.assertFalse(app.exception)
         html = markup(app)
-        self.assertIn("신청 자격", html)
         self.assertIn("조건 일치 <b>100%</b>", html)
         self.assertNotIn("희망 조건 <b>", html)
-        app.button(key="open"+app.session_state.fixture_key).click().run()
+        # 신청 자격과 희망 조건 막대는 "상세" 팝업의 자격 탭에 있습니다.
+        app.button(key="why"+app.session_state.fixture_key).click().run()
         self.assertFalse(app.exception)
         html = markup(app)
         self.assertIn("신청 자격 1/1", html)
         self.assertIn("희망 조건 1/1", html)
         self.assertEqual(html.count('class="segs"'), 2)
 
-    def test_summary_percentage_is_only_shown_for_available_or_check_needed_notices(self):
+    def test_summary_percentage_is_only_shown_for_available_notices(self):
+        # 그 %는 희망 조건까지 함께 센 값이라, 자격을 못 가린 공고에 100%가 붙을 수 있습니다.
+        # 판정 바로 옆에서 읽히면 숫자가 판정을 뒤집는 것처럼 보여, 지원 가능에만 답니다.
         badge = self.scope.get("card_match_badge", self.scope["match_badge"])
-        for status in (PASS, REVIEW, MANUAL):
+        html = badge(review(PASS, [OK, OK, CHECK]), dict(self.row, missing=["월세"]))
+        self.assertIn("조건 일치 <b>60%</b>", html)
+        self.assertIn("당첨 확률", html)
+        for status in (REVIEW, MANUAL, FAIL):
             with self.subTest(status=status):
-                html = badge(review(status, [OK, OK, CHECK]), dict(self.row, missing=["월세"]))
-                self.assertIn("조건 일치 <b>60%</b>", html)
-                self.assertIn("당첨 확률", html)
-        self.assertEqual(badge(review(FAIL, [OK, NO]), self.row), "")
+                self.assertEqual(badge(review(status, [OK, OK, CHECK]),
+                                       dict(self.row, missing=["월세"])), "")
         qualified_failure = dict(review(MANUAL, [OK]), qualification_status=FAIL)
         self.assertEqual(badge(qualified_failure, self.row), "")
 
     def test_failed_notice_hides_summary_match_but_keeps_both_detail_bars(self):
         app = card_app("single", status=FAIL)
         self.assertFalse(app.exception)
-        self.assertIn("지원 불가", markup(app))
+        # 지원 불가는 까닭만 적은 작은 카드로 둡니다.
+        self.assertIn('class="m-card sm"', markup(app))
+        self.assertIn('class="m-why"', markup(app))
         self.assertNotIn('class="match-count"', markup(app))
-        app.button(key="open"+app.session_state.fixture_key).click().run()
+        app.button(key="why"+app.session_state.fixture_key).click().run()
         self.assertFalse(app.exception)
         self.assertIn("신청 자격 1/1", markup(app))
         self.assertIn("희망 조건 1/1", markup(app))
         self.assertEqual(markup(app).count('class="segs"'), 2)
+
+    def test_card_lines_say_deadline_reason_and_next_step(self):
+        self.scope["state"] = {}
+        now = date(2026, 12, 30)
+        self.scope["today"] = lambda: now
+        due = self.scope["rent_due"]
+        self.assertEqual(due(dict(state="접수 중", end=date(2026, 12, 30))), ("오늘 마감", "hot"))
+        self.assertEqual(due(dict(state="접수 중", end=date(2026, 12, 31))), ("내일 마감", "hot"))
+        self.assertEqual(due(dict(state="접수 중", end=date(2027, 3, 31))), ("3월 31일 마감", ""))
+        self.assertEqual(due(dict(state="접수 예정", start=date(2027, 1, 4))), ("5일 뒤 시작", ""))
+        self.assertEqual(due(dict(state="접수 중", end=None)), ("일정 확인", ""))
+        reason = self.scope["card_reason"]
+        self.assertEqual(reason(dict(status=FAIL, summary="자녀 조건이 기준과 맞지 않아 여기서 제외합니다.")),
+                         "자녀 조건이 기준과 맞지 않아요")
+        self.assertEqual(reason(dict(status=FAIL)), "입력한 조건이 공급 대상과 맞지 않아요")
+        self.assertEqual(self.scope["card_todo"](dict(status=MANUAL, checks=[]), {}), "공고문에서 자격 기준을 확인해 주세요")
+
+    def test_detail_summary_explains_verdict_and_compares_each_item(self):
+        verdict, checks = self.scope["detail_verdict"], self.scope["detail_checks"]
+        html = verdict(review(REVIEW, [OK, CHECK]), {})
+        self.assertIn("1가지만 확인하면 돼요", html)
+        self.assertIn("자격 항목 0 항목은 입력한 조건과 맞아요. 자격 항목 1 항목은 더 확인해 주세요.", html)
+        self.assertIn("지금 조건으로 신청할 수 있어요", verdict(review(PASS, [OK]), {}))
+        self.assertIn("지금 조건으로는 신청할 수 없어요", verdict(review(FAIL, [OK, NO]), {}))
+        self.assertIn("공고문을 직접 확인해 주세요", verdict(review(MANUAL), {}))
+        self.assertIn("아직 판정하지 않았어요", verdict(review(MANUAL), dict(verification=dict(status="pending"))))
+        html = checks(review(REVIEW, [OK, CHECK, NO]))
+        for tone in ("ok", "warn", "bad"):
+            self.assertEqual(html.count(f'<li class="{tone}">'), 1)
+        self.assertIn("<span>원문 기준</span><em>시험 입력</em>", html)
+        self.assertIn("아직 읽지 못해 비교하지 않았어요", checks(review(MANUAL)))
+
+    def test_detail_steps_use_pages_and_dates_from_the_notice(self):
+        self.scope["state"] = {}
+        row = dict(state="접수 예정", start=date(2027, 1, 4), end=date(2027, 1, 6))
+        html = self.scope["detail_steps"]({}, review(REVIEW, [OK, CHECK]), row, [])
+        self.assertIn("공고문 1쪽", html)
+        self.assertIn("1월 4일 ~ 1월 6일", html)
+        self.assertNotIn("준비해요", html)  # 읽은 서류가 없으면 적지 않습니다.
 
     def test_detail_bars_keep_matched_unknown_and_failed_items_for_every_status(self):
         for status in (PASS, REVIEW, MANUAL, FAIL):
@@ -148,12 +190,14 @@ class MatchPresentationTests(TestCase):
     def test_unknown_rent_keeps_qualification_filter_badge_and_summary_consistent(self):
         app = AppTest.from_string('''
 from pathlib import Path
+from datetime import date
 import streamlit as st
 from test_notice_cards import card_data
 root = Path.cwd()
 scope = {"__file__":str(root / "app.py"), "__name__":"분리표시검사"}
 exec(compile((root / "app.py").read_text().split("# 바꿀 자리: 화면 글")[0], "app.py", "exec"), scope)
 scope["state"] = st.session_state
+scope["today"] = lambda: date(2026, 12, 18)
 # 카드 입지 칸은 시험에서 주변을 실제로 조회하지 않게 막아 둬요.
 scope["analyze"] = lambda address, point=None: dict(error="시험에서는 조회하지 않아요")
 n, rows, review, filters = card_data("single")
@@ -171,24 +215,18 @@ scope["results"]()
         self.assertIn("지원 가능 1", app.segmented_control(key="status_filter").options)
         html = markup(app)
         self.assertIn("조건 일치 <b>67%</b>", html)
-        self.assertIn("입력한 조건으로 자격을 충족해요.", html)
+        # 한 줄 요약 문장은 "상세" 팝업으로 옮겼고, 목록은 판정별 묶음 제목으로 나눕니다.
+        self.assertIn("지원할 수 있는 공고 <em>1</em>", html)
         app.segmented_control(key="status_filter").set_value("지원 가능").run()
         self.assertFalse(app.exception)
         self.assertIn("화면 검사 공고", markup(app))
 
-    def test_saved_qualification_is_independent_of_unknown_rent(self):
-        notice, rows, checked, _ = card_data("single")
+    def test_qualification_is_independent_of_unknown_rent(self):
+        # 비교 화면을 걷어내어, 월세를 모르는 행의 자격 판정을 판정 함수에서 바로 봅니다.
+        _, rows, checked, _ = card_data("single")
         row = dict(rows[0], missing=["월세"])
-        row["review"] = result_for_row(row, checked)
-        self.scope["state"].saved = {"1": (notice["notice_id"], notice["title"], notice["notice_url"], row)}
-        self.scope["state"].geo = {}
-        ui = mock.MagicMock()
-        ui.button.return_value = False  # 모두 비우기·비교에서 빼기를 누르지 않은 화면
-        with mock.patch.dict(self.scope, st=ui):
-            self.scope["favorites"]()
-        data = ui.dataframe.call_args.args[0]
-        saved = next(item for item in data if item["비교 항목"] == "저장 당시 자격")
-        self.assertEqual(saved["주택 1"], "지원 가능")
+        status = self.scope["qualification_status"](result_for_row(row, checked))
+        self.assertEqual(self.scope["BADGES"][status], "지원 가능")
 
 
 class ResultQualityTests(TestCase):
@@ -198,8 +236,9 @@ class ResultQualityTests(TestCase):
 
     def test_sort_uses_the_same_percent_as_the_card(self):
         # 희망 조건(접수 중 공고)만 보면 둘 다 100%라 같지만, 카드의 조건 일치 %는 자격 항목까지 합쳐 달라요.
-        low = review(REVIEW, [CHECK, CHECK, CHECK, CHECK, OK])
-        high = review(REVIEW, [OK, OK, OK, CHECK, OK])
+        # 카드에 %가 붙는 것은 지원 가능뿐이라, 띠와 카드를 견주려면 지원 가능으로 둡니다.
+        low = review(PASS, [CHECK, CHECK, CHECK, CHECK, OK])
+        high = review(PASS, [OK, OK, OK, CHECK, OK])
         self.assertEqual(self.scope["match_rate"](low, self.row), self.scope["match_rate"](high, self.row))
         self.assertGreater(self.scope["match_percent"](high, self.row)[0], self.scope["match_percent"](low, self.row)[0])
         self.assertIn(f'조건 일치 <b>{self.scope["match_percent"](high, self.row)[0]}%</b>',

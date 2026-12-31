@@ -68,3 +68,53 @@ def test_comparison_lists_real_buildings_and_never_calls_difference_profit():
     assert [x['name'] for x in result['nearby_apartments']]==['비교단지']
     assert result['nearby_apartments'][0]['date']=='2026-06-01'
     assert '확정 수익이 아닙니다' in result['limitations']
+
+
+def test_market_accepts_eup_myeon_rows_that_carry_village_name():
+    # 읍·면 지역 실거래는 동 이름이 "진위면 갈곶리"처럼 리까지 붙어 옵니다.
+    from subscription_market import compare_transactions
+    row={'district':'진위면 갈곶리','area':59.8,'build_year':2024,'date':'2026-10-01','price_won':400000000,'name':'가'}
+    other={**row,'district':'진위동'}
+    target={'comparison':{'area':59.8,'build_year':2027,'districts':['진위면']}}
+    assert compare_transactions([row]*3,target,date(2026,12,30))['scope']=='법정동'
+    # 다른 동 거래는 같은 동으로 세지 않고, 넓힌 비교로만 쓰입니다.
+    assert compare_transactions([other]*3,target,date(2026,12,30))['scope']=='시군구'
+
+
+def test_location_falls_back_to_complex_name_only_when_it_points_to_one_address(monkeypatch):
+    # 공고 지번이 지도에 없으면 단지 이름으로 찾되, 같은 구의 한 주소로 모일 때만 씁니다.
+    import surroundings
+    from subscription_location import _named_candidates
+    one=[{'address':'서울 영등포구 영등포로11길 19 (영등포자이디그니티아파트)','point':(37.5,126.8)},
+         {'address':'서울 영등포구 영등포로11길 19 (영등포자이디그니티아파트 정문)','point':(37.5,126.8)}]
+    monkeypatch.setattr(surroundings,'kakao_candidates',lambda _: one)
+    found=_named_candidates('영등포자이 디그니티(조합원 취소분)','서울특별시 영등포구 양평동1가 265-1 일원')
+    assert found==[one[0]]
+    split=one+[{'address':'서울 영등포구 다른로 3 (영등포자이디그니티아파트)','point':(37.6,126.9)}]
+    monkeypatch.setattr(surroundings,'kakao_candidates',lambda _: split)
+    assert _named_candidates('영등포자이 디그니티','서울특별시 영등포구 양평동1가 265-1') == []
+    assert _named_candidates('영등포자이 디그니티','서울특별시 마포구 양평동1가 265-1') == []
+
+
+def test_market_widens_from_dong_to_adjacent_dong_to_county_within_12_months():
+    # 같은 법정동 → 인접 법정동 → 같은 시·군·구 순으로, 모두 최근 12개월에서 3건이 모이는 첫 범위를 씁니다.
+    from subscription_market import compare_transactions
+    base={'area':59.8,'build_year':2024,'price_won':400000000,'name':'가','date':'2026-10-01'}
+    target={'comparison':{'area':59.8,'build_year':2027,'districts':['장안동'],'lawd_code':'11230',
+                          'neighbors':[{'lawd_code':'11230','district':'답십리동'},{'lawd_code':'11050','district':'용답동'}]}}
+    day=date(2026,12,30)
+    home=[{**base,'district':'장안동','lawd_code':'11230'}]
+    near=[{**base,'district':'용답동','lawd_code':'11050'}]
+    county=[{**base,'district':'이문동','lawd_code':'11230'}]
+    old_home=[{**base,'district':'장안동','lawd_code':'11230','date':'2025-06-01'}]
+    r=compare_transactions(home*3+near*3,target,day)
+    assert (r['scope'],r['scope_label'])==('법정동','같은 법정동')
+    r=compare_transactions(old_home*3+near*3,target,day)
+    assert r['scope']=='인접동' and r['scope_label']=='인접 법정동(답십리동·용답동)'
+    assert r['limitations'].startswith('인접 법정동(답십리동·용답동)의 신고 거래')
+    # 다른 시·군·구의 같은 이름 동은 인접 동으로 세지 않습니다.
+    twin=[{**base,'district':'용답동','lawd_code':'41220'}]
+    r=compare_transactions(home+twin*3+county*2,target,day)
+    assert (r['scope'],r['status'])==('시군구','verified') and r['scope_label']=='같은 시·군·구'
+    r=compare_transactions(old_home*3+county*2,target,day)
+    assert (r['status'],r['period_months'])==('needs_source',12)

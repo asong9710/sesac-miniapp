@@ -1,0 +1,2197 @@
+{
+  "schema_version": 1,
+  "scope": "표에서 지정한 조건의 추출 평가. verified/conflict/not_applicable은 각 조건의 기대 상태이며 공고 전체 공개 상태와 별개다.",
+  "documents": {
+    "lease1": {
+      "title": "신혼·신생아 전세임대Ⅰ",
+      "document_sha256": "6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1",
+      "path": "data/notice_sources/6f0296b0b3c67b7bc0ae4a1b2d4ee7260145196e7126248719fb9971e5c05cd1.pdf",
+      "pages": 15
+    },
+    "lease2": {
+      "title": "신혼·신생아 전세임대Ⅱ",
+      "document_sha256": "a4c7c51976edf6528dc0b645b69ea1757f4975909b923fcb2970dcc252af4440",
+      "path": "data/notice_sources/a4c7c51976edf6528dc0b645b69ea1757f4975909b923fcb2970dcc252af4440.pdf",
+      "pages": 15
+    },
+    "youth": {
+      "title": "[정정] 경기남부 청년 매입임대",
+      "document_sha256": "e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc",
+      "path": "data/notice_sources/e327d37ee9cb641ede05c9387f9ddd3c2504ded8b8f603d9d1df1b548a65fecc.pdf",
+      "pages": 27
+    },
+    "cheonggye": {
+      "title": "청계 노르웨이숲(15차) 무순위",
+      "document_sha256": "d4b6367cbdac4ba3059a4e8c860347d8b04c53dfc836617350bcadd55079a814",
+      "path": "data/notice_sources/d4b6367cbdac4ba3059a4e8c860347d8b04c53dfc836617350bcadd55079a814.pdf",
+      "pages": 16
+    },
+    "yeongdeungpo": {
+      "title": "영등포자이 디그니티(조합원 취소분)",
+      "document_sha256": "b500027a14e3212ac322d5b62590adef35ffaaacfefe62021bd17bb4a15187c8",
+      "path": "data/notice_sources/b500027a14e3212ac322d5b62590adef35ffaaacfefe62021bd17bb4a15187c8.pdf",
+      "pages": 23
+    },
+    "jinwi": {
+      "title": "진위역 서희스타힐스 더 파크뷰(조합원 취소분)",
+      "document_sha256": "aa199355a7d5b86469a549a755cf58d15201fd7d0d06994cced9cdd2f3e3c348",
+      "path": "data/notice_sources/aa199355a7d5b86469a549a755cf58d15201fd7d0d06994cced9cdd2f3e3c348.pdf",
+      "pages": 67
+    }
+  },
+  "evidence": {
+    "lease1-scope": {
+      "document": "lease1",
+      "pdf_page": 1,
+      "quotes": [
+        "신청일 기준 아래의 순위",
+        "70%(본인과 배우자가 모두 소득이 있는 경우 90%) 이하"
+      ]
+    },
+    "lease1-header": {
+      "document": "lease1",
+      "pdf_page": 2,
+      "quotes": [
+        "구분 2인가구 3인가구 4인가구 5인가구 6인가구 7인가구 8인가구",
+        "2인가구는 10%p 가산한 금액임",
+        "전원(태아 포함)",
+        "세전금액"
+      ]
+    },
+    "lease1-70": {
+      "document": "lease1",
+      "pdf_page": 2,
+      "quotes": [
+        "70% 4,693,016 5,717,900 6,161,541 6,528,890 6,934,384 7,339,879 7,745,373"
+      ]
+    },
+    "lease1-90": {
+      "document": "lease1",
+      "pdf_page": 2,
+      "quotes": [
+        "90% 5,866,270 7,351,586 7,921,982 8,394,287 8,915,637 9,436,987 9,958,337"
+      ]
+    },
+    "lease2-scope": {
+      "document": "lease2",
+      "pdf_page": 2,
+      "quotes": [
+        "신청일 기준 아래의 순위",
+        "130% 이하(본인과 배우자 모두 소득이 있는 경우 200% 이하)"
+      ]
+    },
+    "lease2-header": {
+      "document": "lease2",
+      "pdf_page": 2,
+      "quotes": [
+        "구분 2인가구 3인가구 4인가구 5인가구 6인가구 7인가구 8인가구",
+        "2인가구는 10%p 가산한 금액임",
+        "전원(태아 포함)",
+        "세전금액"
+      ]
+    },
+    "lease2-130": {
+      "document": "lease2",
+      "pdf_page": 2,
+      "quotes": [
+        "130% 8,212,778 10,618,958 11,442,863 12,125,081 12,878,142 13,631,203 14,384,265"
+      ]
+    },
+    "lease2-200": {
+      "document": "lease2",
+      "pdf_page": 2,
+      "quotes": [
+        "200% 12,319,167 16,336,858 17,604,404 18,653,970 19,812,526 20,971,082 22,129,638"
+      ]
+    },
+    "youth-2": {
+      "document": "youth",
+      "pdf_page": 4,
+      "quotes": [
+        "2순위",
+        "본인과 부모의 월평균소득",
+        "100% 이하",
+        "- (1인) 4,576,036원, (2인) 6,452,897원, (3인) 8,168,429원",
+        "1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액"
+      ]
+    },
+    "youth-3": {
+      "document": "youth",
+      "pdf_page": 4,
+      "quotes": [
+        "3순위",
+        "본인의 월평균소득",
+        "100% 이하",
+        "- (1인) 4,576,036원",
+        "1인가구는 20%p, 2인가구는 10%p 가산 적용한 금액"
+      ]
+    },
+    "youth-1": {
+      "document": "youth",
+      "pdf_page": 4,
+      "quotes": [
+        "1순위 수급자 등 자격 확인"
+      ]
+    },
+    "cheonggye-head": {
+      "document": "cheonggye",
+      "pdf_page": 3,
+      "quotes": [
+        "■ 공급금액 표",
+        "39 10 101동, 104동",
+        "계약금(10%) 중도금(60%) 잔금(30%)",
+        "1차 2차 1회(10%)",
+        "입주지정일",
+        "계약일로부터 30일이내 2027-04-26 2027-07-26 2027-12-28",
+        "중도금 일정은 당사의 일정 조율에 따라 변경될 수 있습니다.",
+        "2028년 07월 예정(정확한 입주일자는 추후 통보함)"
+      ]
+    },
+    "cheonggye-6": {
+      "document": "cheonggye",
+      "pdf_page": 3,
+      "quotes": [
+        "6~7층 4 192,029,587 536,230,413 728,260,000 20,000,000 52,826,000 72,826,000 72,826,000 72,826,000 72,826,000 72,826,000 72,826,000 218,478,000"
+      ]
+    },
+    "cheonggye-8": {
+      "document": "cheonggye",
+      "pdf_page": 3,
+      "quotes": [
+        "8~12층 2 192,029,587 546,230,413 738,260,000 20,000,000 53,826,000 73,826,000 73,826,000 73,826,000 73,826,000 73,826,000 73,826,000 221,478,000"
+      ]
+    },
+    "cheonggye-14": {
+      "document": "cheonggye",
+      "pdf_page": 3,
+      "quotes": [
+        "14~17층 4 192,029,587 556,230,413 748,260,000 20,000,000 54,826,000 74,826,000 74,826,000 74,826,000 74,826,000 74,826,000 74,82600 224,478,000"
+      ]
+    },
+    "yeongdeungpo-head": {
+      "document": "yeongdeungpo",
+      "pdf_page": 6,
+      "quotes": [
+        "■ 공급금액 표",
+        "분양가격 계약금(10%) 잔금(90%)",
+        "지정된 계약일에 계약금을 납부",
+        "실입주일 또는 키불출일 중 빠른 날짜"
+      ]
+    },
+    "yeongdeungpo-59A": {
+      "document": "yeongdeungpo",
+      "pdf_page": 6,
+      "quotes": [
+        "59A 102동 3404호 1 1,305,808,000 528,192,000 1,834,000,000 183,400,000 1,650,600,000"
+      ]
+    },
+    "yeongdeungpo-59C": {
+      "document": "yeongdeungpo",
+      "pdf_page": 6,
+      "quotes": [
+        "59C 104동 2703호 1 1,305,808,000 528,192,000 1,834,000,000 183,400,000 1,650,600,000"
+      ]
+    },
+    "yeongdeungpo-84A": {
+      "document": "yeongdeungpo",
+      "pdf_page": 6,
+      "quotes": [
+        "84A 103동 2103호 1 1,704,528,000 689,472,000 2,394,000,000 239,400,000 2,154,600,000"
+      ]
+    },
+    "yeongdeungpo-84B": {
+      "document": "yeongdeungpo",
+      "pdf_page": 6,
+      "quotes": [
+        "84B 102동 3002호 1 1,670,352,000 675,648,000 2,346,000,000 234,600,000 2,111,400,000"
+      ]
+    },
+    "jinwi-head": {
+      "document": "jinwi",
+      "pdf_page": 7,
+      "quotes": [
+        "■ 공급금액 표",
+        "분양가격 계약금(10%) 중도금(60%) 잔 금(30%)",
+        "계약시 2027.02.27. 입주지정일",
+        "59A",
+        "102,103,104동",
+        "1,4호 라인",
+        "112, 116동",
+        "1호 라인"
+      ]
+    },
+    "jinwi-59A-5": {
+      "document": "jinwi",
+      "pdf_page": 7,
+      "quotes": [
+        "5~9층 1 129,069,809 336,930,191 466,000,000 46,600,000 46,600,000 46,600,000 46,600,000 46,600,000 46,600,000 46,600,000 139,800,000"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "lease1-70-2",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 2,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 70,
+        "included_bonus_pp": 10
+      },
+      "expected": {
+        "state": "verified",
+        "value": 4693016,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-70"
+      ]
+    },
+    {
+      "id": "lease1-70-3",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 3,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 70,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 5717900,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-70"
+      ]
+    },
+    {
+      "id": "lease1-70-4",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 4,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 70,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 6161541,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-70"
+      ]
+    },
+    {
+      "id": "lease1-70-5",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 5,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 70,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 6528890,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-70"
+      ]
+    },
+    {
+      "id": "lease1-70-6",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 6,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 70,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 6934384,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-70"
+      ]
+    },
+    {
+      "id": "lease1-70-7",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 7,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 70,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 7339879,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-70"
+      ]
+    },
+    {
+      "id": "lease1-70-8",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 8,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 70,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 7745373,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-70"
+      ]
+    },
+    {
+      "id": "lease1-90-2",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 2,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 90,
+        "included_bonus_pp": 10
+      },
+      "expected": {
+        "state": "verified",
+        "value": 5866270,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-90"
+      ]
+    },
+    {
+      "id": "lease1-90-3",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 3,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 90,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 7351586,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-90"
+      ]
+    },
+    {
+      "id": "lease1-90-4",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 4,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 90,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 7921982,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-90"
+      ]
+    },
+    {
+      "id": "lease1-90-5",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 5,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 90,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 8394287,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-90"
+      ]
+    },
+    {
+      "id": "lease1-90-6",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 6,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 90,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 8915637,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-90"
+      ]
+    },
+    {
+      "id": "lease1-90-7",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 7,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 90,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 9436987,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-90"
+      ]
+    },
+    {
+      "id": "lease1-90-8",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 8,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 90,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 9958337,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease1-scope",
+        "lease1-header",
+        "lease1-90"
+      ]
+    },
+    {
+      "id": "lease2-130-2",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 2,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 130,
+        "included_bonus_pp": 10
+      },
+      "expected": {
+        "state": "verified",
+        "value": 8212778,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-130"
+      ]
+    },
+    {
+      "id": "lease2-130-3",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 3,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 130,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 10618958,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-130"
+      ]
+    },
+    {
+      "id": "lease2-130-4",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 4,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 130,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 11442863,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-130"
+      ]
+    },
+    {
+      "id": "lease2-130-5",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 5,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 130,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 12125081,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-130"
+      ]
+    },
+    {
+      "id": "lease2-130-6",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 6,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 130,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 12878142,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-130"
+      ]
+    },
+    {
+      "id": "lease2-130-7",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 7,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 130,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 13631203,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-130"
+      ]
+    },
+    {
+      "id": "lease2-130-8",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 8,
+        "income_band": "기본",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 130,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 14384265,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-130"
+      ]
+    },
+    {
+      "id": "lease2-200-2",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 2,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 200,
+        "included_bonus_pp": 10
+      },
+      "expected": {
+        "state": "verified",
+        "value": 12319167,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-200"
+      ]
+    },
+    {
+      "id": "lease2-200-3",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 3,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 200,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 16336858,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-200"
+      ]
+    },
+    {
+      "id": "lease2-200-4",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 4,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 200,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 17604404,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-200"
+      ]
+    },
+    {
+      "id": "lease2-200-5",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 5,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 200,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 18653970,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-200"
+      ]
+    },
+    {
+      "id": "lease2-200-6",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 6,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 200,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 19812526,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-200"
+      ]
+    },
+    {
+      "id": "lease2-200-7",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 7,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 200,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 20971082,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-200"
+      ]
+    },
+    {
+      "id": "lease2-200-8",
+      "field": "monthly_income",
+      "scope": {
+        "household_size": 8,
+        "income_band": "본인·배우자 모두 소득 있음",
+        "subject": "해당 세대",
+        "as_of": "신청일",
+        "base_percent": 200,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 22129638,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "lease2-scope",
+        "lease2-header",
+        "lease2-200"
+      ]
+    },
+    {
+      "id": "youth-2-1",
+      "field": "monthly_income",
+      "scope": {
+        "rank": 2,
+        "subject": "본인과 부모",
+        "household_size": 1,
+        "included_bonus_pp": 20
+      },
+      "expected": {
+        "state": "verified",
+        "value": 4576036,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "youth-2"
+      ]
+    },
+    {
+      "id": "youth-2-2",
+      "field": "monthly_income",
+      "scope": {
+        "rank": 2,
+        "subject": "본인과 부모",
+        "household_size": 2,
+        "included_bonus_pp": 10
+      },
+      "expected": {
+        "state": "verified",
+        "value": 6452897,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "youth-2"
+      ]
+    },
+    {
+      "id": "youth-2-3",
+      "field": "monthly_income",
+      "scope": {
+        "rank": 2,
+        "subject": "본인과 부모",
+        "household_size": 3,
+        "included_bonus_pp": 0
+      },
+      "expected": {
+        "state": "verified",
+        "value": 8168429,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "youth-2"
+      ]
+    },
+    {
+      "id": "youth-3-1",
+      "field": "monthly_income",
+      "scope": {
+        "rank": 3,
+        "subject": "본인",
+        "household_size": 1,
+        "included_bonus_pp": 20
+      },
+      "expected": {
+        "state": "verified",
+        "value": 4576036,
+        "unit": "원/월",
+        "operator": "<="
+      },
+      "evidence_ids": [
+        "youth-3"
+      ]
+    },
+    {
+      "id": "youth-1-cap",
+      "field": "monthly_income",
+      "scope": {
+        "rank": 1,
+        "criterion": "이 표에 의한 수치 상한"
+      },
+      "expected": {
+        "state": "not_applicable",
+        "value": null,
+        "reason": "수급자 등 자격으로 확인"
+      },
+      "evidence_ids": [
+        "youth-1"
+      ]
+    },
+    {
+      "id": "cheonggye-6-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4
+      },
+      "expected": {
+        "state": "verified",
+        "value": 728260000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "계약금 1차"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 20000000,
+        "unit": "원",
+        "due": "계약시"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "계약금 2차"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 52826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-3",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "중도금 1회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 72826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-4",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "중도금 2회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 72826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-5",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "중도금 3회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 72826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-6",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "중도금 4회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 72826000,
+        "unit": "원",
+        "due": "2027-04-26"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-7",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "중도금 5회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 72826000,
+        "unit": "원",
+        "due": "2027-07-26"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-8",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "중도금 6회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 72826000,
+        "unit": "원",
+        "due": "2027-12-28"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-6-9",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "6~7층",
+        "units": 4,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 218478000,
+        "unit": "원",
+        "due": "입주지정일"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-6"
+      ]
+    },
+    {
+      "id": "cheonggye-8-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2
+      },
+      "expected": {
+        "state": "verified",
+        "value": 738260000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "계약금 1차"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 20000000,
+        "unit": "원",
+        "due": "계약시"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "계약금 2차"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 53826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-3",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "중도금 1회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 73826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-4",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "중도금 2회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 73826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-5",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "중도금 3회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 73826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-6",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "중도금 4회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 73826000,
+        "unit": "원",
+        "due": "2027-04-26"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-7",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "중도금 5회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 73826000,
+        "unit": "원",
+        "due": "2027-07-26"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-8",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "중도금 6회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 73826000,
+        "unit": "원",
+        "due": "2027-12-28"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-8-9",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "8~12층",
+        "units": 2,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 221478000,
+        "unit": "원",
+        "due": "입주지정일"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-8"
+      ]
+    },
+    {
+      "id": "cheonggye-14-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4
+      },
+      "expected": {
+        "state": "verified",
+        "value": 748260000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "계약금 1차"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 20000000,
+        "unit": "원",
+        "due": "계약시"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "계약금 2차"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 54826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-3",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "중도금 1회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 74826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-4",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "중도금 2회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 74826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-5",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "중도금 3회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 74826000,
+        "unit": "원",
+        "due": "계약일로부터 30일 이내"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-6",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "중도금 4회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 74826000,
+        "unit": "원",
+        "due": "2027-04-26"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-7",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "중도금 5회"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 74826000,
+        "unit": "원",
+        "due": "2027-07-26"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-8",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "중도금 6회"
+      },
+      "expected": {
+        "state": "conflict",
+        "value": null,
+        "unit": "원",
+        "due": "2027-12-28",
+        "source_literal": "74,82600",
+        "reason": "원문 금액 표기 불일치. 별도 정정 근거 필요"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "cheonggye-14-9",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "39",
+        "buildings": [
+          101,
+          104
+        ],
+        "floor": "14~17층",
+        "units": 4,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 224478000,
+        "unit": "원",
+        "due": "입주지정일"
+      },
+      "evidence_ids": [
+        "cheonggye-head",
+        "cheonggye-14"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59A-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "59A",
+        "building": 102,
+        "room": 3404
+      },
+      "expected": {
+        "state": "verified",
+        "value": 1834000000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59A-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building": 102,
+        "room": 3404,
+        "installment": "계약금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 183400000,
+        "unit": "원",
+        "due": "지정된 계약일"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59A-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building": 102,
+        "room": 3404,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 1650600000,
+        "unit": "원",
+        "due": "실입주일 또는 키불출일 중 빠른 날"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59A-interim",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building": 102,
+        "room": 3404,
+        "installment": "중도금"
+      },
+      "expected": {
+        "state": "not_applicable",
+        "value": null,
+        "reason": "계약금 10%와 잔금 90%로 구성"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59C-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "59C",
+        "building": 104,
+        "room": 2703
+      },
+      "expected": {
+        "state": "verified",
+        "value": 1834000000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59C"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59C-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59C",
+        "building": 104,
+        "room": 2703,
+        "installment": "계약금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 183400000,
+        "unit": "원",
+        "due": "지정된 계약일"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59C"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59C-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59C",
+        "building": 104,
+        "room": 2703,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 1650600000,
+        "unit": "원",
+        "due": "실입주일 또는 키불출일 중 빠른 날"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59C"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-59C-interim",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59C",
+        "building": 104,
+        "room": 2703,
+        "installment": "중도금"
+      },
+      "expected": {
+        "state": "not_applicable",
+        "value": null,
+        "reason": "계약금 10%와 잔금 90%로 구성"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-59C"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84A-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "84A",
+        "building": 103,
+        "room": 2103
+      },
+      "expected": {
+        "state": "verified",
+        "value": 2394000000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84A-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "84A",
+        "building": 103,
+        "room": 2103,
+        "installment": "계약금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 239400000,
+        "unit": "원",
+        "due": "지정된 계약일"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84A-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "84A",
+        "building": 103,
+        "room": 2103,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 2154600000,
+        "unit": "원",
+        "due": "실입주일 또는 키불출일 중 빠른 날"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84A-interim",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "84A",
+        "building": 103,
+        "room": 2103,
+        "installment": "중도금"
+      },
+      "expected": {
+        "state": "not_applicable",
+        "value": null,
+        "reason": "계약금 10%와 잔금 90%로 구성"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84A"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84B-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "84B",
+        "building": 102,
+        "room": 3002
+      },
+      "expected": {
+        "state": "verified",
+        "value": 2346000000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84B"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84B-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "84B",
+        "building": 102,
+        "room": 3002,
+        "installment": "계약금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 234600000,
+        "unit": "원",
+        "due": "지정된 계약일"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84B"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84B-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "84B",
+        "building": 102,
+        "room": 3002,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 2111400000,
+        "unit": "원",
+        "due": "실입주일 또는 키불출일 중 빠른 날"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84B"
+      ]
+    },
+    {
+      "id": "yeongdeungpo-84B-interim",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "84B",
+        "building": 102,
+        "room": 3002,
+        "installment": "중도금"
+      },
+      "expected": {
+        "state": "not_applicable",
+        "value": null,
+        "reason": "계약금 10%와 잔금 90%로 구성"
+      },
+      "evidence_ids": [
+        "yeongdeungpo-head",
+        "yeongdeungpo-84B"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-sum",
+      "field": "price",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1
+      },
+      "expected": {
+        "state": "verified",
+        "value": 466000000,
+        "unit": "원"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-1",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "계약금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 46600000,
+        "unit": "원",
+        "due": "계약시"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-2",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "중도금 1번째 열"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 46600000,
+        "unit": "원",
+        "due": "2027-02-27"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-3",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "중도금 2번째 열"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 46600000,
+        "unit": "원",
+        "due": "2027-02-27"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-4",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "중도금 3번째 열"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 46600000,
+        "unit": "원",
+        "due": "2027-02-27"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-5",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "중도금 4번째 열"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 46600000,
+        "unit": "원",
+        "due": "2027-02-27"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-6",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "중도금 5번째 열"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 46600000,
+        "unit": "원",
+        "due": "2027-02-27"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-7",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "중도금 6번째 열"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 46600000,
+        "unit": "원",
+        "due": "2027-02-27"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "jinwi-59A-5-8",
+      "field": "payment_amount",
+      "scope": {
+        "unit_type": "59A",
+        "building_lines": "102·103·104동 1·4호 라인 또는 112·116동 1호 라인",
+        "floor": "5~9층",
+        "units": 1,
+        "installment": "잔금"
+      },
+      "expected": {
+        "state": "verified",
+        "value": 139800000,
+        "unit": "원",
+        "due": "입주지정일"
+      },
+      "evidence_ids": [
+        "jinwi-head",
+        "jinwi-59A-5"
+      ]
+    },
+    {
+      "id": "cheonggye-balance-calendar-date",
+      "field": "payment_date",
+      "scope": {
+        "unit_type": "39",
+        "installment": "잔금",
+        "date_kind": "이 공급금액 표에 명시된 확정 연월일"
+      },
+      "expected": {
+        "state": "missing",
+        "value": null,
+        "reason": "입주지정일로만 표시. 입주 예정 월을 확정 납부일로 변환할 수 없음"
+      },
+      "evidence_ids": [
+        "cheonggye-head"
+      ]
+    }
+  ]
+}

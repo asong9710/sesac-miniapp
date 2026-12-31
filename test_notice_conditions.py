@@ -565,3 +565,34 @@ def test_three_installment_rows_preserve_previous_page_type_and_dates():
     doc['pages'][0]['text']='다른 주택형'
     report=notice_conditions.validate_rules(RuleSet(bundle.key,'v',rules,evidence,issues),[doc],required_fields={'payment_amount'})
     assert not report.passed
+
+
+def test_payment_column_period_reads_unspaced_timing():
+    # 열 이름에 띄어쓰기 없이 적힌 납부 시기도 읽습니다(동작 보라매역, 청계 노르웨이숲).
+    from notice_conditions import _column_period
+    assert _column_period('잔금(90%) 계약일로부터30일이내') == '계약일로부터 30일 이내'
+    assert _column_period('계약금(10%) 1차 계약시') == '계약 시'
+    assert _column_period('계약금(10%) 계약체결시') == '계약 시'
+    assert _column_period('잔금(90%) 입주시') == '입주 지정일'
+    assert _column_period('잔금(90%) 계') == ''
+
+
+def test_balance_due_is_taken_from_notice_sentence_when_column_has_none():
+    # 열 이름에 시기가 없으면 공고문 문장에서 잔금 기한을 찾습니다(영등포자이 디그니티).
+    from notice_conditions import _balance_due_from_text
+    move_in = {'pages': [{'text': '계약금 10%, 잔금 90%로 나누어 납부하며, 잔금 90%는 실입주일 또는 키불출일 중 빠른 날짜에 입금하시기 바랍니다.'}]}
+    assert _balance_due_from_text(move_in)[0] == '입주 지정일'
+    days = {'pages': [{'text': '준공이 완료된 단지로 중도금은 없으며, 계약일로부터 30일 이내 잔금을 모두 납부하여야 합니다.'}]}
+    assert _balance_due_from_text(days)[0] == '계약일로부터 30일 이내'
+    assert _balance_due_from_text({'pages': [{'text': '잔금 납부계좌는 별도 안내합니다.'}]}) == (None, None)
+
+
+def test_summary_box_reads_price_cap_too():
+    # 단지 주요정보 상자의 분양가상한제도 표로 읽습니다(진위역 서희스타힐스: 미적용).
+    from notice_conditions import _summary_box_rows
+    table = [['재당첨제한', '전매제한', '거주의무기간', '분양가상한제', '택지유형'],
+             ['없음', '6개월', '없음', '미적용', '민간택지']]
+    page = {'pdf_page': 1, 'summary_tables': [table],
+            'text': '재당첨제한 전매제한 거주의무기간 분양가상한제 택지유형\n없음 6개월 없음 미적용 민간택지'}
+    found = {row['field']: row['value'] for row in _summary_box_rows({'pages': [page]})}
+    assert found['price_cap'] == '미적용' and found['resale_restriction'] == '6개월'

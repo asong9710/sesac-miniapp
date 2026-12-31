@@ -149,3 +149,18 @@ def test_scheduled_sync_fails_if_published_record_cannot_be_read(monkeypatch):
     result=pipeline.sync_subscription_notices(Repo(),date(2026,12,29))
     assert result['results'][0]['status']=='failed'
     assert '저장 확인 실패' in result['results'][0]['issues'][0]
+
+
+def test_category_check_compares_numbers_not_wording():
+    # 세부 유형별 물량은 숫자로 대조합니다. "확인되나 … 미확인"처럼 맞는 문장은 꼴과 상관없이 통과합니다.
+    facts={'facts':{'analysis_scope':{'categories':{'다자녀가구':4,'신혼부부':7}}}}
+    # 물량과 미확인이 다른 절에 있으면 통과합니다(장안 솔렌시아가 이 문장으로 세 번 보류됐습니다).
+    for text in ('특별공급 세부 유형별 물량과 조건은 확인되나 당첨 세대의 층 배정은 미확인',
+                 '세부 유형별 물량(다자녀 4, 신혼부부 7)은 공고대로이고 층 배정은 미확인',
+                 '세부 유형별 물량은 공고대로이지만 층 배정은 확인되지 않음'):
+        assert not scope_issues({**facts,'summary':text},[],{'items':[]}), text
+    # 물량 자체를 미확인이라 하면 잡고, 확인된 숫자를 함께 돌려줍니다.
+    vague=scope_issues({**facts,'summary':'세부 유형별 물량과 층 배정 미확인 사항을 확인해야 함'},[],{'items':[]})
+    assert vague and '다자녀가구 4세대' in vague[0]
+    issue=scope_issues({**facts,'summary':'다자녀가구 4세대, 신혼부부 8세대'},[],{'items':[]})
+    assert issue and '신혼부부 8세대(확인 값 7세대)' in issue[0] and '다자녀가구 4세대' in issue[0]

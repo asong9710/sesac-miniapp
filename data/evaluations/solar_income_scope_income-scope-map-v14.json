@@ -1,0 +1,307 @@
+{
+  "prompt_version": "income-scope-map-v14",
+  "pdf_sha256": "8a6023cb889535d1362a8b7915c80d6997281b37048f0ad77ee0af02d58f6a91",
+  "candidate_count": 6,
+  "gold_correct": 0,
+  "rule_count": 6,
+  "rules_verified": true,
+  "cache_replay_ok": false,
+  "calls": [
+    {
+      "role": "mapper",
+      "seconds": 1.507,
+      "usage": {
+        "prompt_tokens": 1783,
+        "completion_tokens": 306,
+        "total_tokens": 2089,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "mappings": [
+          {
+            "threshold_percent": 70,
+            "target_links": [
+              {
+                "route": "2순위",
+                "label": "신생아가구",
+                "profile_requirements": {
+                  "newborn": "예"
+                },
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "2순위"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "신생아가구\n(소득 70% 이하)"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "신청일로부터 최근 2년이내 출산한 자녀(태아, 2년이내 출생한 입양자를 포함)가\n있는 가구 중 해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당\n월평균소득의 70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하,\n자동차 4,542만원 이하)을 충족하는 사람"
+                  }
+                ]
+              },
+              {
+                "route": "3순위",
+                "label": "월평균소득 70% 이하인 자",
+                "profile_requirements": {},
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "3순위"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "월평균소득\n70% 이하인 자"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의\n70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하, 자동차\n4,542만원 이하)을 충족하는 사람"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_issues": []
+    },
+    {
+      "role": "reviewer",
+      "seconds": 1.836,
+      "usage": {
+        "prompt_tokens": 2070,
+        "completion_tokens": 161,
+        "total_tokens": 2231,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "approved": false,
+        "issues": [
+          "2순위 매핑의 profile_requirements에 'newborn': '예' 조건이 포함되어 있으나, 일반 경로에는 general_disability 조건을 붙이지 말고 불필요한 조건 키는 생략해야 하므로 해당 조건 키를 제거해야 합니다.",
+          "2순위의 '신생아가구' 경로는 신청일로부터 최근 2년 이내 출산한 자녀(태아, 2년 이내 출생한 입양자 포함)가 있는 가구라는 프로필 조건을 충족해야 하는데, 제안된 매핑에는 이 조건이 명시적으로 반영되지 않았습니다.",
+          "3순위 매핑은 '월평균소득 70% 이하인 자' 및 자산기준(총자산 34,500만원 이하, 자동차 4,542만원 이하) 충족 조건을 포함하나, 제안된 매핑의 profile_requirements가 비어 있어 대상 조건이 누락되었습니다."
+        ]
+      },
+      "validation_issues": []
+    },
+    {
+      "role": "mapper",
+      "seconds": 0.87,
+      "usage": {
+        "prompt_tokens": 2407,
+        "completion_tokens": 306,
+        "total_tokens": 2713,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "mappings": [
+          {
+            "threshold_percent": 70,
+            "target_links": [
+              {
+                "route": "2순위",
+                "label": "신생아가구",
+                "profile_requirements": {
+                  "newborn": "예"
+                },
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "2순위"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "신생아가구\n(소득 70% 이하)"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "신청일로부터 최근 2년이내 출산한 자녀(태아, 2년이내 출생한 입양자를 포함)가\n있는 가구 중 해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당\n월평균소득의 70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하,\n자동차 4,542만원 이하)을 충족하는 사람"
+                  }
+                ]
+              },
+              {
+                "route": "3순위",
+                "label": "월평균소득 70% 이하인 자",
+                "profile_requirements": {},
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "3순위"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "월평균소득\n70% 이하인 자"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의\n70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하, 자동차\n4,542만원 이하)을 충족하는 사람"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_issues": []
+    },
+    {
+      "role": "reviewer",
+      "seconds": 0.941,
+      "usage": {
+        "prompt_tokens": 2070,
+        "completion_tokens": 66,
+        "total_tokens": 2136,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "approved": false,
+        "issues": [
+          "2순위의 profile_requirements에 'newborn': '예'가 포함되어 있으나, 일반 경로에는 general_disability 조건을 붙이지 말고 불필요한 조건 키는 생략해야 하므로 해당 키는 제거되어야 합니다.",
+          "3순위의 profile_requirements는 빈 객체이므로 불필요한 조건 키가 없습니다."
+        ]
+      },
+      "validation_issues": []
+    },
+    {
+      "role": "mapper",
+      "seconds": 1.623,
+      "usage": {
+        "prompt_tokens": 2312,
+        "completion_tokens": 300,
+        "total_tokens": 2612,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "mappings": [
+          {
+            "threshold_percent": 70,
+            "target_links": [
+              {
+                "route": "2순위",
+                "label": "신생아가구",
+                "profile_requirements": {},
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "2순위"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "신생아가구\n(소득 70% 이하)"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "신청일로부터 최근 2년이내 출산한 자녀(태아, 2년이내 출생한 입양자를 포함)가\n있는 가구 중 해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당\n월평균소득의 70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하,\n자동차 4,542만원 이하)을 충족하는 사람"
+                  }
+                ]
+              },
+              {
+                "route": "3순위",
+                "label": "월평균소득 70% 이하인 자",
+                "profile_requirements": {},
+                "evidence_quotes": [
+                  {
+                    "pdf_page": 1,
+                    "quote": "3순위"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "월평균소득\n70% 이하인 자"
+                  },
+                  {
+                    "pdf_page": 1,
+                    "quote": "해당 세대의 월평균소득이 전년도 도시근로자 가구원수별 가구당 월평균소득의\n70% 이하이며, 국민임대주택의 자산기준*(총자산 34,500만원 이하, 자동차\n4,542만원 이하)을 충족하는 사람"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "validation_issues": []
+    },
+    {
+      "role": "reviewer",
+      "seconds": 1.754,
+      "usage": {
+        "prompt_tokens": 2087,
+        "completion_tokens": 176,
+        "total_tokens": 2263,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "output": {
+        "approved": false,
+        "issues": [
+          "2순위 경로의 프로필 조건이 비어 있어 '신생아가구(소득 70% 이하)' 및 '신청일로부터 최근 2년 이내 출산한 자녀(태아, 2년 이내 출생한 입양자 포함)가 있는 가구'라는 대상 조건이 반영되지 않았습니다. profile_requirements에 해당 조건을 명시해야 합니다.",
+          "3순위 경로는 '월평균소득 70% 이하인 자' 및 자산기준(총자산 34,500만원 이하, 자동차 4,542만원 이하) 충족 조건이 프로필에 반영되지 않았습니다. profile_requirements에 소득 70% 이하 및 자산기준을 명시해야 합니다.",
+          "70% 소득 기준(5,717,900원 등)과 2·3순위 대상 연결의 검증이 완료되지 않았습니다. 소득 기준표와 순위별 대상 조건을 연결한 근거를 명확히 제시해야 합니다."
+        ]
+      },
+      "validation_issues": [
+        "2순위 경로의 신생아 조건이 인용 또는 프로필 조건과 맞지 않습니다.",
+        "70% 대상 연결이 검증되지 않았습니다."
+      ]
+    }
+  ],
+  "total_tokens": 14044,
+  "hold_reasons": [
+    "매핑·검토 에이전트가 최대 3회 안에 모든 대상 연결을 승인하지 못했습니다. 검토 의견: 2순위 경로의 신생아 조건이 인용 또는 프로필 조건과 맞지 않습니다.; 70% 대상 연결이 검증되지 않았습니다.; 2순위 경로의 프로필 조건이 비어 있어 '신생아가구(소득 70% 이하)' 및 '신청일로부터 최근 2년 이내 출산한 자녀(태아, 2년 이내 출생한 입양자 포함)가 있는 가구'라는 대상 조건이 반영되지 않았습니다. profile_requirements에 해당 조건을 명시해야 합니다."
+  ],
+  "passed": false
+}

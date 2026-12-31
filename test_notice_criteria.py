@@ -291,7 +291,7 @@ class HappyNewlywedCriteriaTests(TestCase):
         self.assertEqual(r["status"], PASS)
         self.assertTrue(r["summary"].startswith("신혼부부 기준 예비 비교 통과"))
         income = next(x for x in r["checks"] if x["확인 항목"] == "신혼부부 세대 월평균소득")
-        self.assertEqual(income["공고 기준"], "762.6151만 원 이하 (2인 가구 130%)")
+        self.assertEqual(income["공고 기준"], "762만 6,151원 이하 (2인 가구 130%)")
         self.assertEqual(judge_criteria(self.c, dict(COUPLE, both_earn="아니요"))["status"], FAIL)
 
     def test_birth_bonus_for_three_person_couple(self):

@@ -51,7 +51,7 @@ class GeneralPurchaseTest(unittest.TestCase):
         self.assertIn("자동차 4,542만 원 이하", result["summary"])
         income = next(item for item in result["checks"] if "(50%)" in item["확인 항목"])
         self.assertEqual(income["결과"], "충족")
-        self.assertIn("266.9354만 원 이하", income["공고 기준"])
+        self.assertIn("266만 9,354원 이하", income["공고 기준"])
         self.assertEqual(income["근거"], "PDF 4쪽 · 인쇄 4쪽")
 
     def test_income_and_asset_boundaries(self):

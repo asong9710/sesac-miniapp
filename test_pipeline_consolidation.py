@@ -57,9 +57,12 @@ def test_rental_pipeline_activates_only_agent_approved_rules(tmp_path, monkeypat
     monkeypatch.setattr(rental_pipeline, 'resolve_notice_bundle', lambda notice, repo, **kwargs: repo.get_current_bundle(key))
     monkeypatch.setattr(rental_pipeline, 'prepare_documents', lambda bundle, repo: [])
     monkeypatch.setattr(rental_pipeline, 'get_or_extract_rules', lambda bundle, documents, repo, feedback=None: rules)
-    monkeypatch.setattr(rental_pipeline, 'required_rental_fields', lambda title: [])
+    monkeypatch.setattr(rental_pipeline, 'required_rental_fields', lambda *_: [])
     monkeypatch.setattr(rental_pipeline, 'validate_rules', lambda *args, **kwargs: ValidationReport(True))
     monkeypatch.setattr(rental_pipeline, 'build_rental_rules', lambda bundle, rules: rules)
+    # 이 시험은 승인 공개 연결을 검증한다. 유형별 원문 커버리지는 별도 실제 PDF 시험의 책임이다.
+    monkeypatch.setattr(rental_pipeline, 'build_rental_coverage',
+                        lambda *_:{'program':'승인 연결 시험','publishable':True,'source_unresolved':[]})
     monkeypatch.setattr(rental_pipeline, 'review_rental_rules', lambda draft, facts, bundle: {'approved': True, 'issues': []})
 
     result = rental_pipeline.process_rental_notice({'provider': 'LH', 'notice_id': 'pipeline'}, repo)

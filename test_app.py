@@ -158,21 +158,16 @@ class HouseCardTests(TestCase):
         with mock.patch("housing.fetch_lh_unit_rows", return_value=rows):
             app = input_app(default_timeout=10).run()
             search(app, home_choice="무주택", marriage_choice="미혼")
+            # 상세 팝업의 임대조건 탭에 집별 카드가 처음부터 펼쳐져 있습니다.
             press(app, "자세히")
-            self.assertNotIn("302호", " ".join(h.proto.body for h in app.get("html")))
-            press(app, "주택 목록 2호")
             self.assertFalse(app.exception)
             html = " ".join(h.proto.body for h in app.get("html"))
             # 대표 집 한 채 대신 여러 집 요약과 집별 카드가 나오고, 월세가 낮은 302호가 먼저 옵니다.
             self.assertIn("2호", html)
             self.assertLess(html.index("302호"), html.index("301호"))
-            saves = [b for b in app.button if b.label == "비교에 담기"]
-            self.assertEqual(len(saves), 2)
-            self.assertFalse([b for b in app.button if b.label == "주택 비교에 담기"])
-            saves[0].click().run()
-            next(b for b in app.button if b.label == "비교에 담기").click().run()
-            self.assertEqual(len(app.session_state.saved), 2)
-            self.assertEqual(len([b for b in app.button if b.label == "담음"]), 2)
+            # 집마다 입지 버튼이 서고, 비교 기능을 걷어내어 담기 버튼은 없습니다.
+            self.assertEqual(len([b for b in app.button if b.label == "입지"]), 2)
+            self.assertFalse([b for b in app.button if "담기" in b.label or b.label == "비교"])
 
 
 class AttachmentNameTests(TestCase):
@@ -219,7 +214,7 @@ class SearchTests(TestCase):
         converted = matches(n, dict(f, deposit=6000000), NOW, "추천순")[0]
         self.assertEqual(converted["plan"], "1순위 보증금 전환 계산")
         self.assertEqual((converted["deposit"], converted["rent"]), (4000000, 200000))
-        self.assertEqual(money(235000), "23.5만 원")
+        self.assertEqual(money(235000), "23만 5,000원")
 
     def test_unknown_and_closed(self):
         n = load_notice(group_announcements([dict(ROW, endDe="20261211"), dict(ROW, rentGtn=0)])[0])
@@ -270,7 +265,9 @@ class SearchTests(TestCase):
     @mock.patch("surroundings.locate", return_value=(37.5, 127.0))
     @mock.patch("surroundings.get_json", side_effect=[{}, {"current":{"pm10":1, "pm2_5":1, "time":"2026-12-12T12:00"}}])
     def test_missing_all_facilities(self, api, locate):
-        with mock.patch("surroundings.search_facilities", return_value=({}, {}, False)):
+        with mock.patch("surroundings.kakao_key", return_value=None), \
+                mock.patch("surroundings.air_quality", return_value={"pm10":1}), \
+                mock.patch("surroundings.nearby_facilities", return_value=({}, {}, False)):
             result = analyze("서울특별시 마포구 성암로 28")
         self.assertEqual(result["places"], {})
         self.assertEqual(result["air"]["pm10"], 1)
@@ -278,11 +275,13 @@ class SearchTests(TestCase):
 
 def search(app, income="소득 없음", birth=date(1997, 3, 15), **choices):
     """한 페이지 입력 화면을 채우고 공고 찾기를 누릅니다."""
+    required = {"household_choice":"1인", "marriage_choice":"미혼", "children_choice":"없음"}
+    required.update(choices)
     if birth is not None:
         app.date_input(key="birth").set_value(birth)
     if income is not None:
         app.selectbox(key="income_range").set_value(income)
-    for key, value in choices.items():
+    for key, value in required.items():
         app.segmented_control(key=key).set_value(value)
     next(b for b in app.button if b.label == "지원 가능한 공고 찾기").click().run()
     return app
@@ -296,9 +295,19 @@ def pick_amount(app, key, choice):
     control.set_value(choice).run()
 
 
+# 근거를 카드 위로 올리면서 그 창을 여는 버튼은 '추가 입력'(확인 필요)과
+# '판단 근거 전체'(그 밖)로 갈렸습니다. 시험은 둘 다 '판단 근거'로 부릅니다.
+EVIDENCE_LABELS = ("상세", "판단 근거", "판단 근거 전체", "추가 입력")
+
+
 def press(app, label):
-    # '판단 근거 · 추가 입력'처럼 상태 꼬리가 붙은 버튼도 같은 버튼으로 찾습니다.
-    next(b for b in app.button if b.label == label or b.label.startswith(label + " · ")).click().run()
+    # T4 목록: 카드의 "자세히"와 판단 근거 창이 "상세" 팝업 하나로 합쳐졌습니다.
+    # 집이 여러 곳인 공고의 주택 목록은 팝업의 임대조건 탭에 처음부터 펼쳐져 있습니다.
+    if label.startswith("주택 목록"):
+        return app
+    names = EVIDENCE_LABELS if label in ("판단 근거", "자세히") else (label,)
+    next(b for b in app.button
+         if b.label in names or any(b.label.startswith(x + " · ") for x in names)).click().run()
     return app
 
 
@@ -338,7 +347,7 @@ class OtherRentalTests(TestCase):
         self.assertIn("PDF 3쪽", [c["근거"] for c in one["checks"]])
         over = compare(n, dict(self.profile, monthly=540, assets=20000, car=0))
         self.assertEqual(over["status"], FAIL)
-        self.assertIn("533.8708만 원", over["summary"])
+        self.assertIn("533만 8,708원", over["summary"])
         self.assertEqual(compare(n, dict(self.profile, monthly=400, assets=41800, car=0))["status"], FAIL)
         self.assertEqual(compare(n, dict(self.profile, household=2))["status"], MANUAL)
 
@@ -419,7 +428,7 @@ class HouseholdIncomeTests(TestCase):
         # 맞벌이 3인 가구는 120%(표에 없어 100%에서 계산)라 같은 소득도 충족해요.
         dual = compare(n, dict(p, both_earn="예", household_monthly=820))
         self.assertEqual(dual["status"], PASS)
-        self.assertIn("980.2115만 원", self.income(dual)["공고 기준"])
+        self.assertIn("980만 2,115원", self.income(dual)["공고 기준"])
 
     def test_happy_youth_household_head_uses_size_row(self):
         n = dict(title="행복주택", pages=[
@@ -513,8 +522,8 @@ class ScreenTests(TestCase):
     @mock.patch("eligibility.chat")
     def test_screen(self, chat, pdf, fetch, env):
         app = input_app(default_timeout=10).run()
-        # 필수 입력(생년월일·소득)이 비면 조회와 Solar 호출 없이 안내합니다.
-        search(app, income=None, birth=None)
+        # 필수 입력(지역·가구원 수·혼인 여부·자녀)이 비면 조회와 Solar 호출 없이 안내합니다.
+        search(app, income=None, birth=None, children_choice=None)
         self.assertTrue(app.info)
         fetch.assert_not_called()
         pdf.assert_not_called()
@@ -534,11 +543,8 @@ class ScreenTests(TestCase):
         press(app, "판단 근거")
         self.assertFalse(app.exception)
         self.assertEqual(len(app.dataframe), 0)
-        press(app, "비교")
-        app.segmented_control(key="view").set_value("주택 비교").run()
-        self.assertFalse(app.exception)
-        self.assertEqual(len(app.dataframe), 1)
-        app.segmented_control(key="view").set_value("공고 탐색").run()
+        # 메뉴 이름이 분양 청약이 생기면서 공고 탐색에서 공공임대로 바뀌었습니다.
+        app.segmented_control(key="view").set_value("공공임대").run()
         press(app, "조건 수정")
         self.assertFalse(app.exception)
         self.assertEqual(app.date_input(key="birth").value, date(1997, 3, 15))
@@ -686,7 +692,7 @@ class RecommendationTests(TestCase):
         self.assertEqual((r["status"], r["best_target"]), (PASS, "신혼부부·한부모"))
         self.assertTrue(r["summary"].startswith("신혼부부 기준 예비 비교 통과"))
         income = next(c for c in r["checks"] if c["확인 항목"] == "신혼부부 세대 월평균소득")
-        self.assertEqual((income["공고 기준"], income["근거"]), ("762.6151만 원 이하 (2인 가구 130%)", "PDF 3쪽"))
+        self.assertEqual((income["공고 기준"], income["근거"]), ("762만 6,151원 이하 (2인 가구 130%)", "PDF 3쪽"))
         # 맞벌이가 아니면 2인 110% 기준(645만 원)을 넘어 미충족입니다.
         self.assertEqual(self.newlywed(both_earn="아니요")["status"], FAIL)
 
@@ -869,7 +875,9 @@ class FormChangeTests(TestCase):
         search(app, household_choice="3인", car_choice="있음")
         app.session_state.extras = dict(family_members=3, car=(0, 2000))
         press(app, "조건 수정")
-        search(app)
+        # search 도우미는 가구원 수를 늘 채우므로, 같은 서식이려면 3인을 다시 넣어야 합니다.
+        # 빈 채로 부르면 1인으로 바뀌고, 그때는 짝인 창 답을 지우는 것이 맞는 동작입니다.
+        search(app, household_choice="3인")
         self.assertEqual(app.session_state.extras, dict(family_members=3, car=(0, 2000)))
 
 
@@ -943,9 +951,13 @@ class MatchSortTests(TestCase):
             app = input_app(default_timeout=15).run()
             app.number_input(key="rent").set_value(60.0)
             search(app, home_choice="무주택", marriage_choice="미혼")
-        self.assertIn("조건 일치", "".join(h.proto.body for h in app.get("html")))
+        # 조건 일치 칩은 지원 가능 카드에만 답니다. 여기 두 공고는 자격을 못 가려
+        # 확인 필요로 서므로 칩이 없어야 하고, 정렬은 그래도 일치 개수를 따릅니다.
+        markup = "".join(h.proto.body for h in app.get("html"))
+        self.assertIn("확인 필요", markup)
+        self.assertNotIn('class="match-count"', markup)
         # 같은 판정이면 일치 개수가 많은 공고(월세가 확인된 '가')가 먼저 나옵니다.
-        titles = [h.proto.body for h in app.get("html") if "notice-title" in h.proto.body]
+        titles = [h.proto.body for h in app.get("html") if 'class="m-t"' in h.proto.body]
         self.assertLess(titles.index(next(t for t in titles if TITLE + " 가" in t)),
                         titles.index(next(t for t in titles if TITLE + " 나" in t)))
 
@@ -978,8 +990,11 @@ class ProfileChoiceTests(TestCase):
 
 
 class EnvironmentTabTests(TestCase):
+    # 카카오 지도 키가 있으면 지도가 iframe 이 아니라 스크립트로 그려져서, 대체 지도를 보도록 비웁니다.
+    @mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": ""})
+    @mock.patch("surroundings.kakao_key", return_value=None)
     @mock.patch("surroundings.get_json", return_value={"current":{"pm10":0,"time":"2026-12-12T09:00"}})
-    def test_demo_map_transport_partial_air_and_invalid_address(self, api):
+    def test_demo_map_transport_partial_air_and_invalid_address(self, api, _key):
         app = input_app().run()
         app.segmented_control(key="view").set_value("입지 분석").run()
         self.assertFalse(app.exception)
@@ -1004,7 +1019,9 @@ class EnvironmentTabTests(TestCase):
         self.assertIn("지하철 · 중랑역", map_html)
         self.assertIn("버스 · 휘봉초등학교", map_html)
         self.assertIn("pin-time", map_html)
-        self.assertTrue(any("입지 분석</span>" in h.proto.body for h in app.get("html")))
+        # 공통 머리 H3: 주소를 고르면 그 단지 이름이 한 줄 제목이 됩니다.
+        head = next(el.value for el in app.get("html") if 'class="u-h3"' in el.value)
+        self.assertIn(DEMO, head)
         api.assert_called_once()
         # 주소 직접 입력을 고르면 같은 칸이 비워져 바로 입력할 수 있습니다.
         app.selectbox(key="environment_choice").set_value("주소 직접 입력").run()
@@ -1021,7 +1038,11 @@ class EnvironmentTabTests(TestCase):
             {"tags":{"name":"먼 공원","leisure":"park"},"lat":37.503,"lon":127.0},
             {"tags":{"name":"가까운 공원","leisure":"park"},"center":{"lat":37.501,"lon":127.0}}
         ]},{"current":{}}]
-        with mock.patch("surroundings.search_facilities", return_value=({}, {}, False)):
+        with mock.patch("surroundings.kakao_key", return_value=None), \
+                mock.patch("surroundings.air_quality", return_value={}), \
+                mock.patch("surroundings.nearby_facilities", return_value=(
+                    {"공원":[dict(name="가까운 공원",meters=111,point=(37.501,127.0))]},
+                    {"공원":(37.501,127.0)},False)):
             result = analyze("검색한 단지")
         self.assertEqual(result["places"]["공원"], ("가까운 공원",111))
         self.assertEqual(result["points"]["공원"], (37.501,127.0))
@@ -1044,8 +1065,17 @@ class AddressSearchTests(TestCase):
         dict(display_name="세븐일레븐, 416, 천호대로, 용답동, 성동구, 서울특별시, 대한민국",
              address=dict(house_number="416",road="천호대로"),lat="37.5610227",lon="127.0650984")]
 
+    def setUp(self):
+        # Kakao 주소 검색이 설정되어 있어도 이 클래스는 geocode fixture만 검사합니다.
+        self.kakao_patcher=mock.patch("surroundings.kakao_candidates",return_value=[])
+        self.kakao_patcher.start()
+
+    def tearDown(self):
+        self.kakao_patcher.stop()
+
+    @mock.patch("surroundings.kakao_candidates", return_value=[])
     @mock.patch("surroundings.geocode")
-    def test_short_full_and_no_spaces_find_same_building(self, geocode):
+    def test_short_full_and_no_spaces_find_same_building(self, geocode, _kakao):
         from surroundings import address_candidates
         geocode.return_value = self.records
         for query in ["천호대로 416", "천호대로416", "서울특별시 성동구 천호대로 416"]:
@@ -1053,8 +1083,10 @@ class AddressSearchTests(TestCase):
             self.assertEqual(candidates, [dict(address="서울특별시 성동구 천호대로 416",point=(37.5610467,127.0651701))])
         self.assertEqual(address_candidates("오늘 저녁 메뉴 추천해줘"), [])
 
+    @mock.patch("surroundings.kakao_key", return_value=None)
+    @mock.patch("surroundings.kakao_candidates", return_value=[])
     @mock.patch("surroundings.geocode")
-    def test_ambiguous_addresses_require_choice(self, geocode):
+    def test_ambiguous_addresses_require_choice(self, geocode, _kakao, _key):
         from surroundings import address_candidates,locate
         geocode.return_value = self.records + [dict(self.records[0],display_name="416, 천호대로, 하남시, 경기도, 대한민국")]
         self.assertEqual(len(address_candidates("천호대로 416")),2)
@@ -1079,14 +1111,19 @@ class AddressSearchTests(TestCase):
     @mock.patch("surroundings.search_facilities",return_value=({"약국":[dict(name="온누리약국", meters=180, point=(37.562,127.065))]},{"약국":(37.562,127.065)},False))
     @mock.patch("surroundings.facilities",side_effect=requests.Timeout)
     def test_facility_server_failure_falls_back(self, facilities, search, air):
-        result = analyze("서울특별시 성동구 천호대로 416",point=(37.5610467,127.0651701))
+        with mock.patch("surroundings.kakao_key",return_value=None):
+            result = analyze("서울특별시 성동구 천호대로 416",point=(37.5610467,127.0651701))
         self.assertEqual(result["places"]["약국"],("온누리약국",180))
 
+    # 카카오 지도 키가 있으면 지도가 iframe 이 아니라 스크립트로 그려져서, 대체 지도를 보도록 비웁니다.
+    @mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": ""})
+    @mock.patch("surroundings.kakao_key", return_value=None)
     @mock.patch("dotenv.load_dotenv")
     @mock.patch("surroundings.air_quality",return_value={})
     @mock.patch("surroundings.nearby_facilities",return_value=({"약국":("시험 약국",180)},{"약국":(37.562,127.065)},False))
+    @mock.patch("surroundings.kakao_candidates",return_value=[])
     @mock.patch("surroundings.geocode")
-    def test_short_address_through_screen(self, geocode, facilities, air, env):
+    def test_short_address_through_screen(self, geocode, kakao_candidates, facilities, air, env, _key):
         geocode.return_value = self.records
         app = input_app().run()
         app.segmented_control(key="view").set_value("입지 분석").run()
@@ -1108,8 +1145,11 @@ class AddressSearchTests(TestCase):
 
 
 class GeneralLocationSearchTests(TestCase):
+    # 이 묶음은 geocode 로 받은 값을 다듬는 부분만 봅니다. 환경에 카카오 키가 있으면
+    # address_candidates 가 카카오를 먼저 써서 geocode 까지 가지 않으므로 카카오를 막습니다.
+    @mock.patch("surroundings.kakao_candidates", return_value=[])
     @mock.patch("surroundings.geocode")
-    def test_building_name_and_space_variation(self, geocode):
+    def test_building_name_and_space_variation(self, geocode, _kakao):
         from surroundings import address_candidates
         geocode.side_effect = [[], [dict(name="수원kt위즈파크", type="stadium",lat="37.2997",lon="127.0098",
                                         display_name="수원kt위즈파크, 경수대로, 조원동, 장안구, 수원시, 경기도, 대한민국",
@@ -1119,8 +1159,9 @@ class GeneralLocationSearchTests(TestCase):
         self.assertEqual(geocode.call_args.kwargs, {})
         self.assertEqual(geocode.call_args.args[0]["q"], "수원KT위즈파크")
 
+    @mock.patch("surroundings.kakao_candidates", return_value=[])
     @mock.patch("surroundings.geocode")
-    def test_parentheses_and_numbered_road(self, geocode):
+    def test_parentheses_and_numbered_road(self, geocode, _kakao):
         from surroundings import address_candidates
         geocode.return_value = [dict(name="",lat="37.4",lon="127.1",
                                      display_name="12, 동백죽전대로527번길, 기흥구, 용인시, 경기도, 대한민국",
@@ -1128,8 +1169,9 @@ class GeneralLocationSearchTests(TestCase):
         result = address_candidates("경기도 용인시 기흥구 동백죽전대로527번길 12 (중동)")
         self.assertEqual(result[0]["address"], "경기도 용인시 기흥구 동백죽전대로527번길 12")
 
+    @mock.patch("surroundings.kakao_candidates", return_value=[])
     @mock.patch("surroundings.geocode")
-    def test_street_without_building_number_is_not_used_as_building(self, geocode):
+    def test_street_without_building_number_is_not_used_as_building(self, geocode, _kakao):
         from surroundings import address_candidates
         geocode.return_value = [dict(name="테헤란로",type="road",lat="37.5",lon="127.0",
                                      display_name="테헤란로, 강남구, 서울특별시, 대한민국",address=dict(road="테헤란로"))]
@@ -1145,6 +1187,8 @@ class GeneralLocationSearchTests(TestCase):
         self.assertEqual(result[0]["address"], "경기도 성남시 분당구 정자동 178-1")
         self.assertEqual(result[0]["point"],(37.4,127.1))
 
+    # 카카오 지도 키가 있으면 지도가 iframe 이 아니라 스크립트로 그려져서, 대체 지도를 보도록 비웁니다.
+    @mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": ""})
     @mock.patch("dotenv.load_dotenv")
     @mock.patch("surroundings.address_candidates")
     def test_place_name_enters_from_top_of_menu(self, search, env):
@@ -1183,6 +1227,8 @@ class NearbyThreeTests(TestCase):
         found, _ = facilities((37.5,127.0),limit=3)
         self.assertEqual([item["name"] for item in found["편의점"]],["편의점1","편의점2","편의점3"])
 
+    # 카카오 지도 키가 있으면 지도가 iframe 이 아니라 스크립트로 그려져서, 대체 지도를 보도록 비웁니다.
+    @mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": ""})
     @mock.patch("dotenv.load_dotenv")
     def test_nearest_store_on_map_and_three_in_list(self, env):
         # 반경 1km로 조회한 결과만 다시 쓰므로 저장된 결과에도 범위를 적어 둡니다.
@@ -1273,7 +1319,11 @@ class KakaoMapTests(TestCase):
     @mock.patch("kakao_view.kakao_map")
     def test_uses_kakao_result_when_key_is_set(self, kakao_map, air, env):
         kakao_map.return_value = self.VALUE
-        with mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": "모의값"}):
+        nearby=self.VALUE["nearby"]
+        points={name:tuple(rows[0]["point"]) for name,rows in nearby.items()}
+        with mock.patch.dict("os.environ", {"KAKAO_MAP_API_KEY": "모의값"}), \
+                mock.patch("surroundings.kakao_key",return_value="모의 REST 키"), \
+                mock.patch("surroundings.kakao_nearby",return_value=(nearby,points)):
             app = input_app().run()
             app.segmented_control(key="view").set_value("입지 분석").run()
             app.selectbox(key="environment_choice").set_value(DEMO).run()

@@ -1,0 +1,264 @@
+{
+  "documents": [
+    {
+      "title": "서울지역본부 일반 매입임대주택 예비입주자 모집 공고",
+      "format": "소득표 다음 쪽에 이어지는 중첩 자산표, 없음(기준) 머리글",
+      "scope": "자산·자동차 조건만의 부분 검토. 전체 공고 자격 승인 아님",
+      "source_sha256_matches": true,
+      "rule_count": 6,
+      "rules_verified": true,
+      "gold_amounts_match": true,
+      "gold_metadata_match": true,
+      "stored_review_approved": true,
+      "issues": [],
+      "full_notice_published": false,
+      "checks": [
+        {
+          "choice": "없음",
+          "field": "assets",
+          "amount_won": 245000000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "없음",
+          "field": "assets",
+          "amount_won": 245000001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "없음",
+          "field": "car_value",
+          "amount_won": 45420000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "없음",
+          "field": "car_value",
+          "amount_won": 45420001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "1명",
+          "field": "assets",
+          "amount_won": 270000000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "1명",
+          "field": "assets",
+          "amount_won": 270000001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "1명",
+          "field": "car_value",
+          "amount_won": 49960000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "1명",
+          "field": "car_value",
+          "amount_won": 49960001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "2명 이상",
+          "field": "assets",
+          "amount_won": 294000000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "2명 이상",
+          "field": "assets",
+          "amount_won": 294000001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "2명 이상",
+          "field": "car_value",
+          "amount_won": 54510000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "2명 이상",
+          "field": "car_value",
+          "amount_won": 54510001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        }
+      ],
+      "calls": [
+        {
+          "usage": {
+            "prompt_tokens": 6528,
+            "completion_tokens": 11,
+            "total_tokens": 6539,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "output": {
+            "approved": true,
+            "issues": []
+          }
+        }
+      ],
+      "passed": true
+    },
+    {
+      "title": "2026년 신혼·신생아 전세임대Ⅱ 입주자 수시모집",
+      "format": "자동차 열이 없는 총자산 단독 표, 105% 기본 기준",
+      "scope": "자산·자동차 조건만의 부분 검토. 전체 공고 자격 승인 아님",
+      "source_sha256_matches": true,
+      "rule_count": 3,
+      "rules_verified": true,
+      "gold_amounts_match": true,
+      "gold_metadata_match": true,
+      "stored_review_approved": true,
+      "issues": [],
+      "full_notice_published": false,
+      "checks": [
+        {
+          "choice": "없음",
+          "field": "assets",
+          "amount_won": 362000000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "없음",
+          "field": "assets",
+          "amount_won": 362000001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "1명",
+          "field": "assets",
+          "amount_won": 396000000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "1명",
+          "field": "assets",
+          "amount_won": 396000001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "2명 이상",
+          "field": "assets",
+          "amount_won": 431000000,
+          "expected": "satisfied",
+          "outcomes": [
+            "satisfied"
+          ],
+          "passed": true
+        },
+        {
+          "choice": "2명 이상",
+          "field": "assets",
+          "amount_won": 431000001,
+          "expected": "not_satisfied",
+          "outcomes": [
+            "not_satisfied"
+          ],
+          "passed": true
+        }
+      ],
+      "calls": [
+        {
+          "usage": {
+            "prompt_tokens": 3112,
+            "completion_tokens": 11,
+            "total_tokens": 3123,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "audio_tokens": 0
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 0,
+              "audio_tokens": 0,
+              "accepted_prediction_tokens": 0,
+              "rejected_prediction_tokens": 0
+            }
+          },
+          "output": {
+            "approved": true,
+            "issues": []
+          }
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "total_tokens": 9662
+}

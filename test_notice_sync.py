@@ -13,7 +13,7 @@ def test_rental_failure_still_attempts_subscription(monkeypatch):
     import notice_processing
     import subscription_pipeline
     calls = []
-    monkeypatch.setattr(notice_sync, 'sync', lambda store, force=False, on_fetched=None: {'added': 0})
+    monkeypatch.setattr(notice_sync, 'sync', lambda store, force=False, on_fetched=None, **_k: {'added': 0})
     monkeypatch.setattr(notice_sync, 'run_scheduled_sync', notice_sync.run_scheduled_sync)
     monkeypatch.setattr(notice_processing, 'process_notice', lambda notice, repo, product: (_ for _ in ()).throw(RuntimeError('rental')))
     monkeypatch.setattr(subscription_pipeline, 'sync_subscription_notices', lambda repo, as_of=None: calls.append('subscription') or {'count': 0, 'results': []})
@@ -115,7 +115,10 @@ class SyncTests(TestCase):
         result = sync(self.store, today=date(2026, 12, 18), fetch_notices=notices, fetch_pdf=fetch_pdf,
                       read_pages=broken_pages, pause=0)
         self.assertEqual((result["added"], result["failed"]), (1, 1))
-        self.assertEqual(self.store.last_day, date(2026, 12, 18))
+        self.assertIsNone(self.store.last_day)  # 일부 실패를 완료로 기록해 재시도를 막지 않는다.
+        retried=self.run_sync()
+        self.assertEqual(retried['failed'],0)
+        self.assertEqual(self.store.last_day,date(2026,12,18))
 
     def test_list_failure_is_recorded_without_marking_day_done(self):
         def down(regions):
@@ -285,3 +288,93 @@ def test_subscription_error_diagnostics_do_not_include_request_details(monkeypat
     assert info['cause'] == 'HTTPError' and info['http_status'] == 429
     assert '비공개 요청 정보' not in str(notice_sync._sync_log_summary(result))
     assert not result['subscription']['ok']
+
+
+def test_sync_reports_published_held_needs_review_separately(monkeypatch):
+    import notice_sync,notice_processing,subscription_pipeline
+    monkeypatch.setattr(notice_sync,'sync',lambda *_a,**_k:{'failed':0})
+    monkeypatch.setattr(subscription_pipeline,'sync_subscription_notices',lambda *_a,**_k:{'count':0,'results':[]})
+    statuses=['published','held','needs_review','needs_source','in_progress','superseded','failed']
+    rows=[{'provider':'LH','notice_id':s} for s in statuses]
+    store=type('Store',(),{'load_listings':lambda _:rows})()
+    monkeypatch.setattr(notice_processing,'process_notice',lambda n,*_a,**_k:{'status':n['notice_id']})
+    result=notice_sync.run_scheduled_sync(store,object())
+    rental=result['rental']
+    assert rental['failed']==1 and not result['ok']
+    assert rental['status_counts']=={s:1 for s in statuses}
+    assert rental['publication_complete'] is False
+    assert rental['published']==1 and rental['held']==1 and rental['needs_review']==1
+    assert rental['needs_source']==1 and rental['in_progress']==1
+
+
+def test_review_hold_is_execution_success_but_not_publication_success(monkeypatch):
+    import notice_sync,notice_processing,subscription_pipeline
+    monkeypatch.setattr(notice_sync,'sync',lambda *_a,**_k:{})
+    monkeypatch.setattr(subscription_pipeline,'sync_subscription_notices',lambda *_a,**_k:{'count':0,'results':[]})
+    monkeypatch.setattr(notice_processing,'process_notice',lambda *_a,**_k:{'status':'held'})
+    store=type('Store',(),{'load_listings':lambda _:[{'provider':'LH','notice_id':'held'}]})()
+    result=notice_sync.run_scheduled_sync(store,object())
+    assert result['ok'] and not result['publication_complete']
+    assert result['rental']['ok'] and result['rental']['held']==1
+    assert not notice_sync._sync_log_summary(result)['publication_complete']
+
+
+def test_partial_collection_is_not_recorded_as_completed_day():
+    store=SyncStore()
+    try:
+        result=sync(store,today=date(2026,12,30),fetch_notices=lambda _: ([],['일부 지역 조회 실패']),
+                    fetch_pdf=fetch_pdf,read_pages=read_pages,pause=0)
+        assert result['source_complete'] is False
+        assert store.last_day is None
+    finally:shutil.rmtree(store.directory,ignore_errors=True)
+
+
+def test_scheduled_rechecks_document_even_when_listing_metadata_is_unchanged(monkeypatch):
+    import notice_sync,notice_processing,subscription_pipeline
+    observed=[]
+    monkeypatch.setattr(notice_sync,'sync',lambda *_a,**kw:observed.append(kw) or {})
+    monkeypatch.setattr(subscription_pipeline,'sync_subscription_notices',lambda *_a,**_k:{'count':0,'results':[]})
+    store=type('Store',(),{'load_listings':lambda _:[]})()
+    notice_sync.run_scheduled_sync(store,object())
+    assert observed[0]['recheck_documents'] is True
+
+
+def test_recheck_detects_silent_pdf_change_on_same_day():
+    from hashlib import sha256
+    store=ListingStore();store.today=date(2026,12,30)
+    def load(n):return dict(n,rows=[],pages=None)
+    try:
+        sync(store,today=store.today,fetch_notices=notices,fetch_pdf=fetch_pdf,read_pages=read_pages,
+             load_listing=load,pause=0,force=True)
+        new=b'pdf-silent-correction'
+        result=sync(store,today=store.today,fetch_notices=notices,
+                    fetch_pdf=lambda n:(new if n['notice_id']=='LH:1' else fetch_pdf(n)[0],fetch_pdf(n)[1]),
+                    read_pages=read_pages,load_listing=load,pause=0,force=True,recheck_documents=True)
+        assert store.listings['LH:1']['notice']['pdf_sha256']==sha256(new).hexdigest()
+        assert result['unchanged']==0
+    finally:shutil.rmtree(store.directory,ignore_errors=True)
+
+
+def test_happy_listing_reuses_prefetched_pdf_bytes(monkeypatch):
+    import housing
+    from hashlib import sha256
+    data=b'%PDF-prefetched';digest=sha256(data).hexdigest()
+    notice={'notice_id':'LH:prefetched','title':'행복주택','housing_type':'행복주택',
+            '_prefetched_document':(['원문'],'https://official.example/notice.pdf',digest),
+            '_prefetched_pdf_bytes':data}
+    monkeypatch.setattr(housing,'fetch_lh_unit_rows',lambda _:[])
+    monkeypatch.setattr(housing,'_notice_pages',lambda _:['원문'])
+    monkeypatch.setattr(housing,'pdf_housing_types',lambda *_:[])
+    monkeypatch.setattr(housing,'_fetch_notice_pdf',lambda _:(_ for _ in ()).throw(AssertionError('본문 중복 다운로드')))
+    result=housing.load_notice(notice)
+    assert result['pdf_sha256']==digest and result['pages']==['원문']
+
+
+def test_missing_prefetched_pdf_is_not_retried_inside_listing(monkeypatch):
+    import housing
+    notice={'notice_id':'other:missing','title':'행복주택','housing_type':'행복주택',
+            '_prefetched_document':([], '', None),'_prefetched_pdf_bytes':None}
+    monkeypatch.setattr(housing,'fetch_lh_unit_rows',lambda _:[])
+    monkeypatch.setattr(housing,'_fetch_notice_pdf',lambda _:(_ for _ in ()).throw(AssertionError('수집 실패 본문 중복 재시도')))
+    result=housing.load_notice(notice)
+    assert result['pages']==[] and result['terms_status']=='원문 미확보'
