@@ -40,7 +40,7 @@ class NoticeTitleSearchTests(TestCase):
             app.segmented_control(key="household_choice").set_value("1인")
             app.segmented_control(key="marriage_choice").set_value("미혼")
             app.segmented_control(key="children_choice").set_value("없음").run()
-            next(b for b in app.button if b.label == "지원 가능한 공고 찾기").click().run()
+            next(b for b in app.button if b.label == "공고 찾기").click().run()
             self.assertFalse(app.exception)
             called_once = fetch.call_count
             app.button(key="open_title_search").click().run()

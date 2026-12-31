@@ -283,7 +283,7 @@ def search(app, income="소득 없음", birth=date(1997, 3, 15), **choices):
         app.selectbox(key="income_range").set_value(income)
     for key, value in required.items():
         app.segmented_control(key=key).set_value(value)
-    next(b for b in app.button if b.label == "지원 가능한 공고 찾기").click().run()
+    next(b for b in app.button if b.label == "공고 찾기").click().run()
     return app
 
 
@@ -1001,7 +1001,7 @@ class EnvironmentTabTests(TestCase):
         box = app.selectbox(key="environment_choice")
         self.assertEqual(box.options[0], "주소 직접 입력")
         self.assertIsNone(box.value)
-        self.assertIn("수원KT위즈파크", box.proto.placeholder)
+        self.assertEqual(box.proto.placeholder, "주소나 건물명을 입력하세요")
         self.assertFalse(app.text_input)
         app.selectbox(key="environment_choice").set_value(DEMO).run()
         self.assertEqual(len(app.get("iframe")), 1)

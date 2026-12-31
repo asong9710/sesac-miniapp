@@ -142,6 +142,12 @@ def shown_special(repo, analysis, models):
     return {**scoped, 'analysis': correct_figures(scoped['analysis'])} if scoped and scoped.get('analysis') else scoped
 
 
+def showable(analysis):
+    """공개된 분석이라도 지금 글 기준에 어긋나면 화면에 올리지 않습니다. 목록과 홈이 같은 기준을 씁니다."""
+    prior=analysis.get('contexts') or {}
+    return not (report_has_detailed_unit_counts(analysis) or report_has_supply_conflict(analysis) or report_has_merged_numbers(analysis) or report_has_balcony_conflict(analysis) or report_has_personal_eligibility(analysis) or ((not analysis.get('editorial_exception')) and report_has_uninformative_recommendations(analysis)) or report_has_duplicate_audience(analysis) or report_has_verbose_recommendations(analysis) or report_has_restriction_as_strength(analysis) or report_has_neutral_strengths(analysis) or unsupported_walkability((prior.get('expert_reports') or {}).get('location'),prior.get('location')))
+
+
 def card_period(period):
     """카드의 접수 기간입니다. '1월 4일' 또는 '1월 4일 ~ 6일'처럼 적고, 읽지 못한 값은 그대로 둡니다."""
     from datetime import date
@@ -232,6 +238,38 @@ def cached_subscription_notices(start, end):
 
     화면을 다시 그릴 때마다 한 해치를 새로 받으면 느리고, 청약홈에도 부담입니다."""
     return fetch_subscription_notices(start, end)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def home_rows(as_of, limit=3):
+    """홈의 분양 청약 카드입니다. 3주 안에 접수가 있는 공고 수와, 접수가 가까운 공고 몇 건을 돌려줍니다.
+
+    청약홈을 읽지 못하면 예외를 그대로 냅니다. 별점은 공개된 분석이 있을 때만 붙입니다."""
+    from datetime import date, timedelta
+    def soon(card):
+        # 접수 전이면 시작일, 접수 중이면 마감일이 가까운 순서입니다.
+        start,end=(date.fromisoformat(str(v)[:10]) if v else as_of
+                   for v in (card['route'].get('start'),card['route'].get('end')))
+        return start if start>as_of else end
+    found={}
+    for card in sorted(visible_cards(cached_subscription_notices(as_of-timedelta(days=LOOKBACK_DAYS),as_of),as_of),key=soon):
+        found.setdefault(card['notice']['notice_id'],card)
+    ratings={}
+    try:
+        repo=open_repository()
+        try:
+            for card in list(found.values())[:limit]:
+                notice=card['notice']
+                analysis=correct_figures(repo.get_published(NoticeKey(notice['provider'],notice['notice_id'])))
+                if analysis and showable(analysis):
+                    ratings[notice['notice_id']]=analysis.get('rating')
+        finally:
+            repo.close()
+    except Exception:
+        ratings={}
+    return len(found),[{'name':card['notice']['name'],'meta':f"{card['region']} · 접수 {card_period(card['period'])}",
+                        'when':card_calendar(card['route'],as_of),'rating':ratings.get(key)}
+                       for key,card in list(found.items())[:limit]]
 
 
 def has_special_supply(notice):
@@ -669,8 +707,7 @@ def notice_detail(item, group):
             # 저장된 기록은 그대로 두고, 보여 줄 때 공식 값과 어긋난 숫자만 바로잡습니다.
             analysis=correct_figures(repo.get_published(key))
             if analysis:
-                prior=analysis.get('contexts') or {}
-                if report_has_detailed_unit_counts(analysis) or report_has_supply_conflict(analysis) or report_has_merged_numbers(analysis) or report_has_balcony_conflict(analysis) or report_has_personal_eligibility(analysis) or ((not analysis.get('editorial_exception')) and report_has_uninformative_recommendations(analysis)) or report_has_duplicate_audience(analysis) or report_has_verbose_recommendations(analysis) or report_has_restriction_as_strength(analysis) or report_has_neutral_strengths(analysis) or unsupported_walkability((prior.get('expert_reports') or {}).get('location'),prior.get('location')):
+                if not showable(analysis):
                     analysis=None
         scope_notes=[]
         if analysis and route['kind']=='special':
