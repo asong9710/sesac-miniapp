@@ -1,0 +1,258 @@
+{
+  "seconds": 661.01,
+  "result": {
+    "ok": true,
+    "publication_complete": false,
+    "rental": {
+      "ok": true,
+      "count": 14,
+      "failed": 0,
+      "statuses": [
+        "needs_source",
+        "published",
+        "needs_review",
+        "needs_review",
+        "needs_review",
+        "needs_review",
+        "needs_source",
+        "needs_review",
+        "needs_review",
+        "needs_review",
+        "needs_review",
+        "needs_review",
+        "needs_source",
+        "needs_source"
+      ],
+      "status_counts": {
+        "needs_source": 4,
+        "published": 1,
+        "needs_review": 9
+      },
+      "published": 1,
+      "held": 0,
+      "needs_review": 9,
+      "needs_source": 4,
+      "in_progress": 0,
+      "superseded": 0,
+      "publication_complete": false,
+      "results": [
+        {
+          "provider": "LH",
+          "notice_id": "LH:19631",
+          "status": "needs_source"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:19832",
+          "status": "published",
+          "cache_hit": true
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:19833",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:19834",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21692",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21693",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21698",
+          "status": "needs_source"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21709",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21710",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21714",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21715",
+          "status": "needs_review"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21722",
+          "status": "needs_review"
+        },
+        {
+          "provider": "광명도시공사",
+          "notice_id": "광명도시공사:21700",
+          "status": "needs_source"
+        },
+        {
+          "provider": "안양도시공사",
+          "notice_id": "안양도시공사:21629",
+          "status": "needs_source"
+        }
+      ],
+      "sync": {
+        "notices": 14,
+        "added": 0,
+        "kept": 12,
+        "no_pdf": 2,
+        "failed": 0,
+        "listed": 14,
+        "unchanged": 0,
+        "source_complete": true,
+        "source_issue_count": 0
+      }
+    },
+    "subscription": {
+      "ok": true,
+      "count": 11,
+      "failed": 0,
+      "statuses": [
+        "needs_review",
+        "published",
+        "published",
+        "published",
+        "published",
+        "published",
+        "published",
+        "superseded",
+        "published",
+        "needs_source",
+        "held"
+      ],
+      "status_counts": {
+        "needs_review": 1,
+        "published": 7,
+        "superseded": 1,
+        "needs_source": 1,
+        "held": 1
+      },
+      "publication_complete": false,
+      "results": [
+        {
+          "notice_id": "2026000644:2026000644",
+          "status": "needs_review"
+        },
+        {
+          "notice_id": "2026000613:2026000613",
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true,
+          "special_analysis": {
+            "status": "published",
+            "database_verified": true
+          }
+        },
+        {
+          "notice_id": "2026910322:2026910322",
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true
+        },
+        {
+          "notice_id": "2026000652:2026000652",
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true,
+          "special_analysis": {
+            "status": "published",
+            "database_verified": true
+          }
+        },
+        {
+          "notice_id": "2026000608:2026000608",
+          "status": "published",
+          "database_verified": true,
+          "special_analysis": {
+            "status": "published",
+            "database_verified": true
+          }
+        },
+        {
+          "notice_id": "2026000651:2026000651",
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true
+        },
+        {
+          "notice_id": "2026000636:2026000636",
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true,
+          "special_analysis": {
+            "status": "published",
+            "database_verified": true
+          }
+        },
+        {
+          "notice_id": "2026820016:2026820016",
+          "status": "superseded"
+        },
+        {
+          "notice_id": "2026000647:2026000647",
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true,
+          "special_analysis": {
+            "status": "published",
+            "database_verified": true
+          }
+        },
+        {
+          "notice_id": "2026000655:2026000655",
+          "status": "needs_source"
+        },
+        {
+          "notice_id": "2026000656:2026000656",
+          "status": "held",
+          "cache_hit": true
+        }
+      ]
+    }
+  },
+  "solar_calls": 8,
+  "tokens": 479580,
+  "rental_solar_calls": 0,
+  "approved_notice_rechecks": [
+    {
+      "provider": "공공임대",
+      "notice_id": "de631baf924f",
+      "cache_hit": true,
+      "rank": 2,
+      "status": "신청 가능성 있음",
+      "model_calls": 0,
+      "passed": true
+    },
+    {
+      "provider": "LH",
+      "notice_id": "LH:19832",
+      "cache_hit": true,
+      "rank": 2,
+      "status": "신청 가능성 있음",
+      "model_calls": 0,
+      "passed": true
+    }
+  ],
+  "rental_main_downloads": 14,
+  "duplicate_main_downloads": 0,
+  "reused_downloads": 14,
+  "repeated_download_ids": 0,
+  "passed": true
+}
