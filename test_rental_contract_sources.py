@@ -223,6 +223,21 @@ def test_only_source_verified_income_extension_uncertainty_is_resolved():
     assert resolve_verified_income_extension_unresolved([issue],calc,tables)==[issue]
 
 
+def test_independent_reviewer_receives_verified_income_table_details():
+    from rental_auto_builder import review_contract
+    from test_rental_auto_contracts import source as source_fixture
+    import json
+    bundle,documents,contract=source_fixture.__wrapped__()
+    seen={}
+    def chat(messages,**kwargs):
+        seen['system']=messages[0]['content']
+        seen['payload']=json.loads(messages[1]['content'])
+        return {'choices':[{'finish_reason':'stop','message':{'content':'{"approved":true,"issues":[]}'}}]}
+    assert review_contract(contract,bundle,documents,chat_func=chat)['approved'] is True
+    assert 'source_income_tables' in seen['payload']
+    assert 'rate_scaled' in seen['system']
+
+
 def test_wire_preflight_reports_all_unknown_links_without_guessing():
     from rental_auto_schema import normalize_source_wire
     import pytest

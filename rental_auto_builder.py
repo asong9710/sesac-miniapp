@@ -60,6 +60,7 @@ contract_obligations는 계약 체결 시 의무를 보존한 별도 항목으�
 calculations는 검증된 원문 계수/금액을 사용한 닫힌 산식이며, 모든 표 행을 조건 수십 개로 복제할 필요는 없습니다.
 표에 이미 있는 최종 금액은 그대로 선택해야 합니다. 임의 반올림이나 다른 연도 값을 사용하면 반려하세요.
 income_table은 표에 없는 인원/비율/불명확한 각주 금액이면 None을 반환하며 해당 개인은 확인 필요입니다. 원문 기준의 조건 자체가 소득표와 연결돼 있다면 일부 범위가 확인 필요라는 이유만으로 기준 전체가 누락됐다고 판단하지 마세요. 실제로 빠진 자격 조건이나 잘못된 금액은 반려합니다.
+검토 입력의 source_income_tables는 서버가 원문 표와 명시 산식을 대조한 결과입니다. extension.basis가 rate_scaled이면 원문에 적힌 100% 기준 1인당 증가액을 표 기준 가구의 해당 비율 셀에 적용하고, 표에 인쇄된 확장 행을 절사까지 확인했다는 뜻입니다. 계산 노드가 같은 table_id를 쓰고 행 값이 일치하면 100% 증가액과 70/90% 셀의 차이를 단위 불일치로 반려하지 마세요. 계산식은 기준 가구 셀 + (가구원수-기준가구원수)×증가액×적용비율/100을 확인하세요.
 현재 무주택 기준과 입주 중 무주택 유지 의무는 단계가 다릅니다. 최초 신청자격의 정확한 입력·인용이 있으면 미래 의무를 현재의 별도 탈락 입력으로 요구하지 마세요.
 전체 페이지에서 빠진 신청자격을 확인하되, 갱신 할증·당첨 경쟁 배점·일반적인 제출 절차를 최초 신청자격에 추가하지 마세요.
 eligibility_tables는 원문 표의 실제 행·열입니다. 같은 페이지 옆 칼럼의 소득표를 모든 순위에 강제하지 마세요. 다자녀 전세임대의 복지자격 1·2순위와 소득·자산 기준 3순위는 해당 행에 따라 구분합니다.
@@ -232,7 +233,9 @@ def review_contract(contract,bundle,documents,*,chat_func=None):
         from solar import chat as chat_func
     raw=_chat_with_transient_retry(chat_func,[{'role':'system','content':REVIEWER},
        {'role':'user','content':json.dumps({'title':bundle.facts.get('title'),'contract':contract,'calculations_policy':'검증된 원문 계수·원문 금액 선택과 닫힌 산식만 실행합니다. 명/인은 같은 인원 단위입니다. 임의 반올림 금지. 반복 요약 페이지도 coverage 인용에 보존하며 value_evidence_ids와 산식 노드가 수치의 직접 근거입니다.',
-                                            'eligibility_tables':eligibility_payload(documents),'pages':source_pages(documents)},ensure_ascii=False)}],
+                                            'eligibility_tables':eligibility_payload(documents),
+                                            'source_income_tables':income_tables_payload(documents),
+                                            'pages':source_pages(documents)},ensure_ascii=False)}],
        temperature=0,reasoning_effort='low',max_tokens=6000,response_format=output_format('rental_contract_review',REVIEW_SCHEMA))
     try:result=_whole_object(raw)
     except ValueError as exc:return {'approved':False,'issues':[str(exc)]}
