@@ -263,6 +263,19 @@ def test_sync_log_summary_excludes_original_content():
     assert item['database_verified'] and item['special_analysis']['database_verified']
 
 
+def test_sync_log_summary_keeps_safe_failure_diagnostics():
+    from notice_sync import _sync_log_summary
+    result={'subscription': {'subscription': {'results': [
+        {'notice_id':'n1','status':'needs_review','issues':['질문 참조 누락: 비공개 인용 문자열'],
+         'missing_fields':['payment_date'],'review_attempts':3,'max_review_attempts':3}
+    ]}}}
+    item=_sync_log_summary(result)['subscription']['results'][0]
+    assert item['reason_codes']==['CONTRACT_REFERENCE']
+    assert item['issue_count']==1 and item['missing_fields']==['payment_date']
+    assert item['review_attempts']==3 and item['max_review_attempts']==3
+    assert '비공개 인용 문자열' not in str(item)
+
+
 def test_rental_download_failure_marks_scheduled_sync_failed(monkeypatch):
     import notice_sync, subscription_pipeline
     monkeypatch.setattr(notice_sync, 'sync', lambda *a, **k: {'failed': 1})

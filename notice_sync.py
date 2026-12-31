@@ -192,17 +192,22 @@ def _safe_error_diagnostic(exc):
 
 
 def _sync_log_summary(result):
-    """원문이나 상세 검토 내용 대신 운영에 필요한 상태만 기록한다."""
+    """원문 본문은 숨기고 공고별 실패 유형과 누락 필드는 보존한다."""
     rental = result.get('rental') or {}
     subscription = result.get('subscription') or {}
     rental_sync = rental.get('sync') or {}
     items = (subscription.get('subscription') or {}).get('results') or []
     safe_items = []
     for item in items:
-        safe = {key: item[key] for key in ('notice_id', 'status', 'cache_hit', 'database_verified') if key in item}
+        safe = {key: item[key] for key in ('notice_id', 'status', 'cache_hit', 'database_verified',
+                                           'reason_codes', 'issue_count', 'missing_fields',
+                                           'review_attempts', 'max_review_attempts') if key in item}
+        if 'reason_codes' not in safe:
+            safe.update(_diagnostic_fields(item))
         special = item.get('special_analysis') or {}
         if special:
             safe['special_analysis'] = {key: special[key] for key in ('status', 'database_verified') if key in special}
+            safe['special_analysis'].update(_diagnostic_fields(special))
         safe_items.append(safe)
     return {
         'ok': result.get('ok'),
@@ -213,6 +218,34 @@ def _sync_log_summary(result):
         'subscription': {**{key: subscription[key] for key in ('ok', 'count', 'failed', 'statuses', 'error', 'error_info','status_counts','publication_complete') if key in subscription},
                          'results': safe_items},
     }
+
+
+def _diagnostic_fields(item):
+    """비공개 원문 문장을 복제하지 않고 상태를 안정적인 원인 코드로 요약한다."""
+    import re
+    issues = item.get('issues') or []
+    text = ' '.join(str(issue) for issue in issues).lower()
+    rules = (
+        ('SOURCE_VERSION_CHANGED', r'superseded|버전 변경|버전이 바뀌|소유권.*만료'),
+        ('CONTRACT_REFERENCE', r'질문.*참조|식별자.*중복|질문.*고유|참조 누락|조건 참조'),
+        ('ROUTE_CONDITION_LINK', r'경로.*조건|경로에 연결되지 않은 조건|route_'),
+        ('CALCULATION_MISMATCH', r'산식|계산|합계|비율|가산'),
+        ('ELIGIBILITY_SCOPE_MISMATCH', r'자녀|가구|소득|자산|차량|무주택|나이|연령'),
+        ('SOURCE_CITATION_MISMATCH', r'인용.*불일치|근거.*불일치|원문 인용|인용 확인 실패|단위.*불일치|쪽수.*불일치'),
+        ('PAYMENT_TABLE_UNVERIFIED', r'납부|지급|금액|회차|payment'),
+        ('SOURCE_UNAVAILABLE', r'공식.*원문|공식.*본문|pdf|원문 페이지를 읽지 못'),
+    )
+    codes = [code for code, pattern in rules if re.search(pattern, text)]
+    status = item.get('status')
+    if not codes:
+        codes = [{'needs_source': 'SOURCE_OR_REQUIRED_FIELD_UNVERIFIED',
+                  'needs_review': 'SOURCE_VALIDATION_FAILED', 'held': 'REVIEW_REJECTED',
+                  'superseded': 'SOURCE_VERSION_CHANGED', 'failed': 'PROCESSING_FAILED'}.get(status,
+                                                                                             'STATUS_DETAIL_UNAVAILABLE')]
+    missing = item.get('missing_fields') or []
+    return {'reason_codes': list(dict.fromkeys(codes)),
+            'issue_count': len(issues),
+            **({'missing_fields': list(dict.fromkeys(str(value) for value in missing))} if missing else {})}
 
 
 def run_scheduled_sync(store, repo, as_of=None):
@@ -259,7 +292,10 @@ def run_scheduled_sync(store, repo, as_of=None):
                                          **({'supplied_attachments': attachments} if attachments else {}))
                 results['rental']['statuses'].append(outcome.get('status', 'unknown'))
                 rental_items.append({'provider':notice.get('provider',''),'notice_id':notice['notice_id'],
-                                     **{k:outcome[k] for k in ('status','cache_hit','stage','error_type') if k in outcome}})
+                                     **{k:outcome[k] for k in ('status','cache_hit','stage','error_type',
+                                                               'missing_fields','review_attempts',
+                                                               'max_review_attempts') if k in outcome},
+                                     **_diagnostic_fields(outcome)})
                 if outcome.get('status')=='failed':results['rental']['failed']+=1
             except Exception as exc:
                 results['rental']['failed'] += 1

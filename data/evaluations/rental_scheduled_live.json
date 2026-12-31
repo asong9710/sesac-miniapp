@@ -1,39 +1,44 @@
 {
-  "seconds": 661.01,
+  "seconds": 2510.48,
   "result": {
     "ok": true,
     "publication_complete": false,
     "rental": {
       "ok": true,
-      "count": 14,
+      "count": 18,
       "failed": 0,
       "statuses": [
         "needs_source",
         "published",
-        "needs_review",
-        "needs_review",
-        "needs_review",
-        "needs_review",
+        "held",
+        "held",
+        "held",
+        "held",
         "needs_source",
-        "needs_review",
-        "needs_review",
-        "needs_review",
-        "needs_review",
-        "needs_review",
+        "held",
+        "published",
+        "superseded",
+        "superseded",
+        "superseded",
+        "held",
+        "held",
+        "held",
+        "held",
         "needs_source",
         "needs_source"
       ],
       "status_counts": {
         "needs_source": 4,
-        "published": 1,
-        "needs_review": 9
+        "published": 2,
+        "held": 9,
+        "superseded": 3
       },
-      "published": 1,
-      "held": 0,
-      "needs_review": 9,
+      "published": 2,
+      "held": 9,
+      "needs_review": 0,
       "needs_source": 4,
       "in_progress": 0,
-      "superseded": 0,
+      "superseded": 3,
       "publication_complete": false,
       "results": [
         {
@@ -50,22 +55,22 @@
         {
           "provider": "LH",
           "notice_id": "LH:19833",
-          "status": "needs_review"
+          "status": "held"
         },
         {
           "provider": "LH",
           "notice_id": "LH:19834",
-          "status": "needs_review"
+          "status": "held"
         },
         {
           "provider": "LH",
           "notice_id": "LH:21692",
-          "status": "needs_review"
+          "status": "held"
         },
         {
           "provider": "LH",
           "notice_id": "LH:21693",
-          "status": "needs_review"
+          "status": "held"
         },
         {
           "provider": "LH",
@@ -75,27 +80,47 @@
         {
           "provider": "LH",
           "notice_id": "LH:21709",
-          "status": "needs_review"
+          "status": "held"
         },
         {
           "provider": "LH",
           "notice_id": "LH:21710",
-          "status": "needs_review"
+          "status": "published"
         },
         {
           "provider": "LH",
           "notice_id": "LH:21714",
-          "status": "needs_review"
+          "status": "superseded"
         },
         {
           "provider": "LH",
           "notice_id": "LH:21715",
-          "status": "needs_review"
+          "status": "superseded"
         },
         {
           "provider": "LH",
           "notice_id": "LH:21722",
-          "status": "needs_review"
+          "status": "superseded"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21728",
+          "status": "held"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21729",
+          "status": "held"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21735",
+          "status": "held"
+        },
+        {
+          "provider": "LH",
+          "notice_id": "LH:21739",
+          "status": "held"
         },
         {
           "provider": "광명도시공사",
@@ -109,12 +134,12 @@
         }
       ],
       "sync": {
-        "notices": 14,
+        "notices": 18,
         "added": 0,
-        "kept": 12,
+        "kept": 16,
         "no_pdf": 2,
         "failed": 0,
-        "listed": 14,
+        "listed": 18,
         "unchanged": 0,
         "source_complete": true,
         "source_issue_count": 0
@@ -128,21 +153,19 @@
         "needs_review",
         "published",
         "published",
+        "needs_source",
         "published",
         "published",
         "published",
         "published",
-        "superseded",
         "published",
         "needs_source",
-        "held"
+        "published"
       ],
       "status_counts": {
         "needs_review": 1,
-        "published": 7,
-        "superseded": 1,
-        "needs_source": 1,
-        "held": 1
+        "published": 8,
+        "needs_source": 2
       },
       "publication_complete": false,
       "results": [
@@ -168,17 +191,12 @@
         },
         {
           "notice_id": "2026000652:2026000652",
-          "status": "published",
-          "cache_hit": true,
-          "database_verified": true,
-          "special_analysis": {
-            "status": "published",
-            "database_verified": true
-          }
+          "status": "needs_source"
         },
         {
           "notice_id": "2026000608:2026000608",
           "status": "published",
+          "cache_hit": true,
           "database_verified": true,
           "special_analysis": {
             "status": "published",
@@ -203,7 +221,9 @@
         },
         {
           "notice_id": "2026820016:2026820016",
-          "status": "superseded"
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true
         },
         {
           "notice_id": "2026000647:2026000647",
@@ -221,15 +241,16 @@
         },
         {
           "notice_id": "2026000656:2026000656",
-          "status": "held",
-          "cache_hit": true
+          "status": "published",
+          "cache_hit": true,
+          "database_verified": true
         }
       ]
     }
   },
-  "solar_calls": 8,
-  "tokens": 479580,
-  "rental_solar_calls": 0,
+  "solar_calls": 33,
+  "tokens": 1682087,
+  "rental_solar_calls": 33,
   "approved_notice_rechecks": [
     {
       "provider": "공공임대",
@@ -250,9 +271,9 @@
       "passed": true
     }
   ],
-  "rental_main_downloads": 14,
+  "rental_main_downloads": 18,
   "duplicate_main_downloads": 0,
-  "reused_downloads": 14,
+  "reused_downloads": 18,
   "repeated_download_ids": 0,
   "passed": true
 }
