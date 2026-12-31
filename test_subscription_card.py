@@ -1,6 +1,6 @@
 """분양 청약 목록 카드(E4)의 달력 칩·분양가·세대수·별점 표시를 확인합니다."""
 from datetime import date
-from subscription_view import card_calendar, card_price, card_units, card_stars, notice_card, split_name
+from subscription_view import calendar_chip, card_calendar, card_price, card_units, card_stars, notice_card, split_name
 
 
 def test_calendar_counts_days_before_start_and_marks_open_application():
@@ -121,3 +121,13 @@ source_tables([(('2층 | 1,000 | 200', 8), {'fields': {'가격'}, 'scopes': ['59
     assert not app.exception and app.markdown[0].value.endswith('표 2줄')
     html = ' '.join(str(element.proto.body) for element in app.get('html'))
     assert html.count('<table') == 1 and '|' not in html and '59A 3층, 59B 3층 외 1곳' in html
+
+
+def test_calendar_chip_names_the_date_and_state():
+    def chip(label, month='1월', day='4', hot=False):
+        return calendar_chip(dict(month=month, day=day, label=label, hot=hot))
+    assert chip('D-4') == '<div class="sub-cal"><b>1월 4일</b><em>시작 D-4</em></div>'
+    assert chip('마감 D-90').startswith('<div class="sub-cal open">')
+    assert chip('오늘 마감', hot=True).startswith('<div class="sub-cal hot">')
+    assert chip('마감됨').startswith('<div class="sub-cal off">')
+    assert chip('일정 확인', month='', day='?') == '<div class="sub-cal off"><b>날짜 없음</b><em>일정 확인</em></div>'

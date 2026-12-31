@@ -93,7 +93,7 @@ class NoticeCardTests(TestCase):
         self.assertFalse(app.exception)
         initial = markup(app)
         # 카드에는 종류와 곳 · 마감 · 제목 · 모집 단위 수 · 할 일만 둡니다.
-        for text in ["m-due", "강동구", "4개 모집 단위", "m-todo"]:
+        for text in ["sub-cal", "강동구", "4개 모집 단위", "m-todo"]:
             self.assertIn(text, initial)
         self.assertNotIn("기존 입주</dt>", initial)
         # 지역명만 있는 모집단위를 개별 주택 주소로 보내지 않아 입지 단추가 없습니다.
@@ -101,11 +101,11 @@ class NoticeCardTests(TestCase):
         self.open_detail(app)
         html = markup(app) + " ".join(c.value for c in app.caption)
         for text in ["강서구", "금천구", "서초구", "2억 4,500만 원", "4,542만 원", "85세대", "2026. 12. 21. ~ 2026. 12. 23.",
-                     "40㎡ 이하", "시세 30% 수준", "4/8", "1/1", "기존 입주", "출생자녀", "20세대", "15세대", "30세대"]:
+                     "40㎡ 이하", "시세 30% 수준", "기존 입주", "출생자녀", "20세대", "15세대", "30세대"]:
             self.assertIn(text, html)
         self.assertEqual([t.label for t in app.tabs], ["요약", "자격", "임대조건", "입지", "원문"])
         # 자격 탭은 판정 요약과 항목 목록으로 8개 비교 항목을 모두 보여 줍니다.
-        self.assertIn("ev-verdict", html)
+        self.assertIn("q-verdict", html)
         review = next(iter(app.session_state.reviews.values()))
         self.assertEqual(len(review["checks"]), 8)
         for c in review["checks"]:

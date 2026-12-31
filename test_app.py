@@ -639,7 +639,7 @@ class RecommendationTests(TestCase):
         search(app)
         self.assertFalse(app.exception)
         options = app.segmented_control(key="status_filter").options
-        self.assertIn("지원 가능 0", options)
+        self.assertFalse([o for o in options if o.startswith("지원 가능")])  # 0건인 분류는 탭에서 뺍니다.
         # 추가 입력 필요와 자동 판단 불가는 모두 '확인 필요'로 묶어 셉니다.
         self.assertIn("확인 필요 2", options)
         self.assertEqual(sorted(r["status"] for r in app.session_state.reviews.values()), ["자동 판단 불가", "자동 판단 불가"])
@@ -810,7 +810,7 @@ class RecommendationTests(TestCase):
         self.assertNotIn("extra_priority", asked)
         self.assertNotIn("extra_national", asked)
         self.assertFalse(app.exception)
-        self.assertIn("지원 가능 0",app.segmented_control(key="status_filter").options)
+        self.assertFalse([o for o in app.segmented_control(key="status_filter").options if o.startswith("지원 가능")])
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
         self.assertEqual(app.session_state.reviews["LH:1"]["status"], "자동 판단 불가")
 
@@ -838,7 +838,7 @@ class RecommendationTests(TestCase):
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
         press(app, "조건 수정")
         search(app, home_choice="보유")
-        self.assertIn("지원 가능 0",app.segmented_control(key="status_filter").options)
+        self.assertFalse([o for o in app.segmented_control(key="status_filter").options if o.startswith("지원 가능")])
         self.assertIn("확인 필요 1",app.segmented_control(key="status_filter").options)
 
 
