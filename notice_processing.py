@@ -36,4 +36,5 @@ def get_processing_status(notice, repo):
             'evidence_version': current.get('evidence_version'),
             'approval_id': published.get('analysis_id') if published else None,
             'reason': reason,
-            'attempts': sum(bool(h.get('review')) for h in history if h['bundle_version']==current['version'])}
+            'attempts': sum(bool(h.get('review')) for h in history if h['bundle_version']==current['version']
+                            and h['evidence_version']==current['evidence_version'])}

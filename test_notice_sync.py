@@ -353,3 +353,28 @@ def test_recheck_detects_silent_pdf_change_on_same_day():
         assert store.listings['LH:1']['notice']['pdf_sha256']==sha256(new).hexdigest()
         assert result['unchanged']==0
     finally:shutil.rmtree(store.directory,ignore_errors=True)
+
+
+def test_happy_listing_reuses_prefetched_pdf_bytes(monkeypatch):
+    import housing
+    from hashlib import sha256
+    data=b'%PDF-prefetched';digest=sha256(data).hexdigest()
+    notice={'notice_id':'LH:prefetched','title':'행복주택','housing_type':'행복주택',
+            '_prefetched_document':(['원문'],'https://official.example/notice.pdf',digest),
+            '_prefetched_pdf_bytes':data}
+    monkeypatch.setattr(housing,'fetch_lh_unit_rows',lambda _:[])
+    monkeypatch.setattr(housing,'_notice_pages',lambda _:['원문'])
+    monkeypatch.setattr(housing,'pdf_housing_types',lambda *_:[])
+    monkeypatch.setattr(housing,'_fetch_notice_pdf',lambda _:(_ for _ in ()).throw(AssertionError('본문 중복 다운로드')))
+    result=housing.load_notice(notice)
+    assert result['pdf_sha256']==digest and result['pages']==['원문']
+
+
+def test_missing_prefetched_pdf_is_not_retried_inside_listing(monkeypatch):
+    import housing
+    notice={'notice_id':'other:missing','title':'행복주택','housing_type':'행복주택',
+            '_prefetched_document':([], '', None),'_prefetched_pdf_bytes':None}
+    monkeypatch.setattr(housing,'fetch_lh_unit_rows',lambda _:[])
+    monkeypatch.setattr(housing,'_fetch_notice_pdf',lambda _:(_ for _ in ()).throw(AssertionError('수집 실패 본문 중복 재시도')))
+    result=housing.load_notice(notice)
+    assert result['pages']==[] and result['terms_status']=='원문 미확보'

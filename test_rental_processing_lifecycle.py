@@ -166,3 +166,13 @@ def test_late_start_cannot_erase_newer_source_or_policy(service,monkeypatch,repl
     else:
         assert current['status']=='published' and current['evidence_version']=='new-evidence'
         assert first.get_published(key)['analysis_id']=='new-policy-approval'
+
+
+def test_processing_attempts_do_not_count_previous_policy_reviews(service):
+    from notice_processing import get_processing_status
+    notice,repo,_,key=service
+    for name,evidence in [('previous','old-policy-evidence'),('current','current-policy-evidence')]:
+        draft={'analysis_id':name,'key':{'provider':key.provider,'source_id':key.source_id},
+               'bundle_version':'v1','evidence_version':evidence,'policy_version':name}
+        repo.save_analysis(draft);repo.save_review({**draft,'approved':False,'issues':['원문 확인']})
+    assert get_processing_status(notice,repo)['attempts']==1

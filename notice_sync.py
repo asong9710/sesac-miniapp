@@ -98,10 +98,11 @@ def sync(store, today=None, fetch_notices=None, fetch_pdf=None, read_pages=None,
                     result["no_pdf"] += 1
                 if listings:
                     listing_notice = dict(notice)
-                    if data:
-                        listing_notice['_prefetched_document'] = (pages, link, sha256(data).hexdigest())
+                    listing_notice['_prefetched_document'] = (pages or [], link, sha256(data).hexdigest() if data else None)
+                    listing_notice['_prefetched_pdf_bytes']=data
                     loaded = load_listing(listing_notice)
                     loaded.pop('_prefetched_document', None)
+                    loaded.pop('_prefetched_pdf_bytes',None)
                     stored_pages = loaded.pop("pages", None) or pages
                     if data and not loaded.get("pdf_sha256"):
                         loaded.update(pdf=loaded.get("pdf") or link, pdf_sha256=sha256(data).hexdigest())
