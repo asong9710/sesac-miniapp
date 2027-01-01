@@ -468,6 +468,17 @@ def official_attachments(notice: dict, supplied_attachments=None, saved=None, lo
     return found
 
 
+UNREAD_ROLES = ('form', 'guide')  # 신청 서식과 안내 자료는 분석에서 읽지 않습니다.
+
+
+def _same_reading(before, after):
+    """분석이 읽는 파일과 본문이 같은지 봅니다. 평면도 같은 안내 자료만 달라졌으면 같습니다."""
+    def read(bundle):
+        return {(a.sha256, a.role, a.source_url) for a in bundle.attachments if a.role not in UNREAD_ROLES}
+    main = after.metadata.get('main_sha256')
+    return bool(main) and main == before.metadata.get('main_sha256') and read(before) == read(after)
+
+
 def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, supplied_attachments=None):
     from notice_contracts import NoticeKey, NoticeBundle, Attachment
     from notice_repository import fingerprint, open_repository
@@ -542,6 +553,11 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
                                         'document_processor_version': DOCUMENT_PROCESSOR_VERSION,
                                         'checked_at': datetime.now(timezone.utc).isoformat(),
                                         'notice_fingerprint': notice_fingerprint})
+        if (status == 'fetched' and observed and observed.status == 'fetched' and observed.version != version
+                and _same_reading(observed, bundle) and (repo.current_state(key) or {}).get('status') == 'published'):
+            # 현재 기록을 바꾸면 공개한 분석이 풀립니다. 그때 카카오가 끊겨 입지 자료 없는 분석이
+            # 멀쩡한 분석을 대신한 일이 있어(1월 1일 예약 실행), 분석할 내용이 같으면 그대로 둡니다.
+            return observed
         if status == 'fetched':
             repo.save_bundle(bundle, **({'replacing': observed.version} if observed else {}))
         else:
@@ -619,7 +635,7 @@ def prepare_documents(bundle, repo):
     documents = []
     main_sha256 = bundle.metadata.get('main_sha256')
     for attachment in bundle.attachments:
-        if attachment.role in ('form', 'guide'):
+        if attachment.role in UNREAD_ROLES:
             continue
         if attachment.role == 'notice' and main_sha256 and attachment.sha256 != main_sha256:
             continue
