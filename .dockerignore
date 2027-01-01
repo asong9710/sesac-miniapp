@@ -1,0 +1,36 @@
+# 이미지에 넣지 않을 파일
+.env
+.env.*
+**/.env
+**/.env.*
+.streamlit
+.git
+.venv
+**/__pycache__
+.pytest_cache
+.claude
+.superpowers
+.codex
+.agents
+.vscode
+.cache
+**/.venv
+**/.git
+**/.pytest_cache
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+**/*.db-*
+data/chroma
+data/notice_embeddings
+data/notice_candidates
+data/notice_sources
+data/evaluations
+screenshots
+archive
+presentation
+requests.http
+test_*.py
+
+# Streamlit 화면. 서버는 main.py 로 실행합니다
+app.py

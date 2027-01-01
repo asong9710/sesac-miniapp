@@ -1,0 +1,15 @@
+{
+	admin off
+}
+
+{$API_DOMAIN:localhost} {
+	request_body {
+		max_size 64KiB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Cache-Control "no-store"
+	}
+
+	reverse_proxy app:8000
+}

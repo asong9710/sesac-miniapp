@@ -25,4 +25,6 @@ dependencies = [
     "langchain-classic>=1.1.0",
     "psycopg[binary]>=3.3.10",
     "pgvector>=0.5.1",
+    "fastapi>=0.170.9",
+    "uvicorn>=0.55.0",
 ]
