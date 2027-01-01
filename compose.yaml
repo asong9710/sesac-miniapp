@@ -1,0 +1,49 @@
+# 실행: docker compose up -d --build   로그: docker compose logs --tail 50
+name: mini-app  # 쇼핑몰(shop), 챗봇(idol)과 다른 이름
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${API_LOCAL_PORT:-8002}:8000"
+    env_file:
+      - path: .env
+        format: raw  # 값의 $ 를 바꾸지 않고 그대로 전달합니다
+    environment:
+      HOUSING_PIPELINE_DB_PATH: /app/data/housing_pipeline.sqlite
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
+      MAX_CONCURRENT_REQUESTS: ${MAX_CONCURRENT_REQUESTS:-2}
+    volumes:
+      - app_data:/app/data
+      - model_cache:/home/appuser/.cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 120s
+
+  https:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  app_data:
+  model_cache:
+  caddy_data:
+  caddy_config:

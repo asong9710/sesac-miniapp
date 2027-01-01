@@ -2,6 +2,7 @@
 
 ## 실행
 - 앱 실행: uv run streamlit run app.py
+- API 서버 실행: uv run uvicorn main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
 - 패키지는 uv add 로 더한다. pip 은 쓰지 않는다
 
 ## 규칙
