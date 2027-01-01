@@ -13,10 +13,9 @@ services:
     environment:
       HOUSING_PIPELINE_DB_PATH: /app/data/housing_pipeline.sqlite
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
-      MAX_CONCURRENT_REQUESTS: ${MAX_CONCURRENT_REQUESTS:-2}
+      MAX_CONCURRENT_REQUESTS: "1"
     volumes:
       - app_data:/app/data
-      - model_cache:/home/appuser/.cache
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
       interval: 30s
@@ -44,6 +43,5 @@ services:
 
 volumes:
   app_data:
-  model_cache:
   caddy_data:
   caddy_config:

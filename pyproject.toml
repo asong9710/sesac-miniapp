@@ -28,3 +28,21 @@ dependencies = [
     "fastapi>=0.170.9",
     "uvicorn>=0.55.0",
 ]
+
+[dependency-groups]
+api = [
+    "fastapi>=0.170.9",
+    "openpyxl>=3.1.5",
+    "pdfplumber>=0.11,<0.12",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pypdf>=7.3.1",
+    "python-dotenv>=1.0",
+    "requests>=2.32",
+    "uvicorn>=0.55.0",
+]
+api-test = [
+    { include-group = "api" },
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
