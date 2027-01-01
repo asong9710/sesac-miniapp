@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from html.parser import HTMLParser
 import re
@@ -398,10 +398,11 @@ def saved_lh_files(key, repo) -> dict:
     return saved
 
 
-def official_attachments(notice: dict, supplied_attachments=None, saved=None) -> list[tuple[str, str, bytes | SavedFile]]:
+def official_attachments(notice: dict, supplied_attachments=None, saved=None, lost=None) -> list[tuple[str, str, bytes | SavedFile]]:
     """공식 상세에 연결된 파일을 모은다. LH 함수 링크와 SH/GH 직접 링크를 지원한다.
 
-    saved 에 주소·이름·크기가 모두 같은 파일이 있으면 내려받지 않고 SavedFile 로 돌려준다."""
+    saved 에 주소·이름·크기가 모두 같은 파일이 있으면 내려받지 않고 SavedFile 로 돌려준다.
+    상세 페이지를 열지 못해 받은 공고문만 돌려줄 때는 그 주소를 lost 에 적는다."""
     candidates = _applyhome_attachment_candidates(notice) if notice.get('house_manage_no') else []
     page_url = notice.get('notice_url') or notice.get('homepage') or ''
     if notice.get('house_manage_no') and not candidates:
@@ -431,6 +432,8 @@ def official_attachments(notice: dict, supplied_attachments=None, saved=None) ->
         except requests.RequestException as exc:
             if not candidates and not supplied_attachments:
                 _raise_if_unavailable(exc)
+            if lost is not None:
+                lost.append(page_url)
     supplied = list(supplied_attachments or [])
     supplied_urls = {item.source_url for item in supplied}
     found = [(item.title, item.source_url, item.data) for item in supplied]
@@ -490,7 +493,14 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
         saved = saved_lh_files(key, repo) if observed else {}
         if saved:
             options['saved'] = saved
+        lost = []
+        if supplied_attachments and observed:
+            options['lost'] = lost
         files = official_attachments(notice, **options)
+        if lost and {sha256(item.data).hexdigest() for item in supplied_attachments} <= {a.sha256 for a in observed.attachments}:
+            # 공고문은 그대로이고 첨부 목록만 못 열었습니다. 공고문만 담긴 묶음으로 바꾸지 않고 지난 기록을 씁니다.
+            state = repo.current_state(key) or {}
+            return replace(observed, status='needs_source') if state.get('status') == 'needs_source' else observed
         key = NoticeKey(str(notice.get('provider') or notice.get('organization') or '공공임대'), str(notice['notice_id']))
         attachments = []
         main = []
@@ -533,7 +543,7 @@ def resolve_notice_bundle(notice: dict, repo=None, *, cache_ttl_seconds=0, suppl
                                         'checked_at': datetime.now(timezone.utc).isoformat(),
                                         'notice_fingerprint': notice_fingerprint})
         if status == 'fetched':
-            repo.save_bundle(bundle)
+            repo.save_bundle(bundle, **({'replacing': observed.version} if observed else {}))
         else:
             if observed:
                 repo.mark_status(key, status, version=observed.version)

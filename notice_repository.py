@@ -144,7 +144,11 @@ class NoticeRepository:
             sql += ' FOR UPDATE'
         return self.execute(sql, key_args(key)).fetchone()
 
-    def save_bundle(self, bundle):
+    def save_bundle(self, bundle, *, replacing=None):
+        """원문 묶음을 저장하고 현재 버전으로 둡니다.
+
+        이미 저장된 예전 버전은 뒤늦게 끝난 작업일 수 있어 현재로 되돌리지 않습니다. 다만 수집을 시작할 때
+        본 현재 버전(replacing)이 그대로라면 방금 공식 페이지에서 다시 확인한 것이므로 현재로 둡니다."""
         args = key_args(bundle.key)
         with self.transaction():
             current = self._current(bundle.key, True)
@@ -153,6 +157,12 @@ class NoticeRepository:
                 matches = bool(current and current['version'] == bundle.version)
                 if matches and current['status'] == 'needs_source' and bundle.status == 'fetched':
                     self.execute("UPDATE housing_current SET status='fetched' WHERE provider=? AND source_id=?", args)
+                if (not matches and replacing and current and current['version'] == replacing
+                        and current['status'] != 'cancelled'):
+                    self.execute('UPDATE housing_current SET version=?,evidence_version=NULL,published=NULL,status=? '
+                                 'WHERE provider=? AND source_id=?', (bundle.version, bundle.status, *args))
+                    self.execute('DELETE FROM housing_rule_active WHERE provider=? AND source_id=?', args)
+                    return True
                 return matches
             self.execute('INSERT INTO housing_versions VALUES (?,?,?,?)', (*args, bundle.version, dumps(bundle)))
             self.execute('INSERT INTO housing_current VALUES (?,?,?,NULL,NULL,?) ON CONFLICT(provider,source_id) DO UPDATE SET version=excluded.version,evidence_version=NULL,published=NULL,status=excluded.status', (*args, bundle.version, bundle.status))

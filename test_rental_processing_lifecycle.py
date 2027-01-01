@@ -107,7 +107,7 @@ def test_fresh_download_detects_correction_during_metadata_cache(tmp_path,monkey
     repo=NoticeRepository(tmp_path/'source.sqlite')
     notice={'provider':'LH','notice_id':'correction','title':'모집 공고문'}
     monkeypatch.setattr(document_sources,'_notice_pdf_match_score',lambda *_:100)
-    monkeypatch.setattr(document_sources,'official_attachments',lambda _n,*,supplied_attachments:
+    monkeypatch.setattr(document_sources,'official_attachments',lambda _n,*,supplied_attachments,**_:
                         [(f.title,f.source_url,f.data) for f in supplied_attachments])
     def resolve(data):
         return document_sources.resolve_notice_bundle(notice,repo,cache_ttl_seconds=900,
